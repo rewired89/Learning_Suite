@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LearnSuite</title>
+<style>
+:root{--bg:#07090c;--bg2:#0d1218;--border:#1c2630;--text:#e6eef5;--muted:#8a9aa8;--font:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;--mono:'Cascadia Code','Fira Code',Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 var(--font);min-height:100vh}
+.glow{position:fixed;inset:0;pointer-events:none;background:radial-gradient(800px 500px at 15% 0%,rgba(57,255,106,.08),transparent 60%),radial-gradient(800px 500px at 90% 10%,rgba(77,155,255,.08),transparent 60%),radial-gradient(700px 500px at 50% 100%,rgba(255,90,54,.07),transparent 60%)}
+main{position:relative;max-width:1100px;margin:0 auto;padding:44px 20px 70px}
+h1{font-size:38px;margin:0 0 6px;letter-spacing:.3px}
+h1 span{color:#39ff6a;text-shadow:0 0 18px rgba(57,255,106,.5)}
+.lead{color:var(--muted);max-width:640px;margin:0 0 30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.card{display:block;text-decoration:none;color:inherit;background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:18px;transition:.2s;position:relative}
+a.card:hover{border-color:var(--c);box-shadow:0 0 26px color-mix(in srgb,var(--c) 35%,transparent);transform:translateY(-2px)}
+.card.soon{opacity:.55}
+.ic{font-size:30px}
+.card h2{margin:6px 0 2px;font-size:18px}
+.card h2 b{color:var(--c)}
+.card p{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+.bar{height:6px;background:#141c24;border-radius:999px;overflow:hidden;border:1px solid var(--border)}
+.bar i{display:block;height:100%;width:0;background:var(--c);box-shadow:0 0 8px var(--c);transition:width .5s}
+.meta{margin-top:7px;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+.badge{position:absolute;top:14px;right:14px;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;border:1px solid var(--border);border-radius:999px;padding:2px 9px;color:var(--muted)}
+footer{margin-top:40px;color:var(--muted);font-size:12.5px}
+@media(max-width:440px){main{padding:28px 14px 60px}h1{font-size:30px}}
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<main>
+  <h1>Learn<span>Suite</span></h1>
+  <p class="lead">Seven courses, one method: explain it like the best gossip in town. Short sentences, real numbers, everything connected to its neighbors. Progress saves in your browser.</p>
+  <div class="grid" id="grid"></div>
+  <footer>Educational only. TradeGuide content is not financial advice. Progress is stored locally in your browser.</footer>
+</main>
+<script>
+const COURSES = [
+  { dir: 'BioChemGuide',  key: 'bioguide_learned',     icon: '🧬', name: 'BioChem',  rest: 'Guide', color: '#39ff6a', ready: true,  desc: 'Atoms to DNA to a bacterium that remembers a bit. Foundations for the Acheron project.' },
+  { dir: 'PhysicsGuide',  key: 'physicsguide_learned', icon: '⚛️', name: 'Physics',  rest: 'Guide', color: '#3b82f6', ready: false, desc: 'Motion, energy, waves, fields and quantum, from zero.' },
+  { dir: 'NeuroGuide',    key: 'neuroguide_learned',   icon: '🧠', name: 'Neuro',    rest: 'Guide', color: '#4d9bff', ready: false, desc: 'Brainwaves, EEG and building a wearable BCI.' },
+  { dir: 'MathGuide',     key: 'mathguide_learned',    icon: '➗', name: 'Math',     rest: 'Guide', color: '#ff5f3d', ready: false, desc: 'Numbers to calculus, plus math for bio, cyber and biochem.' },
+  { dir: 'CircuitGuide',  key: 'circuitguide_learned', icon: '🔌', name: 'Circuit',  rest: 'Guide', color: '#6d8dff', ready: false, desc: 'Electronics, microcontrollers, robotics and control.' },
+  { dir: 'CyberGuide',    key: 'cyberguide_learned',   icon: '🛡️', name: 'Cyber',    rest: 'Guide', color: '#00e5ff', ready: false, desc: 'Networking, Security+, crypto, AI and defensive security.' },
+  { dir: 'TradeGuide',    key: 'tradeguide_learned',   icon: '📈', name: 'Trade',    rest: 'Guide', color: '#ff7a3a', ready: false, desc: 'Markets, risk, psychology and algo basics. Not financial advice.' }
+];
+function el(t, a, x) { const n = document.createElement(t); if (a) for (const k in a) n.setAttribute(k, a[k]); if (x != null) n.textContent = x; return n; }
+function learnedCount(key) {
+  try { const r = localStorage.getItem(key); return r ? JSON.parse(r).length : 0; } catch (e) { return 0; }
+}
+async function totalFor(c) {
+  try {
+    const txt = await (await fetch('./' + c.dir + '/data.js')).text();
+    return new Function(txt + ';return ALL_CONCEPTS.length')();
+  } catch (e) { return 0; }
+}
+const grid = document.getElementById('grid');
+COURSES.forEach(async c => {
+  const card = el(c.ready ? 'a' : 'div', { class: 'card' + (c.ready ? '' : ' soon') });
+  if (c.ready) card.href = './' + c.dir + '/';
+  card.style.setProperty('--c', c.color);
+  const h = el('h2'); h.append(c.name); const b = el('b', null, c.rest); h.appendChild(b);
+  const bar = el('div', { class: 'bar' }); const fill = el('i'); bar.appendChild(fill);
+  const meta = el('div', { class: 'meta' }, c.ready ? '…' : 'Coming soon');
+  card.append(el('div', { class: 'ic' }, c.icon), h, el('p', null, c.desc), bar, meta);
+  if (!c.ready) card.appendChild(el('span', { class: 'badge' }, 'Soon'));
+  grid.appendChild(card);
+  if (!c.ready) return;
+  const total = await totalFor(c), done = Math.min(learnedCount(c.key), total || Infinity);
+  fill.style.width = (total ? done / total * 100 : 0) + '%';
+  meta.textContent = done + '/' + total + ' learned';
+});
+</script>
+</body>
+</html>
