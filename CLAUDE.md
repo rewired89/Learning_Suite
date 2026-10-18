@@ -26,6 +26,7 @@ Best gossip in town: casual, direct, "okay so", "plot twist", "the tea". Short s
 - BioChemGuide: done (64 concepts, 10 sections). Tied to the Acheron project.
 - NeuroGuide: done (75 concepts, 8 sections). Blue/violet theme, animated `#bgCanvas` (engine `startBackground`), wave logo SVG. Uses tryTip.
 - PhysicsGuide: done (85 concepts, 15 sections). Blue/cyan theme, `particles.js` starfield on `#starCanvas` (shell loads 3 scripts). Has a BCI section linking to NeuroGuide.
+- MathGuide: done (52 concepts, 15 sections). Orange-red/cyan theme, plain glow field. Every concept has a `shortcut` (fast-calc trick). Includes Bio, Cyber and Biochem math sections.
 - Others: not built yet. Flip `ready: true` in the hub `COURSES` array when a course ships.
 
 ## Validate
