@@ -329,7 +329,7 @@
 
   /* ---------- connections graph ---------- */
   let edgeCache = null;
-  const STOP = new Set(['repair', 'growth', 'cells', 'energy', 'water', 'sugars', 'noise', 'bonds', 'shapes', 'numbers', 'sheet', 'cheat sheet', 'enzyme', 'biology', 'dna', 'rna', 'molecules', 'acids', 'bases', 'carbon']);
+  const STOP = new Set(['repair', 'growth', 'cells', 'energy', 'water', 'sugars', 'noise', 'bonds', 'shapes', 'numbers', 'sheet', 'cheat sheet', 'enzyme', 'biology', 'dna', 'rna', 'molecules', 'acids', 'bases', 'carbon', 'eeg', 'current', 'voltage', 'resistance', 'impedance', 'electrodes', 'signal', 'brain']);
   function matchPhrases(title) {
     const base = title.replace(/\s*\(.*?\)\s*/g, ' ');
     const out = [base.toLowerCase().trim()];
@@ -384,6 +384,7 @@
       add(el('div', { class: 'graph-bar' }), search, legend), wrap, info);
     info.appendChild(el('p', { class: 'sub' }, 'Tap a dot to see what it is.'));
 
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#39ff6a';
     const ctx = canvas.getContext('2d');
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     function resize() {
@@ -441,7 +442,7 @@
         const A = nodes[e[0]], B = nodes[e[1]];
         if (!isOn(A) || !isOn(B)) return;
         const hot = selected != null && (e[0] === selected || e[1] === selected);
-        ctx.strokeStyle = hot ? 'rgba(57,255,106,.8)' : 'rgba(138,165,146,.16)';
+        ctx.strokeStyle = hot ? accent : 'rgba(138,165,146,.16)';
         ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y); ctx.stroke();
       });
       nodes.forEach(n => {
@@ -529,10 +530,69 @@
     else renderHome();
   }
 
+  /* ---------- animated background (courses with <canvas id="bgCanvas">) ---------- */
+  function startBackground() {
+    const cv = $('#bgCanvas');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const cs = getComputedStyle(document.documentElement);
+    const c1 = cs.getPropertyValue('--accent').trim(), c2 = cs.getPropertyValue('--accent2').trim();
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let W = 0, H = 0, t = 0, raf = 0, nodes = [];
+    function size() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      cv.width = W * dpr; cv.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.min(46, Math.round(W * H / 24000));
+      nodes = [];
+      for (let i = 0; i < n; i++) nodes.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25 });
+    }
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      for (let k = 0; k < 4; k++) {
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 8) {
+          const y = H * (0.2 + k * 0.2) + Math.sin(x * 0.006 + t * (1 + k * .35) + k) * 26 + Math.sin(x * 0.017 - t * 1.7) * 9 + Math.sin(x * 0.041 + t * 3) * 3;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = k % 2 ? c2 : c1;
+        ctx.globalAlpha = 0.16;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < 140) { ctx.globalAlpha = (1 - d / 140) * 0.18; ctx.strokeStyle = c1; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+        }
+      }
+      ctx.globalAlpha = 0.5; ctx.fillStyle = c2;
+      nodes.forEach(n => { ctx.beginPath(); ctx.arc(n.x, n.y, 1.8, 0, 6.2832); ctx.fill(); });
+      ctx.globalAlpha = 1;
+    }
+    function frame() {
+      t += 0.012;
+      nodes.forEach(n => { n.x += n.vx; n.y += n.vy; if (n.x < 0 || n.x > W) n.vx *= -1; if (n.y < 0 || n.y > H) n.vy *= -1; });
+      draw();
+      raf = requestAnimationFrame(frame);
+    }
+    size();
+    window.addEventListener('resize', () => { size(); if (reduce) draw(); });
+    if (reduce) { draw(); return; }
+    document.addEventListener('visibilitychange', () => {
+      cancelAnimationFrame(raf);
+      if (!document.hidden) raf = requestAnimationFrame(frame);
+    });
+    raf = requestAnimationFrame(frame);
+  }
+
   /* ---------- init ---------- */
   function init() {
     document.title = COURSE.name + 'Guide';
     loadState();
+    startBackground();
     buildSidebar();
     $('#search').placeholder = COURSE.searchHint;
     $('#search').addEventListener('input', e => {

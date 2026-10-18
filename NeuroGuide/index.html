@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeuroGuide</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bgCanvas" aria-hidden="true"></canvas>
+<div class="layout">
+  <header>
+    <button class="menu-btn" id="menu" aria-label="Menu">☰</button>
+    <a class="logo" href="#"><svg width="30" height="20" viewBox="0 0 30 20" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#4d9bff"/><stop offset="1" stop-color="#8b7bff"/></linearGradient></defs><path d="M1 10 C4 10 4 3 7 3 S10 17 13 17 S16 5 19 5 S22 13 25 13 S27 10 29 10" fill="none" stroke="url(#lg)" stroke-width="2.4" stroke-linecap="round"/></svg>Neuro<span>Guide</span></a>
+    <div class="search-wrap"><span class="ico">🔍</span><input id="search" type="search" autocomplete="off" aria-label="Search"></div>
+    <div class="pill" id="pill">0/0 learned</div>
+  </header>
+  <aside id="sidebar"></aside>
+  <main id="main"></main>
+</div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

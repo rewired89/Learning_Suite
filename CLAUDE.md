@@ -9,12 +9,14 @@ Hub plus static, no-build, no-framework course sites. Deploy: GitHub Pages from 
 - Never rewrite whole files for small fixes. Edit only the changed block.
 - Update CLAUDE.md and CODEMAP.md at the end of every build.
 
-## Teaching voice
+## Teaching voice (applies to EVERY subject and every course)
+The gossip learning style is mandatory for all courses: Bio, Physics, Neuro, Math, Circuit, Cyber, Trade. Never switch to a textbook voice.
 Best gossip in town: casual, direct, "okay so", "plot twist", "the tea". Short sentences, real numbers, define jargon the first time, vivid analogies, every concept linked to its neighbors. Reference voice: the Acheron 101 Part 2 "juicy version".
 
 ## Structure
 - `index.html`: hub, reads each course's `data.js` for totals and localStorage for progress.
 - `<Course>/index.html`: shell only. `style.css` theme tokens. `data.js` all content. `app.js` shared engine.
+- Engine is identical across courses (copy `app.js` unchanged). Canvas background starts only if `<canvas id="bgCanvas">` exists.
 - Engine is identical across courses. Only `style.css` tokens, `data.js` and the logo/title change.
 - `data.js` exports (global consts): `COURSE`, `TAGS`, `SECTIONS`, `ALL_CONCEPTS`.
 - Concept fields: id, title, tags, chain (4 to 6), blurb, detail, memory, examTip, facts (4 to 7). Optional: tryTip, shortcut.
@@ -22,6 +24,7 @@ Best gossip in town: casual, direct, "okay so", "plot twist", "the tea". Short s
 
 ## Course status
 - BioChemGuide: done (64 concepts, 10 sections). Tied to the Acheron project.
+- NeuroGuide: done (75 concepts, 8 sections). Blue/violet theme, animated `#bgCanvas` (engine `startBackground`), wave logo SVG. Uses tryTip.
 - Others: not built yet. Flip `ready: true` in the hub `COURSES` array when a course ships.
 
 ## Validate

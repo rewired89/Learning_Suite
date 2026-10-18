@@ -8,7 +8,8 @@
 | `BioChemGuide/index.html` | Shell: header, sidebar, main, two scripts. |
 | `BioChemGuide/style.css` | Tokens in `:root`, glow field, grid layout, cards, quiz, graph, breakpoints 720 and 440. |
 | `BioChemGuide/data.js` | `COURSE`, `TAGS`, `SECTIONS`, `ALL_CONCEPTS`. All content. |
-| `BioChemGuide/app.js` | Engine. |
+| `BioChemGuide/app.js` | Engine (source of truth, copied to every course). |
+| `NeuroGuide/*` | Same structure. Blue/violet tokens, `#bgCanvas` animated background, wave logo SVG, 75 concepts. |
 
 ## app.js map
 - State: `learned` Set, `loadState`/`saveState` (try/catch, key `COURSE.key`).
@@ -18,4 +19,5 @@
 - Views: `renderHome`, `renderSection`, `renderSearch` (>= 2 chars), `renderToday`, `renderGraph`.
 - Today: `todaySeed`, `seededRandom`, `findRelatedConcept`, `buildQuiz`.
 - Graph: `buildEdges` (title-phrase matching), force simulation, pointer drag/click, `cleanup` stops rAF, ResizeObserver, listeners.
+- Background: `startBackground` (animated waves + drifting nodes on `#bgCanvas`, reads `--accent`/`--accent2`, respects reduced motion).
 - Routing: hash. `#today`, `#graph`, `#s/<sectionId>`, `#c/<conceptId>`. `route()`, `go()`.
