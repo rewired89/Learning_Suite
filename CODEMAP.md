@@ -10,6 +10,7 @@
 | `BioChemGuide/data.js` | `COURSE`, `TAGS`, `SECTIONS`, `ALL_CONCEPTS`. All content. |
 | `BioChemGuide/app.js` | Engine (source of truth, copied to every course). |
 | `CyberGuide/*` | Same structure, `#bgCanvas data-mode="rain"`, cyan/magenta tokens, 98 concepts. |
+| `TradeGuide/*` | Same structure, `.glow-field`, orange gradient tokens, 66 concepts, 13 sections. Educational only disclaimer in hero and footer. |
 | `CircuitGuide/*` | Same structure, glow-field, indigo/amber tokens, 61 concepts, hands-on `tryTip`. |
 | `MathGuide/*` | Same structure, glow-field background, orange-red/cyan tokens, 52 concepts, `shortcut` on every card. |
 | `PhysicsGuide/*` | Same structure plus `particles.js` (starfield on `#starCanvas`: twinkle, drift, shooting stars, reduced-motion aware). Blue/cyan tokens, 85 concepts. |

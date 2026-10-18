@@ -29,7 +29,8 @@ Best gossip in town: casual, direct, "okay so", "plot twist", "the tea". Short s
 - MathGuide: done (52 concepts, 15 sections). Orange-red/cyan theme, plain glow field. Every concept has a `shortcut` (fast-calc trick). Includes Bio, Cyber and Biochem math sections.
 - CircuitGuide: done (61 concepts, 9 sections). Indigo/amber theme, plain glow field. Hands-on `tryTip` on most cards. Sections: Foundations, Components, Circuits, Signals, Microcontrollers, Robotics, Control, Prototypes, Quick Reference.
 - CyberGuide: done (98 concepts, 9 sections). Cyan/magenta theme, `#bgCanvas` with `data-mode="rain"` (binary rain via engine `startBackground`). Network+ N10-009, Security+ SY0-701, offensive concepts (defensive framing, authorized lab use only), AI engineering, ML, security architect path, crypto.
-- Others: not built yet. Flip `ready: true` in the hub `COURSES` array when a course ships.
+- TradeGuide: done (66 concepts, 13 sections). Orange gradient theme (#ff5a36 to #ff8a3d), plain glow field. Markets, TA, fundamentals, options, risk, psychology, algo, quant, tools, crypto. EDUCATIONAL ONLY, NOT FINANCIAL ADVICE, stated in hero and footer.
+- All 7 courses are built. For any new course, flip `ready: true` in the hub `COURSES` array when it ships.
 
 ## Validate
 `node` script: load data.js, assert unique ids, required fields, chain 4 to 6, facts 4 to 7, tags exist in TAGS.
