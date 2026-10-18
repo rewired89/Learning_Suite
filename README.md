@@ -2,7 +2,7 @@
 
 A hub plus seven static course sites sharing one learning method and one JS engine. No build step.
 
-Currently live: **BioChemGuide**, **NeuroGuide**.
+Currently live: **BioChemGuide**, **NeuroGuide**, **PhysicsGuide**.
 
 ## Run locally
 Open `index.html`, or serve the folder: `python -m http.server` then visit `http://localhost:8000`.

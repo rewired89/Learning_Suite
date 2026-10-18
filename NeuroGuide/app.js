@@ -347,7 +347,7 @@
   }
   function buildEdges() {
     if (edgeCache) return edgeCache;
-    const res = ALL_CONCEPTS.map(c => matchRegex(c.title));
+    const res = ALL_CONCEPTS.map(c => ((c.tags || []).indexOf('ref') !== -1 ? null : matchRegex(c.title)));
     const edges = [];
     ALL_CONCEPTS.forEach((a, i) => {
       const text = [a.blurb, a.detail, a.memory, a.examTip, (a.chain || []).join(' ')].join(' ').replace(/<[^>]+>/g, '');

@@ -9,6 +9,7 @@
 | `BioChemGuide/style.css` | Tokens in `:root`, glow field, grid layout, cards, quiz, graph, breakpoints 720 and 440. |
 | `BioChemGuide/data.js` | `COURSE`, `TAGS`, `SECTIONS`, `ALL_CONCEPTS`. All content. |
 | `BioChemGuide/app.js` | Engine (source of truth, copied to every course). |
+| `PhysicsGuide/*` | Same structure plus `particles.js` (starfield on `#starCanvas`: twinkle, drift, shooting stars, reduced-motion aware). Blue/cyan tokens, 85 concepts. |
 | `NeuroGuide/*` | Same structure. Blue/violet tokens, `#bgCanvas` animated background, wave logo SVG, 75 concepts. |
 
 ## app.js map
