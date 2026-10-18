@@ -16,7 +16,7 @@ Best gossip in town: casual, direct, "okay so", "plot twist", "the tea". Short s
 ## Structure
 - `index.html`: hub, reads each course's `data.js` for totals and localStorage for progress.
 - `<Course>/index.html`: shell only. `style.css` theme tokens. `data.js` all content. `app.js` shared engine.
-- Engine is identical across courses (copy `app.js` unchanged). Canvas background starts only if `<canvas id="bgCanvas">` exists.
+- Engine is identical across courses (copy `app.js` unchanged). Canvas background starts only if `<canvas id="bgCanvas">` exists (`data-mode="rain"` switches to binary rain).
 - Engine is identical across courses. Only `style.css` tokens, `data.js` and the logo/title change.
 - `data.js` exports (global consts): `COURSE`, `TAGS`, `SECTIONS`, `ALL_CONCEPTS`.
 - Concept fields: id, title, tags, chain (4 to 6), blurb, detail, memory, examTip, facts (4 to 7). Optional: tryTip, shortcut.
@@ -28,6 +28,7 @@ Best gossip in town: casual, direct, "okay so", "plot twist", "the tea". Short s
 - PhysicsGuide: done (85 concepts, 15 sections). Blue/cyan theme, `particles.js` starfield on `#starCanvas` (shell loads 3 scripts). Has a BCI section linking to NeuroGuide.
 - MathGuide: done (52 concepts, 15 sections). Orange-red/cyan theme, plain glow field. Every concept has a `shortcut` (fast-calc trick). Includes Bio, Cyber and Biochem math sections.
 - CircuitGuide: done (61 concepts, 9 sections). Indigo/amber theme, plain glow field. Hands-on `tryTip` on most cards. Sections: Foundations, Components, Circuits, Signals, Microcontrollers, Robotics, Control, Prototypes, Quick Reference.
+- CyberGuide: done (98 concepts, 9 sections). Cyan/magenta theme, `#bgCanvas` with `data-mode="rain"` (binary rain via engine `startBackground`). Network+ N10-009, Security+ SY0-701, offensive concepts (defensive framing, authorized lab use only), AI engineering, ML, security architect path, crypto.
 - Others: not built yet. Flip `ready: true` in the hub `COURSES` array when a course ships.
 
 ## Validate

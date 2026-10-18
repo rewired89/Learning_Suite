@@ -329,7 +329,7 @@
 
   /* ---------- connections graph ---------- */
   let edgeCache = null;
-  const STOP = new Set(['repair', 'growth', 'cells', 'energy', 'water', 'sugars', 'noise', 'bonds', 'shapes', 'numbers', 'sheet', 'cheat sheet', 'enzyme', 'biology', 'dna', 'rna', 'molecules', 'acids', 'bases', 'carbon', 'eeg', 'current', 'voltage', 'resistance', 'impedance', 'electrodes', 'signal', 'brain']);
+  const STOP = new Set(['repair', 'growth', 'cells', 'energy', 'water', 'sugars', 'noise', 'bonds', 'shapes', 'numbers', 'sheet', 'cheat sheet', 'enzyme', 'biology', 'dna', 'rna', 'molecules', 'acids', 'bases', 'carbon', 'eeg', 'current', 'voltage', 'resistance', 'impedance', 'electrodes', 'signal', 'brain', 'tools', 'method', 'passwords', 'agents', 'frameworks', 'mfa', 'security', 'network', 'attacks', 'design', 'models', 'concepts', 'basics', 'risk', 'data']);
   function matchPhrases(title) {
     const base = title.replace(/\s*\(.*?\)\s*/g, ' ');
     const out = [base.toLowerCase().trim()];
@@ -572,15 +572,41 @@
       nodes.forEach(n => { ctx.beginPath(); ctx.arc(n.x, n.y, 1.8, 0, 6.2832); ctx.fill(); });
       ctx.globalAlpha = 1;
     }
+    const rain = cv.dataset && cv.dataset.mode === 'rain';
+    let cols = [];
+    function initRain() {
+      const n = Math.ceil(W / 18);
+      cols = [];
+      for (let i = 0; i < n; i++) cols.push({ y: Math.random() * H, v: 0.6 + Math.random() * 1.6 });
+    }
+    function drawRain() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.font = '14px monospace';
+      for (let i = 0; i < cols.length; i++) {
+        const c = cols[i];
+        for (let k = 0; k < 14; k++) {
+          ctx.globalAlpha = 0.05 + (1 - k / 14) * 0.2;
+          ctx.fillStyle = k === 0 ? c2 : c1;
+          ctx.fillText(((i * 7 + k * 13 + Math.floor(c.y / 18)) % 3 === 0) ? '1' : '0', i * 18, c.y - k * 18);
+        }
+        c.y += c.v;
+        if (c.y - 14 * 18 > H) { c.y = 0; c.v = 0.6 + Math.random() * 1.6; }
+      }
+      ctx.globalAlpha = 1;
+    }
     function frame() {
       t += 0.012;
-      nodes.forEach(n => { n.x += n.vx; n.y += n.vy; if (n.x < 0 || n.x > W) n.vx *= -1; if (n.y < 0 || n.y > H) n.vy *= -1; });
-      draw();
+      if (rain) drawRain();
+      else {
+        nodes.forEach(n => { n.x += n.vx; n.y += n.vy; if (n.x < 0 || n.x > W) n.vx *= -1; if (n.y < 0 || n.y > H) n.vy *= -1; });
+        draw();
+      }
       raf = requestAnimationFrame(frame);
     }
     size();
-    window.addEventListener('resize', () => { size(); if (reduce) draw(); });
-    if (reduce) { draw(); return; }
+    if (rain) initRain();
+    window.addEventListener('resize', () => { size(); if (rain) initRain(); if (reduce) (rain ? drawRain : draw)(); });
+    if (reduce) { (rain ? drawRain : draw)(); return; }
     document.addEventListener('visibilitychange', () => {
       cancelAnimationFrame(raf);
       if (!document.hidden) raf = requestAnimationFrame(frame);

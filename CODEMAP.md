@@ -9,6 +9,7 @@
 | `BioChemGuide/style.css` | Tokens in `:root`, glow field, grid layout, cards, quiz, graph, breakpoints 720 and 440. |
 | `BioChemGuide/data.js` | `COURSE`, `TAGS`, `SECTIONS`, `ALL_CONCEPTS`. All content. |
 | `BioChemGuide/app.js` | Engine (source of truth, copied to every course). |
+| `CyberGuide/*` | Same structure, `#bgCanvas data-mode="rain"`, cyan/magenta tokens, 98 concepts. |
 | `CircuitGuide/*` | Same structure, glow-field, indigo/amber tokens, 61 concepts, hands-on `tryTip`. |
 | `MathGuide/*` | Same structure, glow-field background, orange-red/cyan tokens, 52 concepts, `shortcut` on every card. |
 | `PhysicsGuide/*` | Same structure plus `particles.js` (starfield on `#starCanvas`: twinkle, drift, shooting stars, reduced-motion aware). Blue/cyan tokens, 85 concepts. |
@@ -22,5 +23,5 @@
 - Views: `renderHome`, `renderSection`, `renderSearch` (>= 2 chars), `renderToday`, `renderGraph`.
 - Today: `todaySeed`, `seededRandom`, `findRelatedConcept`, `buildQuiz`.
 - Graph: `buildEdges` (title-phrase matching), force simulation, pointer drag/click, `cleanup` stops rAF, ResizeObserver, listeners.
-- Background: `startBackground` (animated waves + drifting nodes on `#bgCanvas`, reads `--accent`/`--accent2`, respects reduced motion).
+- Background: `startBackground` (animated waves + drifting nodes, or binary rain when `data-mode="rain"`, on `#bgCanvas`, reads `--accent`/`--accent2`, respects reduced motion).
 - Routing: hash. `#today`, `#graph`, `#s/<sectionId>`, `#c/<conceptId>`. `route()`, `go()`.
