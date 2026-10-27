@@ -37,6 +37,7 @@ footer{margin-top:40px;color:var(--muted);font-size:12.5px}
   <div class="grid" id="grid"></div>
   <footer>Educational only. TradeGuide content is not financial advice. Progress is stored locally in your browser.</footer>
 </main>
+<script src="counts.js"></script>
 <script>
 const COURSES = [
   { dir: 'BioChemGuide',  key: 'bioguide_learned',     icon: '🧬', name: 'BioChem',  rest: 'Guide', color: '#39ff6a', ready: true,  desc: 'Atoms to DNA to a bacterium that remembers a bit. Foundations for the Acheron project.' },
@@ -52,6 +53,7 @@ function learnedCount(key) {
   try { const r = localStorage.getItem(key); return r ? JSON.parse(r).length : 0; } catch (e) { return 0; }
 }
 async function totalFor(c) {
+  if (window.COURSE_TOTALS && COURSE_TOTALS[c.dir]) return COURSE_TOTALS[c.dir];
   try {
     const txt = await (await fetch('./' + c.dir + '/data.js')).text();
     return new Function(txt + ';return ALL_CONCEPTS.length')();
@@ -60,7 +62,7 @@ async function totalFor(c) {
 const grid = document.getElementById('grid');
 COURSES.forEach(async c => {
   const card = el(c.ready ? 'a' : 'div', { class: 'card' + (c.ready ? '' : ' soon') });
-  if (c.ready) card.href = './' + c.dir + '/';
+  if (c.ready) card.href = './' + c.dir + '/index.html';
   card.style.setProperty('--c', c.color);
   const h = el('h2'); h.append(c.name); const b = el('b', null, c.rest); h.appendChild(b);
   const bar = el('div', { class: 'bar' }); const fill = el('i'); bar.appendChild(fill);

@@ -26,3 +26,6 @@
 - Graph: `buildEdges` (title-phrase matching), force simulation, pointer drag/click, `cleanup` stops rAF, ResizeObserver, listeners.
 - Background: `startBackground` (animated waves + drifting nodes, or binary rain when `data-mode="rain"`, on `#bgCanvas`, reads `--accent`/`--accent2`, respects reduced motion).
 - Routing: hash. `#today`, `#graph`, `#s/<sectionId>`, `#c/<conceptId>`. `route()`, `go()`.
+
+| `counts.js`, `tools/build-counts.js` | Generated per-course concept totals so the hub works from file:// without fetch. |
+| `LearnSuite.bat` | Windows launcher, opens the hub as a standalone Chrome or Edge app window. |

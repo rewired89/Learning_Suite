@@ -14,6 +14,7 @@ The gossip learning style is mandatory for all courses: Bio, Physics, Neuro, Mat
 Best gossip in town: casual, direct, "okay so", "plot twist", "the tea". Short sentences, real numbers, define jargon the first time, vivid analogies, every concept linked to its neighbors. Reference voice: the Acheron 101 Part 2 "juicy version".
 
 ## Structure
+- Runs offline from file:// (double-click `index.html` or `LearnSuite.bat` for an app window). Hub totals come from `counts.js`; after any data.js change run `node tools/build-counts.js`. Hub links use `Dir/index.html`, never bare folders. Each course has a home link back to `../index.html`.
 - `index.html`: hub, reads each course's `data.js` for totals and localStorage for progress.
 - `<Course>/index.html`: shell only. `style.css` theme tokens. `data.js` all content. `app.js` shared engine.
 - Engine is identical across courses (copy `app.js` unchanged). Canvas background starts only if `<canvas id="bgCanvas">` exists (`data-mode="rain"` switches to binary rain).
