@@ -17,6 +17,9 @@ h1 span{color:#39ff6a;text-shadow:0 0 18px rgba(57,255,106,.5)}
 .card{display:block;text-decoration:none;color:inherit;background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:18px;transition:.2s;position:relative}
 a.card:hover{border-color:var(--c);box-shadow:0 0 26px color-mix(in srgb,var(--c) 35%,transparent);transform:translateY(-2px)}
 .card.soon{opacity:.55}
+h3.sec{margin:38px 0 4px;font-size:22px}
+.sub{color:var(--muted);margin:0 0 16px;font-size:13.5px}
+.card.game .tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--c);text-transform:uppercase}
 .ic{font-size:30px}
 .card h2{margin:6px 0 2px;font-size:18px}
 .card h2 b{color:var(--c)}
@@ -35,6 +38,9 @@ footer{margin-top:40px;color:var(--muted);font-size:12.5px}
   <h1>Learn<span>Suite</span></h1>
   <p class="lead">Seven courses, one method: explain it like the best gossip in town. Short sentences, real numbers, everything connected to its neighbors. Progress saves in your browser.</p>
   <div class="grid" id="grid"></div>
+  <h3 class="sec">🎮 Games</h3>
+  <p class="sub">Learn by playing. Every course has a game: you play first, the explanation comes after. Start with any of them.</p>
+  <div class="grid" id="games"></div>
   <footer>Educational only. TradeGuide content is not financial advice. Progress is stored locally in your browser.</footer>
 </main>
 <script src="counts.js"></script>
@@ -74,6 +80,25 @@ COURSES.forEach(async c => {
   const total = await totalFor(c), done = Math.min(learnedCount(c.key), total || Infinity);
   fill.style.width = (total ? done / total * 100 : 0) + '%';
   meta.textContent = done + '/' + total + ' learned';
+});
+const GAMES = [
+  { dir: 'BioChemGuide',  name: 'BIT IN A BUG',     icon: '🦠', color: '#39ff6a', href: 'BioChemGuide/games/bit-in-a-bug/index.html', save: 'bit-in-a-bug-save-v1', total: 20, tag: 'Chemistry + biology', desc: 'From atoms to a living bit. Twenty short missions, narrated by a lab rat.' },
+  { dir: 'NeuroGuide',    name: 'MIND THE GAP',     icon: '⚡', color: '#4d9bff', href: 'NeuroGuide/games/mind-the-gap/index.html',   save: 'mind-the-gap-save-v1', total: 9,  tag: 'Neuroscience + BCI', desc: 'Build a neuron, fire a spike, cross a synapse and decode a mind.' },
+  { dir: 'PhysicsGuide',  name: 'ESCAPE VELOCITY', icon: '🚀', color: '#22d3ee', href: 'PhysicsGuide/games/escape-velocity/index.html', save: 'escape-velocity-save-v1', total: 10, tag: 'Physics', desc: 'Drive, drop, fire, orbit and clean a brain signal.' },
+  { dir: 'MathGuide',     name: 'PLOT TWIST',       icon: 'π', color: '#ff6b3d', href: 'MathGuide/games/plot-twist/index.html',     save: 'plot-twist-save-v1', total: 11, tag: 'Math', desc: 'Pizza fractions to secret codes, from zero.' },
+  { dir: 'CircuitGuide',  name: 'DEAD SIGNAL',      icon: '🔌', color: '#6d8dff', href: 'CircuitGuide/games/dead-signal/index.html', save: 'dead-signal-save-v1', total: 8,  tag: 'Electronics', desc: 'Wire, measure and debug your way through a dead lab.' },
+  { dir: 'CyberGuide',    name: 'WHITE HAT',        icon: '😼', color: '#00e5ff', href: 'CyberGuide/games/white-hat/index.html',      save: 'white-hat-save-v1', total: 10, tag: 'Terminal + Python + ethical hacking', desc: 'A simulated terminal, real Python in the page, and the legal way to hack.' },
+  { dir: 'TradeGuide',    name: 'PAPER TRADER',     icon: '🐻', color: '#ffc233', href: 'TradeGuide/games/paper-trader/index.html',   save: 'paper-trader-save-v1', total: 10, tag: 'Trading (paper money)', desc: 'Orders, risk and psychology with pretend money. Not financial advice.' }
+];
+function gameDone(key) { try { const r = JSON.parse(localStorage.getItem(key) || 'null'); return r && r.lessonsDone ? r.lessonsDone.length : 0; } catch (e) { return 0; } }
+const gg = document.getElementById('games');
+GAMES.forEach(g => {
+  const card = el('a', { class: 'card game', href: './' + g.href });
+  card.style.setProperty('--c', g.color);
+  const h = el('h2', null, g.name); const bar = el('div', { class: 'bar' }); const fill = el('i'); bar.appendChild(fill);
+  const done = Math.min(gameDone(g.save), g.total); fill.style.width = (done / g.total * 100) + '%';
+  card.append(el('div', { class: 'ic' }, g.icon), el('div', { class: 'tag' }, g.tag), h, el('p', null, g.desc), bar, el('div', { class: 'meta' }, done + '/' + g.total + ' missions done'));
+  gg.appendChild(card);
 });
 </script>
 </body>
