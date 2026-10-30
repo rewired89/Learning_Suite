@@ -3,7 +3,7 @@ const CYBER_MISSIONS = (() => {
   const M = []
   const CY = '#00e5ff', MG = '#ff2d78', GR = '#2ee6a6', AM = '#ffb454'
   const L = out => out.trim().split('\n').map(s => s.trimEnd())
-  const got = out => 'Not quite. Your output was:\n' + (out.trim() ? out.trim() : '(nothing, did you forget print?)')
+  const got = out => 'Your output was:\n' + (out.trim() ? out.trim() : '(nothing, did you forget print?)')
 
   /* ============ 1. SHELL ============ */
   const FS1 = () => ({ home: { rookie: { 'notes.txt': 'Welcome to the lab, rookie.\nEvery hacker lives in the terminal.\nLook inside the projects folder.\n', projects: { 'todo.txt': '1. learn the terminal\n2. learn Python\n3. learn to hack the right way (WITH permission)\n' }, '.secret_tip': 'Hidden files start with a dot. Admins hide config files this way.\nHidden is not the same as safe.\n' } } })
@@ -94,7 +94,7 @@ const CYBER_MISSIONS = (() => {
     job: 'Order up: write your first three Python programs. Python is the hacker\'s favorite language because it reads almost like English.',
     intro: 'Python is a programming language: you write instructions, the computer follows them. A program is just a list of instructions. Press Run (or Ctrl+Enter) and the output appears below.',
     concepts: ['command-line-essentials', 'os-basics', 'labs-learning-path'],
-    steps: [{ id: 't1', text: 'Task 1: print a greeting', how: 'Use print("...") with the exact text.' }, { id: 't2', text: 'Task 2: a variable and an f-string', how: 'Put text in name, then print(f"Hi, {name}!").' }, { id: 't3', text: 'Task 3: do math in code', how: 'Multiply 60 * 60 * 24 and print the result.' }],
+    steps: [{ id: 't1', text: 'Task 1: print the exact text Hello, hacker!', how: 'Type print("Hello, hacker!") with that exact text inside the quotes.' }, { id: 't2', text: 'Task 2: a variable and an f-string', how: 'Put text in name, then print(f"Hi, {name}!").' }, { id: 't3', text: 'Task 3: do math in code', how: 'Multiply 60 * 60 * 24 and print the result.' }],
     tea: [
       { title: 'print shows things', text: 'print("Hello, hacker!") tells Python to show some text on the screen. Text in quotes is called a string. Quotes can be single or double, but they must match and close. The parentheses hold what you are printing.' },
       { title: 'Variables are labeled boxes', text: 'name = "Ada" puts the text Ada into a box labeled name. Later you can use the box by its label. An f-string, written like f"Hi, {name}!", pastes the contents of a variable into the middle of some text. The f in front is not optional, it is what makes the curly braces work.' },

@@ -231,3 +231,4 @@ body.gk-gold .gk-btn,body.gk-gold .gk-toast{color:#1a1004}
 body.gk-gold .gk-btn.ghost{color:var(--text)}
 body.gk-gold .gk-step.next{color:#ff8a96}
 .gk-disc{margin:26px 0 0;padding:10px 14px;border:1px solid var(--border);border-radius:10px;color:var(--text-muted);font:11px/1.6 var(--mono);text-align:center}
+.gk-ed-msg{white-space:pre-wrap}

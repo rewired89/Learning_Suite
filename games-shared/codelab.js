@@ -103,7 +103,7 @@ const CodeLab = (() => {
       if (err) { msg.className = 'gk-ed-msg bad'; msg.textContent = (HINTS[err.kind] || 'Something went wrong. Read the error message above, it tells you the line.'); return }
       const verdict = t.check(res.out, src, res)
       if (verdict === true) { done.add(t.id); drawTabs(); msg.className = 'gk-ed-msg good'; msg.textContent = t.win || 'Correct! Task complete.'; if (o.onPass) o.onPass(t) }
-      else { msg.className = 'gk-ed-msg bad'; msg.textContent = typeof verdict === 'string' ? verdict : 'Not quite. Compare your output with the expected output and try again.'; if (o.onFail) o.onFail(t, typeof verdict === 'string' ? verdict : 'wrong-output') }
+      else { msg.className = 'gk-ed-msg bad'; msg.textContent = 'Good news: Python ran your code with no errors. But the result is not what the task asks for yet.\n' + (typeof verdict === 'string' ? verdict : 'Compare your output with the expected output.') + (t.expect ? '\nThe task wants:\n' + t.expect : ''); if (o.onFail) o.onFail(t, typeof verdict === 'string' ? verdict : 'wrong-output') }
     }
     const el = h('div', { class: 'gk-ed' }, tabs, desc, exp, ta,
       h('div', { class: 'gk-row' }, h('button', { class: 'gk-btn', 'data-testid': 'code-run', onclick: runIt }, '▶ Run (Ctrl+Enter)'), h('button', { class: 'gk-btn ghost', onclick: () => { code[tasks[cur].id] = tasks[cur].starter || ''; ta.value = code[tasks[cur].id] } }, 'Reset code'), h('button', { class: 'gk-link', 'data-testid': 'code-hint', onclick: () => { hintEl.textContent = '💡 ' + (tasks[cur].hint || 'Read the task again, then try the smallest piece first.') } }, 'Need a hint?')),
