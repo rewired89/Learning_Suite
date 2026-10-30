@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESCAPE VELOCITY | PhysicsGuide</title>
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../../games-shared/kit.css">
+<style>body{overflow-y:auto}#starCanvas{display:none}</style>
+</head>
+<body>
+<div class="glow-field"></div>
+<div id="app"></div>
+<script src="../../../games-shared/kit.js"></script>
+<script src="missions.js"></script>
+<script>
+GameKit.start({
+  root: document.getElementById('app'),
+  theme: 'gk-cyan',
+  art: 'orbit',
+  title: ['ESCAPE VELOCITY'],
+  titleLines: ['ESCAPE', 'VELOCITY'],
+  kicker: 'PHYSICSGUIDE LAB / FIRST DAY',
+  eyebrow: 'AN INTERACTIVE PHYSICS ADVENTURE',
+  tagline: 'MOTION, FORCE, ENERGY, WAVES',
+  hook: 'Welcome to the physics lab, intern. Zero physics needed. Drive a car, drop a feather, fire a cannon, launch a satellite, and finish by cleaning a brain signal. A talkative apple explains everything after you play.',
+  features: ['Ten short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
+  narrator: { name: 'ISAAC', icon: '🍎' },
+  fx: ['🚀', '⚡', '✨', '🍎', '🌍', '🔭'],
+  saveKey: 'escape-velocity-save-v1',
+  home: '../../games.html',
+  concepts: '../../index.html',
+  intro: 'You are the new intern at a physics lab, and your goal is to launch a satellite into orbit. First you need the basics, so I am Isaac, the apple that started it all, and I will teach you from zero. You play first, I spill the tea after. Ten short missions, and every mistake gets explained.',
+  ending: ' You drove, dropped, fired, pushed, orbited, swung, crashed, waved and filtered. Remember: these are simulations of the ideas, not lab results.',
+  glossary: [
+    ['Meter, second, kilogram', 'The three basic units: meter (m) for distance, second (s) for time, kilogram (kg) for mass.'],
+    ['Speed', 'How fast something moves, just a size, like 10 m/s. Never negative.'],
+    ['Velocity', 'Speed plus a direction. Going backwards at 10 m/s is a velocity of -10 m/s.'],
+    ['Acceleration (m/s2)', 'How fast your velocity changes. +3 m/s2 means you go 3 m/s faster every second.'],
+    ['Gravity and g', 'The pull of a planet. Near Earth it makes everything accelerate at g = 9.8 m/s2.'],
+    ['Air resistance', 'Air pushing back on things that move through it. It is why a feather falls slowly.'],
+    ['Vacuum', 'A space with no air at all.'],
+    ['Force (newton, N)', 'A push or a pull. One newton is about the weight of a small apple.'],
+    ['Mass (kg)', 'How much stuff is in an object, and how hard it is to speed up. Not the same as weight.'],
+    ['Weight', 'The pull of gravity on a mass. Weight = mass x 9.8.'],
+    ['Net force', 'What is left after you add every push and pull, with directions. Only the net force changes motion.'],
+    ['Friction', 'A force that resists sliding. It turns motion energy into heat.'],
+    ['Momentum (p = m x v)', 'Mass times velocity. How hard something is to stop. Total momentum is conserved in collisions.'],
+    ['Elastic / inelastic', 'Elastic collisions bounce and keep motion energy. Inelastic ones stick or squish and lose some as heat.'],
+    ['Orbit', 'Falling around a planet and missing it, because you are moving sideways fast enough.'],
+    ['Escape velocity', 'The speed needed to leave a planet for good. About 11 km/s for Earth.'],
+    ['Energy (joule, J)', 'The ability to make things happen. It can change form but is never created or destroyed.'],
+    ['Kinetic energy', 'Energy of motion: 1/2 x mass x speed squared.'],
+    ['Potential energy', 'Stored energy because of height: mass x 9.8 x height.'],
+    ['Wave', 'A wiggle that travels and carries energy.'],
+    ['Frequency (Hz)', 'Wiggles per second. In sound, the pitch.'],
+    ['Amplitude', 'The height of a wave. In sound, the loudness.'],
+    ['Interference', 'What happens when waves overlap and add. A peak on a valley cancels out.'],
+    ['Low-pass filter', 'A filter that lets slow waves through and blocks fast ones above its cutoff frequency.'],
+    ['EEG', 'A recording of tiny voltages from the scalp that reflect brain activity. It is a sum of waves at many frequencies.'],
+  ],
+  chapters: {
+    'Motion': { icon: '🚗', eyebrow: 'CHAPTER 1 / MOTION', title: 'Everything moves. Start with how.', paragraphs: ['Okay so welcome to the lab, intern. I am Isaac, I am an apple, and yes, I know what you are thinking. Physics is just the rules of how stuff moves and why. No equations needed to start, just clicks.', 'First up: drive a car, drop a ball and a feather, and fire a cannon. I explain after you play.'], button: 'Start the engine' },
+    'Forces': { icon: '💪', eyebrow: 'CHAPTER 2 / FORCES', title: 'Why anything moves at all.', paragraphs: ['Plot twist: nothing speeds up or slows down on its own. Something has to push or pull it. That something is a force.', 'You will push a block, push off a friend on ice, and then launch a satellite and discover that an orbit is just falling and missing.'], button: 'Feel the forces' },
+    'Energy and momentum': { icon: '🔋', eyebrow: 'CHAPTER 3 / ENERGY AND MOMENTUM', title: 'Two things that never disappear.', paragraphs: ['Energy and momentum are the two big bookkeeping rules of physics. They never get created or destroyed, only moved around.', 'You will swing a pendulum and watch energy trade places, then crash carts together and watch momentum get shared.'], button: 'Keep the books' },
+    'Waves and signals': { icon: '🌊', eyebrow: 'CHAPTER 4 / WAVES AND SIGNALS', title: 'Wiggles that carry information.', paragraphs: ['Sound, light, radio and even brain signals are all waves. Learn their language and you can read, clean and combine them.', 'Finale: clean a messy brain recording by separating it into its frequencies. That is where physics meets BCI.'], button: 'Ride the waves' },
+  },
+  missions: (() => {
+    const ORDER = ['drive', 'fall', 'cannon', 'push', 'skate', 'orbit', 'swing', 'crash', 'waves', 'filter']
+    const CH = id => (['drive', 'fall', 'cannon'].includes(id) ? 'Motion' : ['push', 'skate', 'orbit'].includes(id) ? 'Forces' : ['swing', 'crash'].includes(id) ? 'Energy and momentum' : 'Waves and signals')
+    return ORDER.map((id, i) => { const m = PHYS_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
+  })()
+})
+</script>
+</body>
+</html>

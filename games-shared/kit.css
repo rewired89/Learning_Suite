@@ -184,3 +184,11 @@ body.gk-blue{--acc-rgb:77,155,255;--acc2-rgb:34,211,238;--accent-hi:#8dc0ff;--d1
 body.gk-blue .gk-btn,body.gk-blue .gk-toast{color:#04101f}
 body.gk-blue .gk-no{box-shadow:0 0 12px rgba(77,155,255,.25)}
 body.gk-blue .gk-btn.ghost{color:var(--text)}
+
+/* Cyan theme (PhysicsGuide): blue and cyan on deep navy, gold highlights */
+body.gk-cyan{--acc-rgb:34,211,238;--acc2-rgb:255,209,102;--accent-hi:#7be7f7;--d1:4,10,18;--d2:8,22,36;--d3:5,14,26;--d4:8,20,34;--d5:10,24,42;--d6:5,13,24;--d7:7,18,32;--d8:2,7,12;--d9:3,9,16;--d10:0,5,10;--d11:0,3,8;--scan:120,230,255;--line:100,170,210;--star-rgb:60,170,210;--ring-rgb:14,48,70;--rung-rgb:40,110,150;--art1:#22d3ee;--art2:#3b82f6;--bg:#05070d;--bg2:#0a0f1a;--bg3:#101828;--border:rgba(100,170,210,.26);--accent:#22d3ee;--accent2:#ffd166;--accent3:#3b82f6;--accent4:#a78bfa;--text:#e2ecff;--text-muted:#8c9fc0;background:#05070d}
+body.gk-cyan .gk-btn,body.gk-cyan .gk-toast{color:#04101f}
+body.gk-cyan .gk-btn.ghost{color:var(--text)}
+.gk-top a,.gk-top button,.gk-chap strong,.gk-title span{white-space:nowrap}
+.gk-meter{width:120px}
+@media(max-width:1180px){.gk-chap{display:none}}

@@ -103,6 +103,28 @@ const GameKit = (() => {
     }
     requestAnimationFrame(loop)
   }
+  /* title art for physics courses: a planet with satellites on tilted orbits */
+  function orbitArt(cv) {
+    const c = cv.getContext('2d'); if (!c) return
+    const cs = getComputedStyle(document.body), A1 = cs.getPropertyValue('--art1').trim(), A2 = cs.getPropertyValue('--art2').trim()
+    const fit = () => { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d) }
+    fit(); window.addEventListener('resize', fit); let t = 0
+    const orbits = [[1.0, .38, -.5, .9, A1], [1.55, .55, .35, .55, A2], [2.1, .7, -.15, .35, A1]]
+    const loop = () => {
+      if (!cv.isConnected) { window.removeEventListener('resize', fit); return }
+      t += .012; const W = cv.width, H = cv.height, sc = Math.min(H / 700, W / 1100) * 170, narrow = W < 760 * (W / innerWidth)
+      c.clearRect(0, 0, W, H); c.save(); c.translate(W * (narrow ? .5 : .72), H * .48)
+      const g = c.createRadialGradient(-10, -10, 5, 0, 0, sc * .5); g.addColorStop(0, A1); g.addColorStop(1, '#0b2b44'); c.fillStyle = g; c.shadowColor = A1; c.shadowBlur = 40; c.beginPath(); c.arc(0, 0, sc * .5, 0, 7); c.fill(); c.shadowBlur = 0
+      orbits.forEach(([r, e, rot, sp, col], k) => {
+        c.save(); c.rotate(rot); c.strokeStyle = col; c.globalAlpha = .35; c.lineWidth = 1.5; c.beginPath(); c.ellipse(0, 0, sc * r * 1.4, sc * r * 1.4 * e, 0, 0, 7); c.stroke()
+        const a = t * sp * 3 + k * 2, x = Math.cos(a) * sc * r * 1.4, y = Math.sin(a) * sc * r * 1.4 * e
+        for (let i = 1; i < 14; i++) { const b = a - i * .06 * sp * 3; c.globalAlpha = .5 - i * .035; c.fillStyle = col; c.beginPath(); c.arc(Math.cos(b) * sc * r * 1.4, Math.sin(b) * sc * r * 1.4 * e, 3.5 - i * .18, 0, 7); c.fill() }
+        c.globalAlpha = 1; c.fillStyle = '#fff'; c.shadowColor = col; c.shadowBlur = 16; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); c.restore()
+      })
+      c.restore(); requestAnimationFrame(loop)
+    }
+    requestAnimationFrame(loop)
+  }
   let drone = null
   function music(on, depth) {
     try {
@@ -353,7 +375,7 @@ const GameKit = (() => {
           h('div', { class: 'gk-tf' }, (cfg.features || []).map(f => h('span', {}, '◆ ' + f)))),
         h('div', { class: 'gk-tfoot' }, h('span', {}, 'HEADPHONES RECOMMENDED'), h('span', {}, 'CLICK TO PLAY · H FOR HELP · ESC CLOSES POP-UPS'), h('span', {}, 'AUTOSAVES IN THIS BROWSER')))
       const e2 = el.querySelector('.gk-tt button'); e2.textContent = muted ? '🔇' : '🔊'
-      root.style.visibility = 'hidden'; document.body.append(el); (cfg.art === 'neuron' ? neuronArt : helix)(cv); window.addEventListener('keydown', key)
+      root.style.visibility = 'hidden'; document.body.append(el); (cfg.art === 'neuron' ? neuronArt : cfg.art === 'orbit' ? orbitArt : helix)(cv); window.addEventListener('keydown', key)
       const first = () => { music(true, 0); window.removeEventListener('pointerdown', first) }; window.addEventListener('pointerdown', first)
     }
     renderTop(); go({ name: 'home' }); if (cfg.titleScreen !== false) titleScreen()
