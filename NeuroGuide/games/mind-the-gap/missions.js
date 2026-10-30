@@ -59,12 +59,79 @@ const NEURO_MISSIONS = (() => {
     }
   })
 
+
+  /* 1b. IONS PRIMER */
+  const ION = { moved: 0, settled: false, cards: new Set(), running: false }
+  const IONS = {
+    na: ['Na+', 'Sodium', 'A sodium atom that gave away 1 electron, so it is positive. You know it from table salt (NaCl). Neurons keep lots of it OUTSIDE.'],
+    k: ['K+', 'Potassium', 'A potassium atom that gave away 1 electron, so it is positive. Think bananas. Neurons keep lots of it INSIDE.'],
+    ca: ['Ca2+', 'Calcium', 'A calcium atom that gave away 2 electrons, so it has a double positive charge. Neurons use it as a "go" signal at the synapse.'],
+    cl: ['Cl-', 'Chloride', 'A chlorine atom that grabbed 1 extra electron, so it is negative. The other half of table salt. Negative ions help calm neurons down.']
+  }
+  M.push({
+    id: 'ions', title: 'Meet the ions', goal: 'Ions, charge, voltage, and why the inside of a cell ends up negative.', teaches: 'Ions (Na+, K+, Ca2+, Cl-), charge, diffusion, voltage in millivolts',
+    job: 'Order up: meet the four ions every neuron runs on, then let potassium leak out of a cell and watch a voltage appear.',
+    intro: 'Quick refresher before we touch a neuron. An ion is an atom with a charge, because it lost or gained electrons. Neurons run entirely on ions moving around.',
+    concepts: ['resting-potential', 'receptors-channels', 'voltage-current-resistance'],
+    steps: [
+      { id: 'cards', text: 'Click all four ion cards and read them', how: () => `Click Na+, K+, Ca2+ and Cl-. Read ${ION.cards.size} of 4 so far.` },
+      { id: 'open', text: 'Open the potassium (K+) gate and watch the voltage', how: 'Press "Open the K+ gate". K+ starts leaking out of the cell.' },
+      { id: 'balance', text: 'Wait until the leak stops by itself', how: 'Wait a few seconds. Watch the voltage settle.' },
+      { id: 'quiz', text: 'Answer the question', how: 'One question about the negative charge.' },
+    ],
+    tea: [
+      { title: 'Ions are atoms with a charge', text: 'Remember from the chemistry missions: an atom that loses an electron becomes positive, and one that gains an electron becomes negative. Those are ions. Na+ is sodium (salt), K+ is potassium (bananas), Ca2+ is calcium (bones, and also a signal), Cl- is chloride (the other half of salt). The little + or - is their charge, and 2+ means they lost two electrons.' },
+      { title: 'Voltage is a charge difference', text: 'Voltage is the push you get when one side has more positive charge than the other, like the height difference that makes water flow downhill. It is measured in volts, and in neurons it is tiny, so we use millivolts (mV), thousandths of a volt. Your phone battery is about 4,000 mV. A neuron resting is about -70 mV.' },
+      { title: 'Why the inside goes negative', text: 'A cell has K+ crowded inside, so K+ leaks out through special channels, the same way a smell spreads across a room (diffusion, like the osmosis mission). But each K+ that leaves takes a positive charge with it, and the big negative molecules inside cannot follow. So the inside becomes more and more negative.' },
+      { title: 'The tug of war', text: 'That growing negative charge starts pulling K+ back in. The leak stops when the crowding push out equals the charge pull in. For potassium that balance is about -90 mV. The real resting value is about -70 mV because a little sodium leaks in too. You will see that next mission.' },
+    ],
+    learned: ['An ion is an atom with a charge: Na+ sodium, K+ potassium, Ca2+ calcium, Cl- chloride.', 'Voltage is a difference in charge, measured in millivolts (mV).', 'K+ leaking out makes the inside of a cell negative.'],
+    hints: ['Each card gives the name and the story of an ion.', 'Press Open the K+ gate once, then just wait.', 'The negative charge is what is left behind.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(ION, { moved: 0, settled: false, cards: new Set(), running: false })
+      const info = h('div', { class: 'gk-result', 'data-testid': 'ion-info' }, h('b', {}, 'Click an ion'), 'Tap a card to meet it.')
+      const cards = h('div', { class: 'gk-row' }, ...Object.keys(IONS).map(id => h('button', { class: 'gk-btn ghost', 'data-testid': 'ion-' + id, onclick: () => {
+        const [sym, name, txt2] = IONS[id]; ION.cards.add(id); info.replaceChildren(h('b', {}, `${sym} is ${name}`), txt2)
+        if (ION.cards.size >= 4) ctx.mark('cards'); ctx.refresh()
+      } }, `${IONS[id][0]}  ${IONS[id][1]}`)))
+      const svg = ns('svg', { viewBox: '0 0 440 190', class: 'gk-svg' }), volt = h('div', { class: 'gk-big', 'data-testid': 'vm' })
+      const draw = () => {
+        svg.replaceChildren(ns('rect', { x: 20, y: 20, width: 190, height: 150, rx: 14, fill: 'rgba(77,155,255,.08)', stroke: BLUE, 'stroke-width': 2 }), ns('rect', { x: 230, y: 20, width: 190, height: 150, rx: 14, fill: 'rgba(139,123,255,.06)', stroke: DIM, 'stroke-width': 2 }),
+          txt(ns, 28, 38, 'INSIDE THE CELL'), txt(ns, 238, 38, 'OUTSIDE THE CELL'), ns('rect', { x: 210, y: ION.running || ION.moved ? 70 : 20, width: 20, height: ION.running || ION.moved ? 50 : 150, fill: ION.running || ION.moved ? 'transparent' : '#1e4f9c' }))
+        if (!(ION.running || ION.moved)) svg.append(ns('rect', { x: 210, y: 20, width: 20, height: 150, fill: '#1e4f9c' }), txt(ns, 220, 100, 'wall', { 'text-anchor': 'middle', fill: '#8c9ebf', 'font-size': 9, transform: 'rotate(-90 220 100)' }))
+        else svg.append(ns('rect', { x: 210, y: 20, width: 20, height: 50, fill: '#1e4f9c' }), ns('rect', { x: 210, y: 120, width: 20, height: 50, fill: '#1e4f9c' }), txt(ns, 220, 100, 'gate', { 'text-anchor': 'middle', fill: CYAN, 'font-size': 10 }))
+        for (let i = 0; i < 10; i++) { const out = i < ION.moved, x = out ? 255 + (i % 5) * 28 : 45 + (i % 5) * 28, y = 62 + Math.floor(i / 5) * 40 + (i % 3) * 8; svg.append(ns('circle', { cx: x, cy: y, r: 9, fill: VIO }), txt(ns, x, y + 3, 'K+', { 'text-anchor': 'middle', fill: '#fff', 'font-size': 8 })) }
+        for (let i = 0; i < 4; i++) svg.append(txt(ns, 50 + i * 38, 150, 'A-', { fill: ROSE, 'font-size': 13 }))
+        svg.append(txt(ns, 28, 166, 'A- = big negative molecules that cannot leave', { fill: ROSE, 'font-size': 9 }))
+        const v = -15 * ION.moved
+        volt.textContent = `Voltage inside vs outside: ${v} mV`; ctx.refresh()
+      }
+      const open = h('button', { class: 'gk-btn', 'data-testid': 'open-gate', onclick: () => {
+        if (ION.running || ION.moved) return; ION.running = true; ctx.mark('open'); ctx.result('idle', 'Gate open', 'K+ is crowded inside, so it drifts out toward the empty side. Watch the voltage.'); draw()
+        const iv = setInterval(() => {
+          if (!ctx.el.isConnected) { clearInterval(iv); return }
+          ION.moved++; draw()
+          if (ION.moved >= 6) { clearInterval(iv); ION.running = false; ION.settled = true; ctx.mark('balance'); ctx.result('success', 'The leak stopped at about -90 mV', 'The negative charge left inside now pulls K+ back as hard as the crowding pushes it out. Push equals pull.') }
+        }, 600)
+      } }, 'Open the K+ gate')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, cards, info), h('div', { class: 'gk-lab', style: 'margin-top:12px' }, volt, svg, h('div', { class: 'gk-row' }, open)), quizBox)
+      ctx.quiz(quizBox, [{ q: 'K+ leaves the cell. Why does the inside become negative?', correct: 1, options: [
+        { text: 'K+ turns into a negative ion on the way out', why: 'No, K+ stays K+. Its charge does not flip.' },
+        { text: 'Each K+ takes a positive charge with it, leaving the big negative molecules behind', why: 'Yes. Positive leaves, the negative stays, so the inside ends up negative.' },
+        { text: 'The gate is negatively charged', why: 'The gate is just a hole. The voltage comes from the charges left behind.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Think of what is left behind after the positives leave.') })
+      draw(); ctx.result('idle', 'A cell with K+ crowded inside', 'Meet the ions first, then open the gate.')
+    }
+  })
+
   /* 2. RESTING POTENTIAL */
   const R = { charge: 0, poison: false, poisoned: false }
   M.push({
     id: 'rest', title: 'Charge the battery', goal: 'The resting potential: why the inside of a neuron sits at about -70 mV.', teaches: 'Resting potential, sodium-potassium pump, membrane voltage',
-    job: 'Order up: charge a neuron to its resting voltage with the sodium-potassium pump. Then poison the pump and watch the battery die.',
-    intro: 'A neuron is a tiny battery. Before it can send any message it has to charge itself, and the charger is a protein pump.',
+    job: 'Order up: charge a neuron to its resting voltage of about -70 mV with the sodium-potassium pump. Then poison the pump and watch the battery die.',
+    intro: 'Last mission K+ leaked out and made the inside negative. But a leaky cell would run out of K+ and slowly go flat, so cells have a pump that keeps putting things back. Na+ is sodium and K+ is potassium, and mV means thousandths of a volt.',
     concepts: ['resting-potential', 'receptors-channels', 'brain-energy'],
     steps: [
       { id: 'charge', text: 'Pump until the neuron reaches about -70 mV', how: () => `Press "Run the pump". Voltage now: ${(-(R.charge * .7)).toFixed(0)} mV.` },
@@ -72,8 +139,8 @@ const NEURO_MISSIONS = (() => {
       { id: 'quiz', text: 'Answer the question', how: 'One question, pick the best answer.' },
     ],
     tea: [
-      { title: 'A battery made of ions', text: 'Outside the neuron there is lots of sodium (Na+). Inside there is lots of potassium (K+). The pump keeps shoving 3 sodium out for every 2 potassium it brings in, so the inside ends up more negative than the outside.' },
-      { title: 'Why -70 and not zero', text: 'That gap in charge is about -70 millivolts, called the resting potential. It is tiny, 70 thousandths of a volt, but across a membrane just a few nanometers thick it is a big electric field. This stored voltage is what the spike will spend later.' },
+      { title: 'A battery made of ions', text: 'Outside the neuron there is lots of sodium (Na+, from salt). Inside there is lots of potassium (K+). The pump is a protein in the membrane that keeps shoving 3 sodium out for every 2 potassium it brings in. That uneven trade plus the K+ leak you saw is why the inside sits more negative than the outside.' },
+      { title: 'Why -70 and not -90', text: 'Last mission K+ alone would settle at about -90 mV. But a little Na+ also sneaks in, which is positive, so the true resting value lands around -70 mV. It is called the resting potential because the neuron is not firing. That gap in charge is about -70 millivolts. It is tiny, 70 thousandths of a volt, but across a membrane just a few nanometers thick it is a big electric field. This stored voltage is what the spike will spend later.' },
       { title: 'It costs real energy', text: 'The pump burns ATP all day. Your brain is about 2 percent of your body weight but burns around 20 percent of your energy, and a lot of that is pumps. Poison the pump (like the drug ouabain does) and the battery runs flat, and the neuron goes silent.' },
       { title: 'Why this matters for EEG', text: 'Every EEG wave you will ever see comes from millions of these batteries changing voltage in sync. No resting potential, no signal to record.' },
     ],
@@ -84,7 +151,7 @@ const NEURO_MISSIONS = (() => {
       R.charge = 0; R.poison = false
       const svg = ns('svg', { viewBox: '0 0 480 210', class: 'gk-svg' }), meter = h('div', { class: 'gk-big', 'data-testid': 'vm' })
       const dots = ns('g'), bar = ns('rect', { x: 330, y: 20, width: 24, height: 0, fill: BLUE }), pump = ns('g')
-      svg.append(ns('rect', { x: 0, y: 100, width: 300, height: 10, fill: '#1e4f9c' }), txt(ns, 10, 18, 'OUTSIDE (lots of Na+)'), txt(ns, 10, 205, 'INSIDE (lots of K+)'), dots, ns('rect', { x: 330, y: 20, width: 24, height: 170, fill: 'none', stroke: DIM }), bar, txt(ns, 362, 36, '0 mV'), txt(ns, 362, 188, '-90 mV'), txt(ns, 362, 130, '-70 mV', { fill: CYAN }), ns('line', { x1: 326, x2: 358, y1: 192 - 170 * (20 / 90 * 0 + 70 / 90) + 0, y2: 192 - 170 * (70 / 90) + 0, stroke: CYAN, 'stroke-dasharray': '3 3' }), pump)
+      svg.append(ns('rect', { x: 0, y: 100, width: 300, height: 10, fill: '#1e4f9c' }), txt(ns, 10, 18, 'OUTSIDE: lots of sodium (Na+)'), txt(ns, 10, 205, 'INSIDE: lots of potassium (K+)'), dots, ns('rect', { x: 330, y: 20, width: 24, height: 170, fill: 'none', stroke: DIM }), bar, txt(ns, 362, 36, '0 mV'), txt(ns, 362, 188, '-90 mV'), txt(ns, 362, 130, '-70 mV', { fill: CYAN }), ns('line', { x1: 326, x2: 358, y1: 192 - 170 * (20 / 90 * 0 + 70 / 90) + 0, y2: 192 - 170 * (70 / 90) + 0, stroke: CYAN, 'stroke-dasharray': '3 3' }), pump)
       pump.append(ns('rect', { x: 130, y: 90, width: 40, height: 30, rx: 8, fill: VIO }), txt(ns, 150, 109, 'PUMP', { fill: '#fff', 'text-anchor': 'middle', 'font-size': 10 }))
       const Y = v => 20 + (170 * (0 - v) / 90)
       const draw = () => {
@@ -103,7 +170,7 @@ const NEURO_MISSIONS = (() => {
         if (R.charge >= 100) { ctx.mark('charge'); ctx.result('success', 'Fully charged: -70 mV', 'Sodium is piled up outside, potassium inside, and the inside is negative. Ready to fire.') }
         else ctx.result('idle', `${(-(R.charge * .7)).toFixed(0)} mV`, 'Keep pumping. Each press moves a few more ions.')
       } }, 'Run the pump')
-      const poison = h('button', { class: 'gk-btn ghost', 'data-testid': 'poison', onclick: () => { R.poison = true; R.poisoned = true; ctx.result('fault', 'Pump poisoned', 'Ions leak back down their gradients and the voltage drifts toward 0. Watch the meter.') } }, 'Poison the pump')
+      const poison = h('button', { class: 'gk-btn ghost', 'data-testid': 'poison', onclick: () => { R.poison = true; R.poisoned = true; ctx.result('fault', 'Pump poisoned', 'Ions leak back down their gradients (from crowded to empty) and the voltage drifts toward 0 mV, which means no charge difference at all. Watch the meter.') } }, 'Poison the pump')
       const reset = h('button', { class: 'gk-link', onclick: () => { R.charge = 0; R.poison = false; draw() } }, 'Reset the cell')
       const iv = setInterval(() => {
         if (!ctx.el.isConnected) { clearInterval(iv); return }
@@ -125,7 +192,7 @@ const NEURO_MISSIONS = (() => {
   const WAVE = (() => { const w = []; for (let i = 1; i <= 6; i++) w.push(-55 + 95 * (i / 6) ** .6); for (let i = 1; i <= 8; i++) w.push(40 - 120 * (i / 8) ** .8); for (let i = 1; i <= 10; i++) w.push(-80 + 10 * (i / 10)); return w })()
   M.push({
     id: 'spike', title: 'Fire a spike', goal: 'The action potential: threshold, all-or-none and the refractory period.', teaches: 'Action potential, threshold, all-or-none, refractory period',
-    job: 'Order up: zap a neuron with different strengths and learn the rules of the spike.',
+    job: 'Order up: zap a neuron with different strengths and learn the rules of the spike. Rest is -70 mV, and the spike needs a push up to -55 mV, the threshold.',
     intro: 'The spike is the neuron shouting. It has strict rules: either you shout or you do not, and after shouting you need a breather.',
     concepts: ['action-potential', 'resting-potential', 'myelin-conduction'],
     steps: [
@@ -137,7 +204,7 @@ const NEURO_MISSIONS = (() => {
     tea: [
       { title: 'Threshold: a vote that must pass', text: 'Resting is -70 mV. The spike only starts if the voltage gets pushed up to about -55 mV, the threshold. A zap of 5 mV only got you to -65, so it faded. A zap of 20 got you to -50, past the line, and the neuron went off.' },
       { title: 'All or none', text: 'Strength 20 and strength 30 made the exact same spike, up to about +40 mV. There is no small spike and no big spike, like a gun, you either fire or you do not. Neurons share loudness by firing more often, not by firing harder.' },
-      { title: 'How the spike happens', text: 'Past threshold, sodium channels fly open and Na+ rushes in, pushing the voltage up to +40. Then sodium channels shut, potassium channels open and K+ rushes out, dragging the voltage back down, even a bit below rest. Then the pump tidies up.' },
+      { title: 'How the spike happens', text: 'Past threshold, sodium (Na+) channels, tiny gates in the membrane, fly open and Na+ rushes in, pushing the voltage up to +40 mV. Then the sodium gates shut, the potassium (K+) gates open and K+ rushes out, dragging the voltage back down, even a bit below rest. Then the pump tidies up.' },
       { title: 'The refractory period', text: 'Right after a spike the sodium channels are locked for a moment, so a second zap does nothing. That is the refractory period. It makes the spike travel in one direction only and caps firing at roughly a few hundred times per second.' },
     ],
     learned: ['A spike starts only when the voltage reaches about -55 mV.', 'Spikes are all or none, always the same size.', 'Right after a spike the neuron cannot fire again for a moment.'],
@@ -183,16 +250,16 @@ const NEURO_MISSIONS = (() => {
   M.push({
     id: 'synapse', title: 'Mind the gap', goal: 'The synapse: calcium, vesicles, neurotransmitter and receptors.', teaches: 'Synaptic transmission, neurotransmitters, receptors, reuptake',
     job: 'Order up: send a spike to a synapse and follow the message across the gap. Then break it two different ways.',
-    intro: 'Neurons do not touch. There is a tiny gap between them, and the spike cannot jump it. So the message goes chemical. Watch.',
+    intro: 'Neurons do not touch. There is a tiny gap between them, and the spike cannot jump it. So the message goes chemical: calcium (Ca2+) ions trigger little bubbles (vesicles) full of messenger chemicals (neurotransmitters). Watch.',
     concepts: ['synapse', 'neurotransmitters-overview', 'glutamate-gaba', 'receptors-channels'],
     steps: [
       { id: 'full', text: 'Send a spike and watch the message cross the gap', how: 'Press "Send a spike" and wait until the receiving cell lights up.' },
-      { id: 'block', text: 'Block the calcium gate, then send another spike', how: 'Press "Block calcium" and then "Send a spike". See what stops.' },
+      { id: 'block', text: 'Block the calcium (Ca2+) gate, then send another spike', how: 'Press "Block calcium" and then "Send a spike". See what stops.' },
       { id: 'linger', text: 'Unblock calcium, block cleanup, then send a spike', how: 'Press "Unblock calcium", then "Block cleanup", then "Send a spike".' },
       { id: 'quiz', text: 'Answer the question', how: 'One question about how the message ends.' },
     ],
     tea: [
-      { title: 'The spike never crosses', text: 'When the spike reaches the terminal it opens calcium gates, and Ca2+ rushes in. That calcium is the "go" signal. Block those gates (some toxins do) and the message dies right at the gap.' },
+      { title: 'The spike never crosses', text: 'When the spike reaches the terminal it opens calcium gates, and calcium ions (Ca2+) rush in. That calcium is the "go" signal. Block those gates (some toxins do) and the message dies right at the gap.' },
       { title: 'Packets of chemicals', text: 'Calcium makes little bubbles called vesicles fuse with the membrane and dump neurotransmitter into the gap. Common ones: glutamate (excites), GABA (calms down), dopamine, serotonin. Each one is a different gossip with a different tone.' },
       { title: 'Receptors are the ears', text: 'The next neuron has receptors that fit the neurotransmitter like a key. When enough keys turn, channels open and the receiving cell is pushed toward or away from its threshold. That is how a chemical message becomes an electrical one again.' },
       { title: 'Cleanup ends the message', text: 'The leftovers are pulled back into the sending cell (reuptake) or broken down by enzymes. When you blocked cleanup, the message lingered. That is basically how many antidepressants work: they block reuptake of serotonin so it hangs around longer.' },

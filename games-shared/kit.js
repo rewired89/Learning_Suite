@@ -191,6 +191,7 @@ const GameKit = (() => {
         h('span', { class: 'gk-chip', title: 'Every mistake teaches you something' }, 'Blunders: ' + S.blunders),
         h('button', { onclick: () => go({ name: 'home' }) }, 'Missions'),
         h('button', { onclick: openGuide }, 'Field Guide'),
+        cfg.glossary ? h('button', { onclick: openWords, 'data-testid': 'words-btn' }, 'Words') : null,
         h('button', { onclick: openHelp, 'data-testid': 'help-btn' }, '? Help'),
         h('button', { onclick: () => { muted = !muted; try { localStorage.setItem('gk-muted', muted ? '1' : '0') } catch (e) { /* ignore */ } music(!muted, depth()); renderTop() }, title: 'Sound' }, muted ? '🔇' : '🔊'))
     }
@@ -324,6 +325,10 @@ const GameKit = (() => {
         ? h('section', {}, h('h3', {}, `Mission ${m.no}: ${m.title}`), (m.tea || m.cards).map(c => h('details', {}, h('summary', {}, c.title), h('p', {}, c.text))))
         : h('section', {}, h('h3', {}, `Mission ${m.no}: ${m.title}`), h('p', { style: 'color:var(--text-muted)' }, `🔒 Finish Mission ${m.no} to unlock this.`)))
       modal.replaceChildren(h('div', { class: 'gk-modal' }, h('div', {}, h('h2', {}, 'Field Guide'), body, h('p', {}, h('button', { class: 'gk-btn', onclick: () => modal.replaceChildren() }, 'Close')))))
+    }
+    function openWords() {
+      modal.replaceChildren(h('div', { class: 'gk-modal' }, h('div', {}, h('h2', {}, 'Words you will meet'), h('p', { style: 'color:var(--text-muted)' }, 'Plain-English meanings. Keep this open in another tab if you like.'),
+        cfg.glossary.map(([t, d]) => h('details', {}, h('summary', {}, t), h('p', {}, d))), h('p', {}, h('button', { class: 'gk-btn', onclick: () => modal.replaceChildren() }, 'Close')))))
     }
     function openHelp() {
       const nm = nextMission()

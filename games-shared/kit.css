@@ -183,3 +183,4 @@ body.gk-body{--acc-rgb:57,255,106;--acc2-rgb:230,255,60;--accent-hi:#70ff91;--d1
 body.gk-blue{--acc-rgb:77,155,255;--acc2-rgb:34,211,238;--accent-hi:#8dc0ff;--d1:5,9,18;--d2:12,20,36;--d3:7,12,24;--d4:11,19,34;--d5:13,22,40;--d6:6,11,22;--d7:9,16,32;--d8:2,5,12;--d9:4,7,14;--d10:0,3,10;--d11:0,2,8;--scan:140,190,255;--line:120,150,200;--star-rgb:77,130,220;--ring-rgb:24,40,80;--rung-rgb:60,90,150;--art1:#4d9bff;--art2:#8b7bff;--bg:#05080f;--bg2:#0a101c;--bg3:#101828;--border:rgba(120,150,200,.26);--accent:#4d9bff;--accent2:#22d3ee;--accent3:#8b7bff;--accent4:#8b7bff;--text:#e0ebff;--text-muted:#8c9ebf;background:#05080f}
 body.gk-blue .gk-btn,body.gk-blue .gk-toast{color:#04101f}
 body.gk-blue .gk-no{box-shadow:0 0 12px rgba(77,155,255,.25)}
+body.gk-blue .gk-btn.ghost{color:var(--text)}

@@ -24,22 +24,46 @@ GameKit.start({
   eyebrow: 'AN INTERACTIVE NEUROSCIENCE ADVENTURE',
   tagline: 'NEURONS, SYNAPSES, BRAINS, BCI',
   hook: 'Welcome to the brain lab, intern. Zero neuroscience needed. Build a neuron, fire a spike, cross a synapse, and finish by moving a cursor with simulated brain signals. A talkative axon explains everything after you play.',
-  features: ['Eight short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
+  features: ['Nine short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
   narrator: { name: 'AXEL', icon: '⚡' },
   fx: ['⚡', '🧠', '✨', '💙', '🔬', '🔌'],
   saveKey: 'mind-the-gap-save-v1',
   home: '../../games.html',
   concepts: '../../index.html',
-  intro: 'You are the new intern at a brain lab, and your mission is to learn how neurons talk well enough to build a brain-computer interface. I am Axel, the talkative axon, and I will teach you from zero. You play first, I spill the tea after. Eight short missions, and every mistake gets explained.',
+  intro: 'You are the new intern at a brain lab, and your mission is to learn how neurons talk well enough to build a brain-computer interface. I am Axel, the talkative axon, and I will teach you from zero. You play first, I spill the tea after. Nine short missions, and every mistake gets explained.',
   ending: ' You built a neuron, fired a spike, crossed a synapse and decoded a mind. Remember: these are simulations of the ideas, not lab results.',
+  glossary: [
+    ['Ion', 'An atom with a charge, because it lost or gained electrons. Positive ions lost electrons, negative ones gained them.'],
+    ['Na+ (sodium)', 'The salt ion. Positive. A neuron keeps lots of it outside and lets it rush in to make a spike.'],
+    ['K+ (potassium)', 'The banana ion. Positive. A neuron keeps lots of it inside, and its leak makes the inside negative.'],
+    ['Ca2+ (calcium)', 'A double-positive ion. At the synapse it is the "go" signal that releases messenger chemicals.'],
+    ['Cl- (chloride)', 'The other half of salt. Negative. Helps calm neurons down.'],
+    ['Charge', 'A push that can attract or repel. Plus pushes away plus, plus pulls minus.'],
+    ['Voltage (mV)', 'The push from a difference in charge between two sides. A millivolt (mV) is a thousandth of a volt. A resting neuron is about -70 mV: the inside is more negative than the outside.'],
+    ['Membrane', 'The thin oily skin around a cell. Ions cannot just walk through it.'],
+    ['Channel', 'A tiny gate in the membrane that lets one kind of ion through when it opens.'],
+    ['Pump', 'A protein that uses energy (ATP) to push ions where they would not go by themselves.'],
+    ['Gradient', 'A difference between two sides, like crowded vs empty. Things drift from crowded to empty (diffusion).'],
+    ['Resting potential', 'The steady voltage of a neuron that is not firing, about -70 mV.'],
+    ['Threshold', 'The voltage a neuron must reach, about -55 mV, before it fires a spike.'],
+    ['Action potential (spike)', 'A quick jump of voltage, up to about +40 mV, that travels down the axon.'],
+    ['Synapse', 'The tiny gap where one neuron passes a message to the next.'],
+    ['Neurotransmitter', 'A messenger chemical released into the synapse, like glutamate (GO) or GABA (STOP).'],
+    ['Vesicle', 'A tiny bubble inside the sending cell that holds neurotransmitter.'],
+    ['Receptor', 'A protein on the receiving cell that fits one neurotransmitter like a key.'],
+    ['Excitatory / inhibitory', 'Excitatory inputs push a neuron toward firing (GO). Inhibitory inputs push it away (STOP).'],
+    ['Plasticity', 'The brain re-wiring itself: connections strengthen with use and fade without it.'],
+    ['BCI', 'Brain-computer interface: a system that reads brain signals and turns them into commands, like moving a cursor.'],
+    ['Decoder', 'The software that guesses what you intend from the neurons\' firing.'],
+  ],
   chapters: {
-    'Meet the neuron': { icon: '🧠', eyebrow: 'CHAPTER 1 / THE NEURON', title: 'One cell, one battery, one shout.', paragraphs: ['Okay so welcome to the lab, intern. I am Axel, an axon with opinions. Everything your brain does starts with one kind of cell, the neuron, and it works like a tiny gossip with a battery.', 'You will find its parts, charge its battery, and make it fire a spike. No homework, only clicking. I explain after you play.'], button: 'Meet the neuron' },
+    'Meet the neuron': { icon: '🧠', eyebrow: 'CHAPTER 1 / THE NEURON', title: 'One cell, one battery, one shout.', paragraphs: ['Okay so welcome to the lab, intern. I am Axel, an axon with opinions. Everything your brain does starts with one kind of cell, the neuron, and it works like a tiny gossip with a battery.', 'You will find its parts, meet the ions it runs on, charge its battery, and make it fire a spike. No homework, only clicking. I explain after you play.'], button: 'Meet the neuron' },
     'Neurons talk': { icon: '💬', eyebrow: 'CHAPTER 2 / NEURONS TALK', title: 'They never actually touch.', paragraphs: ['Plot twist: neurons do not touch each other. There is a tiny gap between them, and the message has to cross it as a chemical.', 'You will cross that gap, count yes and no votes, and watch a connection get stronger with practice. That last one is literally how you learn.'], button: 'Mind the gap' },
     'Brains and BCI': { icon: '🔌', eyebrow: 'CHAPTER 3 / BRAINS AND BCI', title: 'Now read the shouting.', paragraphs: ['You know the neuron, the spike and the synapse. Now zoom out: where things live in the brain, and how people have started reading those signals to control computers.', 'Finale: a baby brain-computer interface, and what happens when the implant gets old.'], button: 'Zoom out' },
   },
   missions: (() => {
-    const ORDER = ['neuron', 'rest', 'spike', 'synapse', 'sum', 'plasticity', 'regions', 'bci']
-    const CH = id => (['neuron', 'rest', 'spike'].includes(id) ? 'Meet the neuron' : ['synapse', 'sum', 'plasticity'].includes(id) ? 'Neurons talk' : 'Brains and BCI')
+    const ORDER = ['neuron', 'ions', 'rest', 'spike', 'synapse', 'sum', 'plasticity', 'regions', 'bci']
+    const CH = id => (['neuron', 'ions', 'rest', 'spike'].includes(id) ? 'Meet the neuron' : ['synapse', 'sum', 'plasticity'].includes(id) ? 'Neurons talk' : 'Brains and BCI')
     return ORDER.map((id, i) => { const m = NEURO_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
   })()
 })
