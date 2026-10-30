@@ -13,6 +13,7 @@
 <div id="app"></div>
 <script src="../../../games-shared/kit.js"></script>
 <script src="missions.js"></script>
+<script src="missions-more.js"></script>
 <script>
 GameKit.start({
   root: document.getElementById('app'),
@@ -21,9 +22,14 @@ GameKit.start({
   saveKey: 'bit-in-a-bug-save-v1',
   home: '../../games.html',
   concepts: '../../index.html',
-  intro: 'You are the new intern at the Acheron lab. Your mission: store a 0 or a 1 in a living bacterium. I am Bacillus, the talkative lab rat. You play first, I spill the tea after. Eight short missions, and every mistake gets explained.',
+  intro: 'You are the new intern at the Acheron lab, and your mission is to store a 0 or a 1 in a living bacterium. But first you need the basics of chemistry and biology, so I am Bacillus, the talkative lab rat, and I will teach you from zero. You play first, I spill the tea after. Fifteen short missions, and every mistake gets explained.',
   ending: ' You stored a bit in a bug and killed one on purpose. Remember: this is a simulation of the idea, not a lab result.',
-  missions: BIO_MISSIONS
+  missions: (() => {
+    const ORDER = ['atom', 'periodic', 'bonds', 'ionic', 'balance', 'ph', 'polymer', 'cell', 'osmosis', 'dna', 'dogma', 'fold', 'enzymes', 'punnett', 'toggle']
+    const CHAPTER = id => (['atom', 'periodic', 'bonds', 'ionic', 'balance', 'ph', 'polymer'].includes(id) ? 'Chemistry basics' : id === 'toggle' ? 'The Acheron finale' : 'Biology basics')
+    const all = BIO_MISSIONS.concat(BIO_MORE)
+    return ORDER.map((id, i) => { const m = all.find(x => x.id === id); m.no = i + 1; m.chapter = CHAPTER(id); return m })
+  })()
 })
 </script>
 </body>

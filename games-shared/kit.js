@@ -119,12 +119,14 @@ const GameKit = (() => {
       const hero = h('div', { class: 'gk-card gk-hero' }, h('h1', {}, ...cfg.title), h('p', {}, cfg.intro),
         nm ? h('button', { class: 'gk-btn', 'data-testid': 'continue', onclick: () => go({ name: 'mission', id: nm.id, stage: 'do' }) }, `Continue: Mission ${nm.no}, ${nm.title} →`)
           : h('div', { class: 'gk-result success' }, h('b', {}, 'All missions done.'), cfg.ending || 'Nice work.'))
+      let lastChapter = ''
       const list = h('div', { class: 'gk-missions' }, missions.map((m, i) => {
         const done = S.lessonsDone.includes(m.id), un = unlocked(i)
-        return h('button', { class: 'gk-mission ' + (done ? 'done' : ''), disabled: !un, 'data-testid': 'mission-' + m.id, onclick: () => go({ name: 'mission', id: m.id, stage: 'do' }) },
+        const head = m.chapter && m.chapter !== lastChapter ? (lastChapter = m.chapter, h('h3', { class: 'gk-chapter' }, m.chapter)) : null
+        return h('div', {}, head, h('button', { class: 'gk-mission ' + (done ? 'done' : ''), disabled: !un, 'data-testid': 'mission-' + m.id, onclick: () => go({ name: 'mission', id: m.id, stage: 'do' }) },
           h('span', { class: 'gk-no' }, done ? '✓' : un ? m.no : '🔒'),
           h('span', {}, h('strong', {}, m.title), h('small', {}, m.goal), !un ? h('em', { class: 'lock' }, `Locked: finish Mission ${i} first.`) : null),
-          h('span', { class: 'right' }, done ? Stars(S.stars[m.id] || 1) : un ? 'Play' : ''))
+          h('span', { class: 'right' }, done ? Stars(S.stars[m.id] || 1) : un ? 'Play' : '')))
       }))
       main.append(hero, list)
     }
@@ -168,14 +170,16 @@ const GameKit = (() => {
           if (!log.includes(kind)) log.push(kind)
           sfx('lose'); shake(); ctx.say(text || pick('fault', S.blunders), mood); save(); renderTop()
         },
-        cheer(text) { ctx.say(text || pick('win', S.blunders), 'proud') } }
+        cheer(text) { ctx.say(text || pick('win', S.blunders), 'proud') },
+        refresh() { drawSteps() } }
       function drawSteps() {
         const next = m.steps.findIndex(s => !done.has(s.id) && !s.optional)
-        current = { m, how: next >= 0 ? m.steps[next].how : '', step: next >= 0 ? m.steps[next].text : '' }
+        const howOf = s => (typeof s.how === 'function' ? s.how() : s.how)
+        current = { m, how: next >= 0 ? howOf(m.steps[next]) : '', step: next >= 0 ? m.steps[next].text : '' }
         const doneCount = required.filter(s => done.has(s.id)).length
         prog.firstChild.style.width = (doneCount / required.length * 100) + '%'
         stepsEl.replaceChildren(h('strong', {}, `YOUR STEPS ${doneCount} / ${required.length}`), ...m.steps.map((s, i) => h('div', { class: 'gk-step ' + (done.has(s.id) ? 'done ' : '') + (i === next ? 'next ' : '') + (s.optional ? 'opt' : '') },
-          h('b', {}, done.has(s.id) ? '✓' : i + 1), h('p', {}, s.text + (s.optional ? ' (bonus)' : ''), i === next && s.how ? h('em', {}, s.how) : null))))
+          h('b', {}, done.has(s.id) ? '✓' : i + 1), h('p', {}, s.text + (s.optional ? ' (bonus)' : ''), i === next && s.how ? h('em', {}, howOf(s)) : null))))
       }
       function drawDone(fresh) {
         if (!S.lessonsDone.includes(m.id)) { doneEl.replaceChildren(); return }

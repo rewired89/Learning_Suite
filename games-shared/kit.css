@@ -100,3 +100,5 @@ input[type=range].gk-range{width:100%;accent-color:var(--accent)}
 .gk-pop{animation:gkpop .35s ease-out}
 @keyframes gkpop{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
 .gk-tea{min-height:150px}
+.gk-chapter{margin:18px 0 8px;font:700 12px var(--mono);letter-spacing:1.6px;color:var(--accent2);text-transform:uppercase}
+.gk-missions>div>.gk-mission{width:100%}

@@ -10,23 +10,25 @@ const BIO_MISSIONS = (() => {
   const M = []
 
   /* 1 ATOM */
+  const ATOM = { get: () => ({ p: 1, n: 0, e: 1 }) }
+  const EL1 = ['', 'Hydrogen', 'Helium', 'Lithium', 'Beryllium', 'Boron', 'Carbon', 'Nitrogen', 'Oxygen', 'Fluorine', 'Neon', 'Sodium', 'Magnesium', 'Aluminum', 'Silicon', 'Phosphorus', 'Sulfur', 'Chlorine', 'Argon', 'Potassium', 'Calcium']
   M.push({
     id: 'atom', no: 1, title: 'Build an atom', goal: 'Build carbon from loose protons, neutrons and electrons.', pass: 'Build neutral carbon-12, then break it on purpose twice: change a proton, then steal an electron.', teaches: 'Protons, neutrons, electrons, element, ion',
-    job: 'Order up: one neutral carbon-12 atom. Build it with the buttons, then Bacillus spills the tea on why those numbers matter.',
+    job: 'Order up: one neutral atom of carbon-12. Heads up: the "12" is just its weight (6 protons + 6 neutrons), the dash is a name tag, NOT a minus sign. Build it with the buttons.',
     intro: 'Welcome to the Acheron lab, intern. I am Bacillus, the lab rat who talks. First job: cook up an atom.',
     concepts: ['atoms-and-elements', 'electron-shells', 'ions-and-charge'],
     tea: [
       { title: 'Okay, so what did you just build?', text: 'That little blob is carbon, the backbone of every living thing, me included. You gave it 6 protons, 6 electrons and 6 neutrons. Three kinds of particles, and each one has its own job and its own gossip.' },
       { title: 'Plot twist: protons are the ID card', text: 'Remember when you added one more proton and carbon turned into nitrogen? That is the whole rule. The number of protons decides the element. 6 is carbon, 7 is nitrogen, 8 is oxygen. Change the number and the atom becomes someone else entirely.' },
       { title: 'Electrons cause all the drama', text: 'Then you stole an electron and the atom got a charge. Normal atoms have as many electrons as protons, so the charges cancel. Lose one and you are +1, gain one and you are −1. That is an ion. Chemistry is basically gossip about who has too many electrons and who wants more.' },
-      { title: 'Neutrons are just weight', text: 'Neutrons carry no charge. They add weight and glue the nucleus together. 6 neutrons makes carbon-12, 7 makes carbon-13. Same element, different weight, that is called an isotope. Scientists use it to date old bones.' },
+      { title: 'Neutrons are just weight', text: 'Neutrons carry no charge. They add weight and glue the nucleus together. 6 neutrons makes carbon-12, 7 makes carbon-13. Same element, different weight, that is called an isotope. And that is the name: carbon-12 means 6 + 6 = 12. The dash is a name tag, not a minus sign. Scientists use isotopes to date old bones.' },
     ],
     steps: [
       { id: 'p6', text: 'Build carbon: set PROTONS to 6', how: 'Click + on PROTONS until it shows 6. Watch the element name change by itself.' },
-      { id: 'e6', text: 'Make it neutral: set ELECTRONS to 6', how: 'Click + on ELECTRONS until it matches the protons. Neutral means protons = electrons.' },
-      { id: 'n6', text: 'Make carbon-12: set NEUTRONS to 6', how: 'Click + on NEUTRONS until it shows 6.' },
-      { id: 'proton', text: 'Break it #1: add one more proton', how: 'Click + on PROTONS once and read what the atom turned into.' },
-      { id: 'ion', text: 'Break it #2: steal an electron', how: 'Click − on PROTONS to get back to 6, then click − on ELECTRONS so it has fewer electrons than protons.' },
+      { id: 'e6', text: 'Make it neutral: ELECTRONS must equal PROTONS (6)', how: () => { const { p } = ATOM.get(); return p !== 6 ? `You are ${EL1[p] || 'nothing'} right now. Set PROTONS to 6 first.` : 'Click + on ELECTRONS until it shows 6, the same as the protons.' } },
+      { id: 'n6', text: 'Add the weight: set NEUTRONS to 6', how: () => { const { p, n } = ATOM.get(); return p !== 6 ? `Your atom is ${EL1[p] || 'nothing'} right now, not carbon. Put PROTONS back to 6 first, then come back to the neutrons.` : n === 6 ? 'Neutrons are already 6!' : 'Click + on NEUTRONS until it shows 6. Then 6 protons + 6 neutrons = mass 12, which is why it is called carbon-12.' } },
+      { id: 'proton', text: 'Break it #1: add one more proton', how: 'Click + on PROTONS once (from 6 to 7) and read what the atom turned into.' },
+      { id: 'ion', text: 'Break it #2: steal an electron', how: 'Put PROTONS back to 6, then click − on ELECTRONS once so it has fewer electrons than protons.' },
     ],
     learned: ['The number of protons decides the element.', 'Protons = electrons means neutral, otherwise it is an ion.', 'Neutrons change the weight (isotope) but not the identity.'],
     hints: ['Start with PROTONS only. The element name tells you when you have it right.', 'Neutral = same number of protons and electrons. Carbon-12 = 6 protons + 6 neutrons.', 'For the ion, keep 6 protons and change ELECTRONS to 5 or 7.'],
@@ -34,6 +36,7 @@ const BIO_MISSIONS = (() => {
       const { h, ns } = ctx
       const EL = ['', 'Hydrogen', 'Helium', 'Lithium', 'Beryllium', 'Boron', 'Carbon', 'Nitrogen', 'Oxygen', 'Fluorine', 'Neon', 'Sodium', 'Magnesium', 'Aluminum', 'Silicon', 'Phosphorus', 'Sulfur', 'Chlorine', 'Argon', 'Potassium', 'Calcium']
       let p = 1, n = 0, e = 1; const seen = {}
+      ATOM.get = () => ({ p, n, e })
       const NEG = { PROTONS: 'Protons cannot go below zero, you cannot have minus three particles in a nucleus. (Antiprotons exist, but that is antimatter.) The CHARGE is what can be negative: add more electrons than protons.', NEUTRONS: 'Neutrons cannot go below zero either. Zero is fine though, plain hydrogen has none.', ELECTRONS: 'Electrons cannot go below zero. For a negative number, watch the CHARGE tag: more electrons than protons makes it negative.' }
       const svg = ns('svg', { viewBox: '0 0 360 230', class: 'gk-svg' }), tags = h('div', { class: 'gk-row' })
       const counter = (label, get, set, max) => { const v = h('b', { 'data-testid': 'val-' + label }, String(get())); return { v, el: h('div', { class: 'gk-counter' }, h('span', {}, label), h('button', { 'data-testid': label + '-minus', onclick: () => { if (get() > 0) { set(get() - 1); upd() } else { ctx.result('fault', label + ' cannot be negative', NEG[label]); if (!seen.neg) { seen.neg = 1; ctx.mistake('negative', NEG[label]) } } } }, '−'), v, h('button', { 'data-testid': label + '-plus', onclick: () => { if (get() < max) { set(get() + 1); upd() } } }, '+')) } }
@@ -50,13 +53,14 @@ const BIO_MISSIONS = (() => {
       function upd() {
         cp.v.textContent = p; cn.v.textContent = n; ce.v.textContent = e; draw()
         const charge = p - e, name = EL[p] || 'No element', mass = p + n
-        tags.replaceChildren(h('span', { class: 'gk-tag hot' }, 'Element: ' + name), h('span', { class: 'gk-tag' }, 'Charge: ' + (charge > 0 ? '+' : '') + charge), h('span', { class: 'gk-tag' }, 'Mass number: ' + mass), p ? h('span', { class: 'gk-tag' }, name.toLowerCase() + '-' + mass) : null)
+        tags.replaceChildren(h('span', { class: 'gk-tag hot' }, 'Element: ' + name), h('span', { class: 'gk-tag' }, 'Charge: ' + (charge > 0 ? '+' : '') + charge), h('span', { class: 'gk-tag' }, 'Mass number: ' + mass), p ? h('span', { class: 'gk-tag', title: 'The number after the dash is the mass number (protons + neutrons). It is a name tag, not a negative number.' }, name.toLowerCase() + '-' + mass + ' (mass ' + mass + ')') : null)
         let msg = [p ? `${name}, with ${p} proton${p > 1 ? 's' : ''}.` : 'With 0 protons there is no element, just loose particles. Protons are the ID card.']
         if (charge === 0) msg.push('Neutral: protons and electrons cancel.'); else msg.push(`It is an ION with charge ${charge > 0 ? '+' : ''}${charge}: ${charge > 0 ? 'it lost' : 'it gained'} ${Math.abs(charge)} electron${Math.abs(charge) > 1 ? 's' : ''}.` + (Math.abs(charge) >= 3 ? ' Real atoms almost never hold a charge this big.' : ''))
         ctx.result(p === 6 && e === 6 && n === 6 ? 'success' : 'idle', p === 6 && e === 6 && n === 6 ? 'Carbon-12, neutral and happy' : 'What you built', msg.join(' '))
-        if (p === 6) ctx.mark('p6'); if (p === 6 && e === 6) ctx.mark('e6'); if (p === 6 && e === 6 && n === 6) ctx.mark('n6')
-        if (ctx.has('p6') && p > 6 && !seen.proton) { seen.proton = 1; ctx.mark('proton'); ctx.mistake('proton', `Plot twist: one extra proton and carbon just became ${name.toLowerCase()}! Protons are the ID card.`) }
-        if (ctx.has('e6') && p === 6 && e !== 6 && !seen.ion) { seen.ion = 1; ctx.mark('ion'); ctx.mistake('ion', `Charged! ${p} protons and ${e} electrons makes an ion. Same element, new attitude.`) }
+        if (p === 6) ctx.mark('p6'); if (p === 6 && e === 6) ctx.mark('e6'); if (p === 6 && n === 6) ctx.mark('n6')
+        if (ctx.has('n6') && p > 6 && !seen.proton) { seen.proton = 1; ctx.mark('proton'); ctx.mistake('proton', `Plot twist: one extra proton and carbon just became ${name.toLowerCase()}! Protons are the ID card.`) }
+        if (ctx.has('n6') && p === 6 && e !== 6 && !seen.ion) { seen.ion = 1; ctx.mark('ion'); ctx.mistake('ion', `Charged! ${p} protons and ${e} electrons makes an ion. Same element, new attitude.`) }
+        ctx.refresh()
       }
       ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, cp.el, cn.el, ce.el), tags)); upd()
     }
