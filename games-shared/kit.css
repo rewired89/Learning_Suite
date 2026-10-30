@@ -224,3 +224,10 @@ body.gk-magenta .gk-step.next{color:#ff7aa8}
 .gk-ed-msg.good{border:1px solid var(--accent3);background:rgba(46,230,166,.1);color:#b8ffe6}.gk-ed-msg.bad{border:1px solid #ff6b8f;background:rgba(255,107,143,.1);color:#ffd0dc}
 .gk-ed-hint{color:var(--accent4);font-size:13px;margin:4px 0}
 .gk-form{display:grid;gap:8px;max-width:420px}.gk-form input{padding:9px 11px;border:1px solid var(--border);border-radius:9px;background:#02060a;color:#eafcff;font:13px var(--mono)}
+
+/* Gold theme (TradeGuide): gold and red on warm black */
+body.gk-gold{--acc-rgb:255,194,51;--acc2-rgb:255,77,94;--accent-hi:#ffd666;--d1:14,6,5;--d2:30,14,10;--d3:18,9,6;--d4:26,12,9;--d5:32,16,11;--d6:16,8,5;--d7:24,12,8;--d8:8,4,3;--d9:11,5,4;--d10:5,2,1;--d11:3,1,1;--scan:255,200,120;--line:200,150,110;--star-rgb:200,140,60;--ring-rgb:70,36,16;--rung-rgb:150,90,40;--art1:#ffc233;--art2:#ff4d5e;--bg:#0a0705;--bg2:#130d08;--bg3:#1c130c;--border:rgba(200,150,110,.26);--accent:#ffc233;--accent2:#ff4d5e;--accent3:#34d399;--accent4:#60a5fa;--text:#fdf0e6;--text-muted:#b89f8c;background:#0a0705}
+body.gk-gold .gk-btn,body.gk-gold .gk-toast{color:#1a1004}
+body.gk-gold .gk-btn.ghost{color:var(--text)}
+body.gk-gold .gk-step.next{color:#ff8a96}
+.gk-disc{margin:26px 0 0;padding:10px 14px;border:1px solid var(--border);border-radius:10px;color:var(--text-muted);font:11px/1.6 var(--mono);text-align:center}

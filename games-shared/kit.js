@@ -159,6 +159,26 @@ const GameKit = (() => {
     }
     requestAnimationFrame(loop)
   }
+  /* title art for trading courses: scrolling candlesticks with a moving average line */
+  function candleArt(cv) {
+    const c = cv.getContext('2d'); if (!c) return
+    const cs = getComputedStyle(document.body), A1 = cs.getPropertyValue('--art1').trim(), A2 = cs.getPropertyValue('--art2').trim()
+    const fit = () => { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d) }
+    fit(); window.addEventListener('resize', fit)
+    let seed = 99; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    const cd = []; let px = 100; for (let i = 0; i < 200; i++) { const o = px, cl = o + (rnd() - .47) * 5, hi = Math.max(o, cl) + rnd() * 2.5, lo = Math.min(o, cl) - rnd() * 2.5; cd.push([o, hi, lo, cl]); px = cl }
+    let off = 0
+    const loop = () => {
+      if (!cv.isConnected) { window.removeEventListener('resize', fit); return }
+      off += .035; const W = cv.width, H = cv.height, n = 34, w = W * .46 / n, x0 = W * .52, base = Math.floor(off)
+      c.clearRect(0, 0, W, H); const win = cd.slice(base % 150, base % 150 + n); const mn = Math.min(...win.map(k => k[2])), mx = Math.max(...win.map(k => k[1])), Y = v => H * .78 - (v - mn) / (mx - mn || 1) * H * .5
+      const fr = off - base
+      win.forEach((k, i) => { const x = x0 + (i - fr) * w, up = k[3] >= k[0], col = up ? A1 : A2; c.globalAlpha = .55 * Math.min(1, (x - x0 + w) / (w * 5)); c.strokeStyle = col; c.fillStyle = col; c.lineWidth = Math.max(1, w * .08); c.beginPath(); c.moveTo(x + w * .4, Y(k[1])); c.lineTo(x + w * .4, Y(k[2])); c.stroke(); const yt = Y(Math.max(k[0], k[3])), yb = Y(Math.min(k[0], k[3])); c.fillRect(x + w * .12, yt, w * .56, Math.max(2, yb - yt)) })
+      c.globalAlpha = .9; c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); win.forEach((k, i) => { const m = win.slice(Math.max(0, i - 5), i + 1).reduce((a, b) => a + b[3], 0) / Math.min(i + 1, 6), x = x0 + (i - fr) * w + w * .4; i ? c.lineTo(x, Y(m)) : c.moveTo(x, Y(m)) }); c.stroke()
+      c.globalAlpha = 1; requestAnimationFrame(loop)
+    }
+    requestAnimationFrame(loop)
+  }
   let drone = null
   function music(on, depth) {
     try {
@@ -225,7 +245,7 @@ const GameKit = (() => {
     const top = h('div', { class: 'gk-top' })
     const main = h('div', { class: 'gk-main' })
     const modal = h('div')
-    root.append(top, main, modal)
+    root.append(top, main, cfg.disclaimer ? h('div', { class: 'gk-disc' }, cfg.disclaimer) : null, modal)
 
     const mTxt = h('b', {}, ''), mBar = h('u'), mLbl = h('span', {}, 'PROGRESS')
     const meterEl = h('div', { class: 'gk-meter', title: 'Your progress' }, h('div', {}, mLbl, mTxt), h('i', {}, mBar))
@@ -407,9 +427,9 @@ const GameKit = (() => {
           h('div', { class: 'gk-tact' }, h('button', { class: 'gk-btn', 'data-testid': 'enter', onclick: () => close() }, 'Enter the lab →'),
             S.lessonsDone.length && nm ? h('button', { class: 'gk-btn ghost', 'data-testid': 'continue-title', onclick: () => close({ name: 'mission', id: nm.id, stage: 'do' }) }, `Continue: Mission ${nm.no}`) : null),
           h('div', { class: 'gk-tf' }, (cfg.features || []).map(f => h('span', {}, '◆ ' + f)))),
-        h('div', { class: 'gk-tfoot' }, h('span', {}, 'HEADPHONES RECOMMENDED'), h('span', {}, 'CLICK TO PLAY · H FOR HELP · ESC CLOSES POP-UPS'), h('span', {}, 'AUTOSAVES IN THIS BROWSER')))
+        h('div', { class: 'gk-tfoot' }, ...(cfg.footer || ['HEADPHONES RECOMMENDED', 'CLICK TO PLAY · H FOR HELP · ESC CLOSES POP-UPS', 'AUTOSAVES IN THIS BROWSER']).map(t => h('span', {}, t))))
       const e2 = el.querySelector('.gk-tt button'); e2.textContent = muted ? '🔇' : '🔊'
-      root.style.visibility = 'hidden'; document.body.append(el); (cfg.art === 'neuron' ? neuronArt : cfg.art === 'orbit' ? orbitArt : cfg.art === 'math' ? mathArt : cfg.art === 'rain' ? rainArt : helix)(cv); window.addEventListener('keydown', key)
+      root.style.visibility = 'hidden'; document.body.append(el); (cfg.art === 'neuron' ? neuronArt : cfg.art === 'orbit' ? orbitArt : cfg.art === 'math' ? mathArt : cfg.art === 'rain' ? rainArt : cfg.art === 'candles' ? candleArt : helix)(cv); window.addEventListener('keydown', key)
       const first = () => { music(true, 0); window.removeEventListener('pointerdown', first) }; window.addEventListener('pointerdown', first)
     }
     renderTop(); go({ name: 'home' }); if (cfg.titleScreen !== false) titleScreen()
