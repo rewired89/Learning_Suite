@@ -1449,6 +1449,277 @@ Plot twist, key idea: compliance is not the same as security. You can pass an au
   ]
 },
 {
+  id: 'handson', icon: '🧰', title: 'Hands-On Lab Skills',
+  subtitle: 'The practical toolkit: Python, regex, Bash and PowerShell, HTTP, DevTools, SQL, APIs, Windows and Active Directory, packet capture. Authorized lab use only.',
+  concepts: [
+    {
+      id: 'python-for-security', title: 'Python for Security Work', tags: ['basics', 'off'],
+      chain: ['Script a boring task', 'Loops and functions repeat it', 'Sockets and libraries talk to the network', 'Parse and filter the results', 'Report what matters'],
+      blurb: 'Okay so every security person eventually writes scripts, because nobody wants to check 500 servers by hand. Python is the favorite since it reads almost like English. Plot twist: your first useful tool is about ten lines long.',
+      detail: `<strong>Why Python</strong>: quick to write, readable, and it has libraries for everything: networking, web requests, parsing, crypto. Most security tools you will ever meet are written in it, and so are most one-off scripts that save analysts hours.
+
+<strong>The building blocks you actually need</strong>
+• <strong>Variables and strings</strong>: <code>host = "10.0.0.5"</code> puts a value in a labeled box.
+• <strong>Loops</strong>: <code>for port in range(20, 25):</code> repeats a block. Boring work, automated.
+• <strong>Conditions</strong>: <code>if len(password) < 8:</code> makes decisions.
+• <strong>Lists and dictionaries</strong>: collections, and lookup tables (great for counting failed logins per IP).
+• <strong>Functions</strong>: named recipes with <code>def</code> so you can reuse and test one piece at a time.
+• <strong>Files</strong>: read a log, process each line, write a report.
+
+<strong>Sockets in one breath</strong>: a socket is one end of a network connection. A tiny port checker simply tries to connect to host and port, and if it succeeds the port is open. Real scanners like Nmap are far smarter (and faster), but writing your own once teaches you what a scan really is. <strong>Authorized lab targets only</strong>: your own VM or a scope you were given in writing.
+
+<strong>Libraries worth knowing</strong>: <code>socket</code> (connections), <code>requests</code> (talk to web servers and APIs), <code>re</code> (pattern matching), <code>hashlib</code> (hashes), <code>subprocess</code> (run other tools), <code>argparse</code> (give your script command-line options).
+
+<strong>Defender use cases</strong>: parse auth logs and flag brute force, check certificates for expiry, hash files and compare against known-good lists, call a vulnerability database API, auto-open tickets. Many "hacking" skills are actually automation skills.
+
+<strong>Good habits</strong>: add timeouts so scripts do not hang, never hardcode passwords or API keys (use environment variables), handle errors, and comment why, not just what. A script that scans without permission is still an illegal scan, no matter how short the code.`,
+      memory: 'Boring task, loop it, talk to the network, filter the output, report. Python is the glue that turns an afternoon of clicking into ten seconds of running.',
+      examTip: 'Scripting questions on Security+ are conceptual: know that automation reduces human error and response time (SOAR, scripting, APIs). Know that Python and PowerShell are the common scripting languages, and that secrets do not belong inside scripts.',
+      facts: ['Python is readable and has libraries for networking, web and crypto', 'A socket is one end of a network connection', 'A connect succeeding on a port means it is open', 'Never hardcode secrets in scripts, use environment variables or a vault', 'Add timeouts and error handling', 'Scripts that scan need authorization too'],
+      tryTip: 'Play the WHITE HAT game in the games page: you write real Python (it runs in the page, offline) to check passwords, parse a log and decode a flag.'
+    },
+    {
+      id: 'regex-data-extraction', title: 'Regex and Data Extraction', tags: ['basics', 'off'],
+      chain: ['Logs are walls of text', 'A pattern describes the shape you want', 'The engine finds every match', 'Groups capture the useful parts', 'Counts and lists become findings'],
+      blurb: 'Okay so a log file can have a million lines and you only care about the ten that matter. Regular expressions (regex) are a tiny language for describing text patterns, like "four numbers, a dot, four numbers". They look like cat walking on a keyboard, and they are insanely useful.',
+      detail: `<strong>What regex is</strong>: a pattern you write once and the computer applies to huge amounts of text. Instead of searching for one exact word, you search for a <em>shape</em>: any IP address, any email, any line that starts with FAILED.
+
+<strong>The core pieces (learn these and you can read most patterns)</strong>
+• <code>.</code> any one character
+• <code>\\d</code> a digit, <code>\\w</code> a letter, digit or underscore, <code>\\s</code> whitespace
+• <code>*</code> zero or more, <code>+</code> one or more, <code>?</code> optional, <code>{3}</code> exactly three
+• <code>[abc]</code> any one of a, b, c. <code>[0-9]</code> a range
+• <code>^</code> start of line, <code>$</code> end of line
+• <code>( )</code> a group you can capture, <code>|</code> either-or
+
+<strong>Example</strong>: a simple pattern for an IPv4-looking string is <code>\\d{1,3}(\\.\\d{1,3}){3}</code>: one to three digits, then three more groups of dot plus one to three digits. It also matches 999.999.999.999 (not a valid address), a reminder that regex checks the shape, not the meaning.
+
+<strong>Where you use it</strong>: <code>grep -E</code> on the command line, the <code>re</code> module in Python, SIEM search boxes (Splunk, Elastic), IDS rules, web application firewalls, and data loss prevention (finding credit card number shapes in outgoing traffic).
+
+<strong>Defender examples</strong>: extract every failed-login IP from an auth log and count them, find API keys accidentally committed to code, spot suspicious user agents, pull domains out of phishing emails.
+
+<strong>Gotchas</strong>
+• Greedy matching grabs too much by default. Add <code>?</code> to make it lazy.
+• Very complicated patterns can be slow or even used for denial of service (ReDoS, regex denial of service). Keep them simple.
+• Regex is great for flat text, not for nested formats like HTML or JSON. Use a real parser there.
+• Test your patterns on sample lines before trusting them on a real incident.`,
+      memory: 'Regex is a shape detector: dots for anything, plus and star for repeats, brackets for choices, parentheses to catch the good bits. Write it small, test it on three lines, then unleash it.',
+      examTip: 'Exams rarely ask you to write regex, but they do expect you to know that pattern matching powers log analysis, IDS signatures and DLP. If a scenario says "find all credit card numbers in outbound traffic", think pattern matching.',
+      facts: ['Regex describes the shape of text, not exact words', 'Digit = \\d, whitespace = \\s, any character = .', 'Star = zero or more, plus = one or more', 'Used in grep, Python, SIEM searches and DLP', 'Greedy matches can grab too much', 'Complicated patterns can cause ReDoS'],
+      tryTip: 'Try it: grep -E "FAILED.*from [0-9.]+" auth.log in the WHITE HAT terminal pulls the failed-login lines with their IP.'
+    },
+    {
+      id: 'bash-powershell-automation', title: 'Bash and PowerShell Automation', tags: ['basics', 'sec'],
+      chain: ['Command line does one thing', 'Pipes chain commands together', 'Scripts save the chain in a file', 'Loops and conditions add logic', 'Scheduled jobs run it for you'],
+      blurb: 'Okay so the command line is where admins and attackers both live. Bash rules Linux and macOS, PowerShell rules Windows (and now runs on Linux too). Learn to chain small commands and you can answer in one line what a spreadsheet would take an hour for.',
+      detail: `<strong>Bash (Linux/macOS)</strong> treats everything as text. Small commands do one job each, and the pipe <code>|</code> feeds one command output into the next.
+• <code>cat auth.log | grep FAILED | wc -l</code> counts failed logins.
+• <code>sort | uniq -c | sort -nr</code> counts duplicates and ranks them. The classic "who is hammering us" one-liner.
+• <code>for f in *.log; do echo $f; done</code> loops over files. <code>if [ -f file ]; then ...; fi</code> decides.
+• <code>chmod</code>, <code>chown</code> change permissions. <code>find / -perm -4000</code> finds files with the SUID bit (defenders audit these).
+
+<strong>PowerShell (Windows)</strong> is different: it passes <em>objects</em>, not plain text, so you filter by properties.
+• <code>Get-Process | Where-Object CPU -gt 100</code> lists busy processes.
+• <code>Get-EventLog Security -Newest 100</code> reads the Windows security log. <code>Get-LocalUser</code> lists accounts.
+• Verbs and nouns: <code>Get-</code>, <code>Set-</code>, <code>New-</code>, <code>Remove-</code> plus a thing. Very guessable.
+• Execution policy and script signing are guardrails, not real security, but they do reduce accidental damage.
+
+<strong>Why defenders care</strong>: logs, audits, patch checks and incident triage are all faster with a script. Attackers love the same tools ("living off the land") because built-in tools look normal. That is why defenders enable <strong>PowerShell logging</strong> (script block logging and transcription), constrain language modes, and alert on suspicious encoded commands.
+
+<strong>Safety habits</strong>
+• Read a script before running it. Never paste a one-liner from a forum into an admin shell.
+• Test on a copy or in a lab. A <code>rm -rf</code> typo has ruined many Mondays.
+• Use least privilege: do not run everything as root or Administrator.
+• Quote your variables, check exit codes, and log what the script does.`,
+      memory: 'Bash passes text, PowerShell passes objects, and both love a pipe. Chain tiny commands, test in a lab, and turn on logging because attackers use the same tools.',
+      examTip: 'Know that PowerShell is a common attacker tool because it is built in, so scripting logging and constrained language are the answers. Know that scripting and automation reduce human error and speed up response.',
+      facts: ['Bash pipes text, PowerShell pipes objects', 'grep, sort, uniq -c are the log-analysis trio', 'PowerShell uses Verb-Noun commands', 'Enable PowerShell script block logging', 'find / -perm -4000 lists SUID files', 'Never run a script you have not read'],
+      tryTip: 'In the WHITE HAT game terminal try: cat auth.log | grep FAILED | sort | uniq -c to see which lines repeat.'
+    },
+    {
+      id: 'http-deep-dive', title: 'HTTP Deep Dive: Methods, Headers and Cookies', tags: ['basics', 'net', 'off'],
+      chain: ['Browser sends a request', 'Method says what to do', 'Headers carry extra info', 'Server replies with a status and body', 'Cookies keep you logged in'],
+      blurb: 'Okay so every web page, API call and login is just a text conversation: a request goes out, a response comes back. Learn to read raw HTTP and the web stops being magic. Plot twist: most web attacks are people being clever with that plain text.',
+      detail: `<strong>A request has three parts</strong>: a <em>request line</em> (<code>GET /login HTTP/1.1</code>), <em>headers</em> (key-value lines like <code>Host</code>, <code>User-Agent</code>, <code>Cookie</code>), and an optional <em>body</em> (form data, JSON).
+
+<strong>Methods (the verb)</strong>
+• <strong>GET</strong>: fetch something. Should not change anything.
+• <strong>POST</strong>: send data (logins, forms). <strong>PUT/PATCH</strong>: update. <strong>DELETE</strong>: remove.
+• <strong>OPTIONS/HEAD</strong>: ask what is allowed, or fetch only headers.
+Defender note: servers should only allow the methods they need, and never let GET change state (it makes CSRF easier).
+
+<strong>Status codes (the mood of the response)</strong>
+• 2xx success (200 OK). 3xx redirect (301, 302). 4xx your fault (400 bad request, 401 not authenticated, 403 forbidden, 404 not found). 5xx the server fault (500, 503).
+• A 401 vs 403 vs 404 difference can leak information, so some apps return the same message for all.
+
+<strong>Headers that matter for security</strong>
+• <code>Cookie</code> / <code>Set-Cookie</code>: session handling. Flags: <strong>HttpOnly</strong> (JavaScript cannot read it), <strong>Secure</strong> (HTTPS only), <strong>SameSite</strong> (limits cross-site sending).
+• <code>Authorization</code>: tokens and credentials.
+• <code>Content-Security-Policy</code>: limits where scripts can load from (XSS defense). <code>Strict-Transport-Security</code> (HSTS): always use HTTPS. <code>X-Frame-Options</code>: stop clickjacking.
+• <code>User-Agent</code> and <code>Referer</code> are easily faked, so never trust them for security.
+
+<strong>Cookies in plain words</strong>: HTTP is stateless (the server forgets you each request), so after login the server hands your browser a session ID cookie and your browser shows it on every request. Steal the cookie and you can impersonate the user, which is why the flags above exist.
+
+<strong>HTTPS</strong> is the same conversation wrapped in TLS encryption. It hides the content in transit, but it does not make the site itself safe.
+
+<strong>Authorized practice</strong>: read requests with your browser developer tools (Network tab) or a proxy on your own lab app. Never intercept other people's traffic.`,
+      memory: 'Verb, path, headers, body out. Status, headers, body back. Cookies are the wristband that proves you already got in, so guard them with HttpOnly, Secure and SameSite.',
+      examTip: 'Match the status code families (2xx, 3xx, 4xx, 5xx). Know the cookie flags and what each prevents. Know that HSTS forces HTTPS and CSP restricts scripts. Know that HTTP is stateless, which is why sessions exist.',
+      facts: ['GET fetches, POST sends data, PUT updates, DELETE removes', '401 means not authenticated, 403 forbidden, 404 not found', 'HttpOnly blocks JavaScript from reading a cookie', 'Secure sends a cookie only over HTTPS', 'HSTS forces browsers to use HTTPS', 'HTTP is stateless, so cookies carry the session'],
+      tryTip: 'Open any site, press F12, pick the Network tab and click a request: you can read the method, status code, request headers and the Set-Cookie flags yourself.'
+    },
+    {
+      id: 'browser-devtools-javascript', title: 'Browser DevTools and JavaScript Basics', tags: ['basics', 'off'],
+      chain: ['Browser downloads page and scripts', 'DevTools shows what it received', 'JavaScript runs on your machine', 'Console lets you test ideas', 'Client-side checks are never real security'],
+      blurb: 'Okay so your browser ships with a free security lab: press F12. You can see every request, every script and every cookie. Plot twist for developers: anything running in the browser belongs to the user, which means hiding stuff there protects nothing.',
+      detail: `<strong>Opening DevTools</strong>: F12 or right-click, Inspect. The tabs that matter:
+• <strong>Elements</strong>: the live page structure (HTML) and styles. You can edit it locally, which changes only YOUR copy.
+• <strong>Console</strong>: run JavaScript and read errors. Great for testing small ideas.
+• <strong>Network</strong>: every request and response, with headers, cookies and timing.
+• <strong>Sources</strong>: the JavaScript files, with a debugger (breakpoints, step through).
+• <strong>Application</strong>: cookies, local storage, session storage.
+
+<strong>JavaScript in ten lines of understanding</strong>
+• It runs in the browser: variables (<code>let x = 5</code>), functions, events (click, submit), and it can change the page.
+• It can call servers in the background (<code>fetch</code>), which is how modern apps load data without reloading.
+• Security-relevant: JavaScript reads cookies (unless HttpOnly) and local storage, so an injected script (XSS) can steal them.
+
+<strong>The golden rule</strong>: <em>never trust the client</em>. A "disabled" button, a hidden field, a price in a form, or a check written in JavaScript can be changed by the user in seconds. Real validation and authorization must happen on the <strong>server</strong>. Client-side checks only exist to be friendly.
+
+<strong>What defenders learn here</strong>
+• Spot secrets leaked in front-end code (API keys in a JS file are public the second you publish).
+• Understand how XSS works: untrusted input gets inserted into the page as code. Defenses: output encoding, CSP, HttpOnly cookies, sanitizing.
+• Check what third-party scripts load. Each one is trust you handed to a stranger (supply chain).
+
+<strong>Authorized practice</strong>: use DevTools on your own pages or on intentionally vulnerable practice apps (like OWASP Juice Shop run locally). Reading a public page is fine. Tampering with a real site beyond normal use is not.`,
+      memory: 'F12 is a free microscope. The browser belongs to the user, so any rule enforced only in JavaScript is a polite suggestion. Enforce it on the server.',
+      examTip: 'The big idea is "client-side validation is not security". Know that XSS is stopped by output encoding, CSP and HttpOnly cookies, and that secrets must never ship in front-end code.',
+      facts: ['F12 opens browser DevTools', 'Network tab shows requests, headers and cookies', 'Console runs JavaScript', 'Client-side checks can always be bypassed', 'Never put API secrets in front-end JavaScript', 'XSS defense: output encoding, CSP, HttpOnly cookies'],
+      tryTip: 'Press F12 on this page, open Application, then Local Storage: you will see the progress saved by the guide itself.'
+    },
+    {
+      id: 'sql-fundamentals', title: 'SQL and Database Fundamentals', tags: ['basics', 'sec', 'off'],
+      chain: ['Data lives in tables', 'SELECT asks questions', 'WHERE filters, JOIN connects', 'Apps build queries from input', 'Parameters keep input as data'],
+      blurb: 'Okay so most apps are a pretty face on top of a database. If you do not understand how a database question is asked, SQL injection will feel like black magic. It is not magic, it is a mislaid quote mark.',
+      detail: `<strong>Tables, rows, columns</strong>: a table is like a spreadsheet. Columns are fields (id, name, email, password_hash), rows are records. A <strong>primary key</strong> uniquely identifies a row. A <strong>foreign key</strong> points to a row in another table (an order points to a customer).
+
+<strong>The four everyday commands (CRUD)</strong>
+• <code>SELECT name, email FROM users WHERE id = 7;</code> read.
+• <code>INSERT INTO users (name) VALUES ('Ada');</code> create.
+• <code>UPDATE users SET email = 'x@y.com' WHERE id = 7;</code> change. Forget the WHERE and you update everyone.
+• <code>DELETE FROM users WHERE id = 7;</code> remove. Forget the WHERE and, well, goodbye table.
+
+<strong>Filtering and joining</strong>: <code>WHERE</code> filters rows, <code>ORDER BY</code> sorts, <code>LIMIT</code> caps results, <code>COUNT(*)</code> and <code>GROUP BY</code> summarize, <code>JOIN</code> combines tables on a shared key. Example: <code>SELECT u.name, o.total FROM users u JOIN orders o ON o.user_id = u.id;</code>
+
+<strong>Where it meets security</strong>
+• An application builds queries from user input. If it glues strings together, the input can change the query itself (SQL injection). The fix is <strong>parameterized queries</strong> (prepared statements): the query shape is sent first and the values separately, so input can never become code.
+• <strong>Least privilege</strong>: the app database account should only have the rights it needs (often just SELECT, INSERT and UPDATE on specific tables), never admin.
+• <strong>Never store plain passwords</strong>: store a salted, slow hash (bcrypt, Argon2). Encrypt sensitive columns where needed, and encrypt backups.
+• <strong>Do not expose database ports</strong> (3306 MySQL, 5432 PostgreSQL, 1433 SQL Server) to the internet. Put them behind the app tier.
+• Watch for verbose error messages: they leak table names and structure.
+
+<strong>NoSQL note</strong>: databases like MongoDB have their own injection style (injecting query operators). The principle is the same: keep untrusted input as data.
+
+<strong>Practice safely</strong>: install SQLite (no server needed) and run queries on your own data. Then try injection only on deliberately vulnerable local labs.`,
+      memory: 'Tables, SELECT to ask, WHERE to filter, JOIN to connect. Injection happens when input becomes part of the question, so send the question and the values separately.',
+      examTip: 'Remember: parameterized queries stop SQL injection, least privilege limits the damage, and database ports should never face the internet. Know CRUD maps to SELECT, INSERT, UPDATE, DELETE.',
+      facts: ['Tables hold rows and columns', 'Primary key identifies a row, foreign key links tables', 'CRUD = SELECT, INSERT, UPDATE, DELETE', 'UPDATE or DELETE without WHERE hits every row', 'Parameterized queries prevent SQL injection', 'Database ports should not be exposed to the internet', 'Store passwords as salted slow hashes'],
+      tryTip: 'Play the fake login in the WHITE HAT game to see exactly how the query text changes when input is glued in, then switch on parameterized queries.'
+    },
+    {
+      id: 'apis-sessions-tokens', title: 'APIs, Sessions and Tokens (JWT, OAuth)', tags: ['basics', 'sec', 'off'],
+      chain: ['Apps talk through APIs', 'Login creates a session or token', 'The client sends it with every request', 'Server checks signature and permissions', 'Expiry and scope limit the damage'],
+      blurb: 'Okay so modern apps are mostly APIs: little web endpoints that return data (usually JSON). After you log in, the app hands you a token, a little proof of identity that you wave at every request. Steal the token and you are the user. That is the whole game.',
+      detail: `<strong>What an API is</strong>: a set of URLs you can call to read or change data. REST APIs use HTTP methods on resources (<code>GET /users/7</code>, <code>POST /orders</code>). Data usually travels as <strong>JSON</strong>.
+
+<strong>Sessions vs tokens</strong>
+• <strong>Session cookie</strong>: server remembers you. You carry a random ID. Simple and easy to revoke (delete it on the server).
+• <strong>Token (like JWT)</strong>: the token itself holds claims (who you are, when it expires), signed so it cannot be altered. The server stays stateless but revoking is harder.
+
+<strong>JWT (JSON Web Token)</strong>: three parts separated by dots: header, payload, signature. The payload is just Base64 text, <em>readable by anyone</em>, so never put secrets in it. The signature proves it was not tampered with. Classic mistakes: accepting the "none" algorithm, using a weak signing secret, not checking expiry, trusting claims the client can edit.
+
+<strong>OAuth 2.0 and OpenID Connect in plain words</strong>
+• OAuth lets an app act on your behalf <em>without getting your password</em> ("Sign in with Google" or "let this app read my calendar"). You approve specific <strong>scopes</strong> and the app receives an <strong>access token</strong>.
+• OpenID Connect adds identity (who you are) on top.
+• Common flaws: loose redirect URIs, missing state parameter (CSRF), overly broad scopes, tokens in URLs.
+
+<strong>API security checklist (what defenders enforce)</strong>
+• Authenticate every request, and <strong>authorize every object</strong>. The number one API bug is Broken Object Level Authorization: changing <code>/orders/101</code> to <code>/orders/102</code> and seeing someone else's order.
+• Short token lifetimes plus refresh tokens. Revocation lists for emergencies.
+• Rate limiting to slow abuse and brute force. Input validation on every field.
+• Use HTTPS everywhere. Never put tokens in URLs or logs.
+• Return only the fields needed (excessive data exposure is a real leak).
+• Inventory your APIs. Forgotten old versions ("shadow APIs") are a favorite way in.
+
+<strong>Authorized practice</strong>: test only your own lab APIs or intentionally vulnerable ones. Poking at a real company API without permission is unauthorized access.`,
+      memory: 'API = web endpoint, token = wristband. Check the wristband AND check that this wristband is allowed into THIS room. Signed does not mean secret: a JWT payload is readable by anyone.',
+      examTip: 'Know the difference between authentication (who are you) and authorization (what may you do), that OAuth is for delegated access and OIDC for identity, and that JWT payloads are encoded, not encrypted. Broken object level authorization tops the API risks list.',
+      facts: ['JWT has header, payload and signature', 'JWT payload is Base64 encoded, not encrypted', 'OAuth gives delegated access using scopes and tokens', 'OpenID Connect adds identity to OAuth', 'BOLA means missing per-object authorization checks', 'Use short-lived tokens and rate limiting', 'Never put tokens in URLs'],
+      tryTip: 'Paste any JWT into a decoder (offline is best) and read the payload: you will see how much is visible without any key.'
+    },
+    {
+      id: 'windows-active-directory', title: 'Windows and Active Directory Essentials', tags: ['basics', 'sec'],
+      chain: ['Windows machines join a domain', 'Domain controller holds identities', 'Users and groups define access', 'Group Policy pushes settings', 'Kerberos and NTLM prove identity'],
+      blurb: 'Okay so in most companies the real kingdom is not one computer, it is Active Directory (AD): the central phone book of every user, computer and permission. Own AD and you own the company. That is why attackers love it and defenders guard it like crown jewels.',
+      detail: `<strong>The cast</strong>
+• <strong>Domain</strong>: a managed group of computers and users. <strong>Domain controller (DC)</strong>: the server holding the directory and checking logins.
+• <strong>Active Directory</strong>: Microsoft's directory service. Objects: users, computers, groups, organizational units (OUs, folders).
+• <strong>Groups</strong>: give permissions to groups, then add people. Sensitive ones: Domain Admins, Enterprise Admins.
+• <strong>Group Policy (GPO)</strong>: central rules pushed to machines (password rules, firewall, disabled USB, software restrictions).
+
+<strong>Authentication in AD</strong>
+• <strong>Kerberos</strong>: ticket-based. You get a ticket-granting ticket after login, then request service tickets. Very efficient, but weak service account passwords can be attacked offline (a technique known as Kerberoasting, which defenders counter with long random service account passwords or managed service accounts).
+• <strong>NTLM</strong>: older challenge-response. Still around. Disable it where you can because it enables relay and pass-the-hash style attacks.
+
+<strong>Local vs domain</strong>: every Windows PC has local accounts (like the built-in Administrator) plus domain accounts. Reusing the same local admin password everywhere is a classic mistake. <strong>LAPS</strong> (Local Administrator Password Solution) gives every machine a unique rotating password.
+
+<strong>Tools you will see</strong>: <strong>Event Viewer</strong> and the Security log (logon events like 4624 success, 4625 failure, 4672 special privileges). <strong>PowerShell</strong>. <strong>Task Manager</strong>. <strong>Services</strong> and <strong>Registry</strong>.
+
+<strong>Defender hardening checklist</strong>
+• Tiered admin model: admin accounts for DCs never log into normal workstations.
+• MFA on privileged accounts, and protect admins with Privileged Access Workstations.
+• Patch the DCs first. Enable logging and send logs off the box. Monitor group changes to privileged groups.
+• Remove old protocols (NTLM, SMBv1), enforce SMB signing, restrict who can create computer accounts.
+• Back up AD regularly and test restore. A destroyed AD is a company-wide outage.
+
+<strong>Practice safely</strong>: build a small AD lab in virtual machines (Windows Server evaluation edition plus a client), on an isolated network. Break and fix it there.`,
+      memory: 'AD is the company phone book and the bouncer in one. Kerberos is the ticket system, GPO is the rulebook, and Domain Admins is the crown. Guard the crown, log everything, tier your admins.',
+      examTip: 'Know the roles (DC, domain, OU, GPO), that Kerberos uses tickets and NTLM is legacy, that LAPS randomizes local admin passwords, and that privileged accounts need MFA and separation. Logon event IDs 4624 and 4625 show up in log questions.',
+      facts: ['Domain controller stores AD and authenticates users', 'Group Policy pushes settings to machines', 'Kerberos is ticket-based, NTLM is legacy challenge-response', 'LAPS gives each machine a unique local admin password', 'Event 4624 is success, 4625 is failed logon', 'Admins of DCs should not log into workstations', 'Back up AD and test restores'],
+      tryTip: 'Build a tiny lab: one Windows Server evaluation VM as a DC and one Windows client joined to the domain, on an isolated virtual network.'
+    },
+    {
+      id: 'packet-capture-wireshark', title: 'Packet Capture with Wireshark', tags: ['net', 'sec', 'off'],
+      chain: ['Network card sees frames', 'Capture tool records them', 'Filters cut the noise', 'Follow a stream to read the conversation', 'Spot cleartext and odd behavior'],
+      blurb: 'Okay so a packet capture is the network security camera footage. Wireshark lets you replay it frame by frame. Plot twist: the reason HTTPS exists is how embarrassingly readable plain HTTP looks in a capture.',
+      detail: `<strong>What it does</strong>: Wireshark (GUI) and tcpdump (command line) record packets crossing a network interface and decode them layer by layer: Ethernet, IP, TCP/UDP, then the app protocol (DNS, HTTP, TLS...).
+
+<strong>Capture vs display filters</strong>
+• <strong>Capture filter</strong> (set before recording): <code>host 10.0.0.5</code> or <code>port 53</code>. Keeps files small.
+• <strong>Display filter</strong> (after): <code>ip.addr == 10.0.0.5</code>, <code>tcp.port == 80</code>, <code>dns</code>, <code>http.request.method == "POST"</code>. Very powerful.
+
+<strong>Useful moves</strong>
+• <strong>Follow TCP stream</strong>: shows one whole conversation in readable order.
+• <strong>Statistics</strong>: conversations, protocol hierarchy, endpoints, I/O graph (spot floods).
+• Look at the <strong>TCP three-way handshake</strong> (SYN, SYN-ACK, ACK) and teardown. Many SYN with no ACK can mean a scan or a SYN flood.
+• Use <strong>Expert Info</strong> for retransmissions and errors (network troubleshooting).
+
+<strong>What you learn</strong>
+• Plain HTTP, FTP, Telnet and unencrypted protocols expose content, including credentials, to anyone who can capture. That is the whole argument for HTTPS, SFTP and SSH.
+• TLS traffic shows only metadata (who talks to whom, sizes, timing, the SNI server name in many cases), not content.
+• DNS lookups reveal what a machine is trying to reach, which helps find malware callbacks.
+
+<strong>Where you can capture (and where you cannot)</strong>: on your own machine, on a switch port mirror (SPAN) for monitoring, or on a lab network. On a switched network you do not see other people's traffic by default. <strong>Capturing traffic you are not authorized to capture is illegal wiretapping in many places.</strong> Public Wi-Fi and a stranger's network are off limits.
+
+<strong>Defender uses</strong>: confirm an incident, extract malware indicators (domains, IPs), prove what data left, debug weird network behavior. <strong>Tip</strong>: sample captures from the Wireshark wiki and malware-traffic-analysis sites are made for practice.`,
+      memory: 'Capture, filter, follow the stream, read. Cleartext protocols are an open book, TLS is a sealed envelope you can still see the address on. Only capture what you are authorized to capture.',
+      examTip: 'Know the tools (Wireshark, tcpdump), the difference between capture and display filters, the TCP handshake, and that port mirroring (SPAN) is how monitoring gets traffic on a switched network.',
+      facts: ['Wireshark is a GUI, tcpdump is command line', 'Capture filters limit recording, display filters limit viewing', 'Follow TCP stream reads one conversation', 'TCP handshake is SYN, SYN-ACK, ACK', 'Cleartext protocols expose credentials', 'SPAN port mirrors traffic for monitoring', 'Capture only networks you are authorized to monitor'],
+      tryTip: 'Download a sample capture from the Wireshark wiki, open it, apply the display filter http and follow a stream to see how readable plain HTTP is.'
+    }
+  ]
+},
+{
   id: 'offensive', icon: '🕵️', title: 'Offensive Security (Concepts for Defenders)',
   subtitle: 'How attackers think, so you can build and test defenses. Concepts and defense only. Authorized, lab use only.',
   concepts: [
@@ -1898,6 +2169,164 @@ Use this section to ask of every system: "If one machine is compromised, how far
       memory: 'Lab, learn, laugh at your mistakes, write it up. Teaching what you learned is the fastest way to remember it. Gossip it forward.',
       examTip: 'Always snapshot before you experiment, and keep vulnerable VMs on an isolated network. A lab that leaks onto your real network defeats the whole point.',
       facts: ["Isolated virtual network", "TryHackMe and Hack The Box", "PortSwigger Academy for web", "OverTheWire for Linux basics", "Take snapshots", "Write up what you learn"]
+    },
+    {
+      id: 'web-proxies-burp', title: 'Web Proxies and Burp Suite (Authorized Testing)', tags: ['off'],
+      chain: ['Browser points at a local proxy', 'Proxy sits between you and the app', 'Intercept and read each request', 'Replay with changes in a repeater', 'Report the weakness for fixing'],
+      blurb: 'Okay so a testing proxy like Burp Suite or OWASP ZAP is a polite man in the middle that only sits on YOUR traffic. It lets a tester pause a request, read it, tweak it and send it again. It is the single most useful tool for finding web bugs, and for explaining to developers what really goes over the wire.',
+      detail: `<strong>How it works</strong>: you set your browser to send traffic through a local port (like 8080). The proxy shows you every request and response. For HTTPS, you install the proxy's certificate in your <em>test browser only</em> so it can decode the traffic you are authorized to inspect.
+
+<strong>Core features (Burp Suite names)</strong>
+• <strong>Proxy / Intercept</strong>: pause a request, edit it, forward it.
+• <strong>HTTP history</strong>: a searchable log of everything.
+• <strong>Repeater</strong>: resend one request again and again with small changes, comparing responses. Great for understanding how an app reacts.
+• <strong>Intruder</strong>: automated variation of a parameter (for authorized testing and fuzzing).
+• <strong>Scanner</strong> (paid editions) and extensions for automated checks. <strong>OWASP ZAP</strong> is a free, open-source alternative.
+
+<strong>What testers look for</strong>: missing authorization checks (changing an ID), unvalidated input, insecure cookies and headers, information in error messages, weak session handling, trust placed in hidden fields and client-side checks.
+
+<strong>The defender takeaway</strong>: everything the browser sends can be changed, so the server must validate everything. If a developer says "the user cannot change that field because the page hides it", a proxy shows in ten seconds that they can.
+
+<strong>Rules of the road</strong>
+• Only intercept traffic from systems and apps you are <strong>authorized</strong> to test. Aim the proxy at your own lab apps, intentionally vulnerable apps (OWASP Juice Shop, DVWA, WebGoat) or bug bounty targets within written scope.
+• Respect rate limits. Automated testing can hurt a production site, so agree on times and speed in the scope.
+• Keep the proxy certificate out of your everyday browser.
+
+<strong>Reporting</strong>: save the request and response, describe impact and a fix. A clear reproduction is the most valuable thing a tester delivers.`,
+      memory: 'A proxy is a pause button for web traffic you are allowed to test. Read it, change it, replay it, and learn that the client can never be trusted, then write it up so the server gets fixed.',
+      examTip: 'Know that intercepting proxies are used for authorized web application testing and that a proxy certificate is needed to read HTTPS. Know that input validation and authorization belong on the server because requests can be altered.',
+      facts: ['Burp Suite and OWASP ZAP are testing proxies', 'Repeater resends modified requests for analysis', 'Intercepting HTTPS requires installing the proxy certificate in the test browser', 'Hidden fields and client-side checks can be bypassed', 'Test only apps in your written scope', 'Respect rate limits to avoid disrupting services'],
+      tryTip: 'Run OWASP Juice Shop locally, point a proxy at it, and watch the login request in the history. Try changing a parameter in the repeater.'
+    },
+    {
+      id: 'exploitation-frameworks-labs', title: 'Exploitation Frameworks (Metasploit) in a Lab', tags: ['off'],
+      chain: ['Scan finds a vulnerable service', 'Match it to a known module', 'Configure target and options', 'Run it against a lab VM', 'Patch and re-test'],
+      blurb: 'Okay so Metasploit is a toolbox that packages known exploits into ready-to-run modules. It is why "known vulnerability plus unpatched system" is such a dangerous pair. Learn it in a lab to understand what an attacker with one afternoon can do to anything you forgot to patch.',
+      detail: `<strong>What it is</strong>: the Metasploit Framework is a big, open-source library of modules: <strong>exploits</strong> (code that abuses a flaw), <strong>payloads</strong> (what runs afterwards), <strong>auxiliary</strong> modules (scanners, brute-forcers) and <strong>post</strong> modules (what to do after access). You drive it from <code>msfconsole</code>.
+
+<strong>The lab workflow (concept)</strong>
+1. Recon: find a service and version (<code>nmap -sV</code>) on your lab VM.
+2. Research: look up the version in vulnerability databases (CVE, NVD, Exploit-DB) and see if a module exists.
+3. Pick a module, set options (target address, port), pick a payload.
+4. Run it, and observe what the defender sees: logs, alerts, crashed services.
+5. Patch the VM, re-run, and confirm the exploit fails.
+
+<strong>Payload types (to recognize)</strong>: a <strong>shell</strong> (a command prompt), <strong>Meterpreter</strong> (a flexible in-memory agent). <strong>Reverse shell</strong>: the victim connects out to the attacker, which gets around inbound firewalls. That is why egress filtering matters.
+
+<strong>Why defenders should know it</strong>
+• It shows the real cost of unpatched systems: public exploits often exist within days of a CVE.
+• It generates telltale patterns (known signatures, odd outbound connections) that detection tools look for.
+• Teams use it in <strong>purple team</strong> exercises to test whether detections actually fire.
+
+<strong>Defenses</strong>: patch quickly and prioritize by exploitability (CVSS plus whether a public exploit exists), minimize exposed services, segment networks, egress filtering, EDR and application allow-listing, and monitoring for reverse shell behavior.
+
+<strong>Absolute rule</strong>: only use these tools against machines you own or have written permission to test. Safe targets: Metasploitable, DVWA, HackTheBox and TryHackMe boxes, or your own isolated VMs. Running exploits against anything else is a crime, even "just to see".`,
+      memory: 'Find the version, match the module, run it in the lab, then patch and watch it fail. The lesson is not "look how powerful", it is "this is what an unpatched box costs you".',
+      examTip: 'Know the module types (exploit, payload, auxiliary, post), what a reverse shell is, and that the best defenses are patching, segmentation, egress filtering and EDR. Know that CVSS plus exploit availability drives patch priority.',
+      facts: ['Metasploit packages exploits, payloads and auxiliary modules', 'msfconsole is the main interface', 'A reverse shell connects from the victim out to the attacker', 'Meterpreter is a flexible post-exploitation payload', 'Public exploits often appear days after a CVE', 'Use only on your own lab or written scope', 'Purple teams use it to test detections'],
+      tryTip: 'Download the Metasploitable VM, keep it on an isolated host-only network, and use it as the practice target. Never connect it to your real network.'
+    },
+    {
+      id: 'privilege-escalation-defense', title: 'Privilege Escalation (Linux and Windows) and How to Stop It', tags: ['off', 'sec'],
+      chain: ['Attacker gets a low-privilege foothold', 'Looks for misconfigurations', 'Abuses a weak permission or flaw', 'Gains admin or root', 'Least privilege and patching break the chain'],
+      blurb: 'Okay so getting onto a machine as a regular user is step one. The real prize is admin or root. Privilege escalation is the climb, and it almost never needs fancy genius. It needs a forgotten permission, an old password or an unpatched flaw. All things you can fix.',
+      detail: `<strong>Two kinds</strong>: <strong>vertical</strong> (user to admin/root) and <strong>horizontal</strong> (user A to user B at the same level).
+
+<strong>Common Linux weaknesses (what auditors look for)</strong>
+• <strong>SUID/SGID binaries</strong> owned by root that can be abused. Audit with <code>find / -perm -4000</code>.
+• <strong>Sudo misconfigurations</strong>: allowing a user to run an editor or interpreter as root without a password.
+• <strong>Writable scripts or cron jobs</strong> that run as root. <strong>World-writable</strong> files or directories in the PATH.
+• <strong>Stored credentials</strong> in history files, configs, scripts.
+• <strong>Unpatched kernel or service</strong> flaws.
+• <strong>Containers</strong> running privileged or with the Docker socket exposed.
+
+<strong>Common Windows weaknesses</strong>
+• <strong>Unquoted service paths</strong> and <strong>weak service permissions</strong> that let a user swap the program a service runs.
+• <strong>AlwaysInstallElevated</strong> and risky scheduled tasks.
+• <strong>Credentials in files</strong>, saved RDP credentials, or in memory (hence credential guard).
+• <strong>Token and privilege abuse</strong>: accounts with powerful rights like SeImpersonatePrivilege.
+• <strong>Missing patches</strong> and old drivers.
+• Local admin password reuse across machines (fixed by LAPS).
+
+<strong>How defenders audit</strong>: run your own enumeration scripts on your own systems (LinPEAS, WinPEAS, Lynis, Microsoft security baselines) and fix what they flag. Attackers run the same scripts, so you want to find issues first.
+
+<strong>The defense list</strong>
+• <strong>Least privilege</strong>: users and services get only what they need. No daily-driver admin accounts.
+• <strong>Patch</strong> OS, kernel and applications quickly.
+• Remove unneeded SUID bits, tighten sudo rules, protect scripts and cron, fix service permissions.
+• Keep secrets out of files and history. Use vaults.
+• Application allow-listing, EDR, and alerts on new admin group members and unexpected privilege use.
+• Do <strong>defense in depth</strong>: assume someone will get a foothold, and make the next step hard.
+
+<strong>Practice</strong>: intentionally vulnerable labs (TryHackMe rooms, HackTheBox, VulnHub) teach this safely and legally.`,
+      memory: 'Foothold, then look for sloppy permissions, then climb. Almost every rung is a misconfiguration: patch it, tighten it, take away what is not needed. Least privilege is the ladder removal service.',
+      examTip: 'Know vertical vs horizontal escalation, and that the main mitigations are least privilege, patching, removing unnecessary SUID or services, and monitoring privileged group changes. LAPS and credential guard are Windows-specific answers.',
+      facts: ['Vertical escalation goes up to admin or root, horizontal moves sideways', 'SUID binaries and sudo misconfigs are classic Linux paths', 'Unquoted service paths and weak service permissions are classic Windows paths', 'find / -perm -4000 lists SUID files', 'Least privilege and patching are the core defenses', 'LAPS randomizes local admin passwords', 'Audit your own systems with enumeration scripts'],
+      tryTip: 'On a throwaway Linux VM, run find / -perm -4000 2>/dev/null and look up each result to see why it is SUID.'
+    },
+    {
+      id: 'pivoting-tunnels-defense', title: 'Pivoting, Tunnels and Lateral Movement (Defender View)', tags: ['off', 'sec'],
+      chain: ['One host is compromised', 'It can reach internal systems the attacker cannot', 'Traffic is tunneled through it', 'Attacker hops host to host', 'Segmentation and monitoring stop the spread'],
+      blurb: 'Okay so the first computer an attacker owns is rarely the one with the treasure. They use it as a stepping stone to reach machines that sit deeper inside the network. That is pivoting. For defenders the whole question is: if one box falls, how far can they walk?',
+      detail: `<strong>Pivoting</strong>: using a compromised machine as a relay. It sits on the inside, so it can talk to internal servers that the internet cannot reach. The attacker routes their traffic through it.
+
+<strong>Tunneling (to recognize)</strong>
+• <strong>SSH port forwarding / SOCKS proxies</strong>: legitimate admin features that attackers reuse.
+• <strong>Reverse tunnels and VPN-like agents</strong>: the inside host connects out, so inbound firewall rules do not help.
+• <strong>Protocol tunneling</strong>: hiding inside DNS or HTTPS to blend in.
+
+<strong>Lateral movement</strong>: hopping between internal systems with stolen credentials or tokens using normal protocols: RDP, SMB, WinRM, SSH, PsExec-style tools. It looks like admin work, which is the problem.
+
+<strong>Why it works</strong>: flat networks (everything can reach everything), shared admin passwords, old credentials cached on machines, too many open internal ports, and nobody watching east-west traffic (inside the network).
+
+<strong>Defenses that actually help</strong>
+• <strong>Segmentation</strong>: separate servers, workstations, admin networks and sensitive data. Internal firewalls and zero trust: the workstation should not be able to talk to every server.
+• <strong>Unique, rotating local admin passwords (LAPS)</strong> and a tiered admin model so high-value credentials never touch low-trust machines.
+• <strong>MFA</strong> on remote access and privileged accounts. Disable legacy protocols (NTLM, SMBv1) and restrict RDP and SMB paths.
+• <strong>Egress filtering</strong>: control what internal hosts may connect out to. Block unneeded outbound ports.
+• <strong>Monitoring</strong>: alert on a workstation suddenly talking SMB to many hosts, new remote service creation, odd RDP chains, long-lived outbound connections, DNS with huge or random-looking names.
+• <strong>EDR</strong> on endpoints and honeypot or canary accounts and files that nobody should touch.
+
+<strong>Mindset</strong>: assume breach. Design so a single compromised host has a small blast radius. Run <strong>purple team</strong> tests: simulate the hop and see which alert, if any, fires.
+
+<strong>Practice</strong>: multi-host labs (TryHackMe network rooms, HackTheBox pro labs, your own VM network) teach pivoting concepts legally.`,
+      memory: 'One box is a doorway, not the destination. Segment so doorways open onto small rooms, watch the hallways (east-west traffic), and give every box its own unique keys.',
+      examTip: 'Know that segmentation, least privilege, unique local admin passwords, MFA and egress filtering limit lateral movement, and that east-west monitoring catches it. Know a reverse tunnel gets around inbound firewall rules.',
+      facts: ['Pivoting uses a compromised host as a relay to internal systems', 'Flat networks make lateral movement easy', 'SSH forwarding and SOCKS proxies are common legitimate tools abused for tunneling', 'Segmentation and zero trust shrink the blast radius', 'Egress filtering limits outbound tunnels', 'Monitor east-west traffic and unusual SMB or RDP use', 'Purple team exercises test whether hops are detected'],
+      tryTip: 'Draw your home or lab network as boxes and arrows, then mark which devices could reach which. Every arrow you can delete makes pivoting harder.'
+    },
+    {
+      id: 'password-cracking-tools', title: 'Password Cracking Tools and Why Hash Choice Matters', tags: ['off', 'crypto'],
+      chain: ['Attacker gets password hashes', 'Tools guess and hash candidates', 'Matches reveal passwords', 'Slow salted hashes limit guessing speed', 'MFA makes cracked passwords less useful'],
+      blurb: 'Okay so John the Ripper and Hashcat do the same thing: guess a password, hash it, compare to the stolen hash, repeat billions of times. Hydra attacks a live login instead. The lesson is not "wow hacking", it is "weak, reused passwords and fast hashes lose in minutes".',
+      detail: `<strong>Two worlds</strong>
+• <strong>Offline cracking</strong> (John the Ripper, Hashcat): the attacker already has a hash file from a breach. No lockouts, no logs, unlimited guesses, powered by GPUs.
+• <strong>Online attacks</strong> (Hydra and similar): guessing against a live login. Slowed by lockouts, rate limits and monitoring.
+
+<strong>How cracking works</strong>
+• <strong>Dictionary attack</strong>: try a wordlist of real leaked passwords.
+• <strong>Rules</strong>: mutate words the way humans do (Password becomes P@ssw0rd1!).
+• <strong>Brute force / mask attack</strong>: try every combination in a pattern.
+• <strong>Rainbow tables</strong>: precomputed hash lookups. <strong>Salting</strong> (a unique random value per password) kills them.
+• <strong>Password spraying</strong> and <strong>credential stuffing</strong>: try a few common passwords across many accounts, or reuse leaked credentials from other sites.
+
+<strong>Why the hash algorithm matters (huge)</strong>
+• Fast hashes like MD5 and SHA-1/SHA-256 let a GPU test billions of guesses per second. Terrible for passwords.
+• <strong>Slow, salted, memory-hard</strong> algorithms (bcrypt, scrypt, Argon2) are built to make each guess expensive. Same stolen database, far fewer guesses.
+• Hash type must be identified (the format gives it away). Never invent your own hashing scheme.
+
+<strong>Defenses</strong>
+• Long passphrases and a password manager so every site gets a unique password. Length beats complexity tricks.
+• Check new passwords against breached-password lists and ban the obvious ones.
+• <strong>MFA</strong> so a cracked password is not enough. Rate limiting, lockout and monitoring for online guessing.
+• Store with Argon2 or bcrypt plus unique salt. Protect the hash database like the crown jewels and watch for exfiltration.
+• Detect spraying: many failed logins across many accounts from few IPs, or one password tried everywhere.
+
+<strong>Ethical use</strong>: crack only hashes you own, from your own lab, or in a CTF, or within a signed password-audit scope (organizations do audit their own users' hashes with permission to find weak passwords). Attacking real people's accounts or stolen data is a crime.`,
+      memory: 'Guess, hash, compare, repeat. Offline has no lockouts, so the defense is on the hash side: unique salt, slow algorithm, long password, MFA. Fast hash plus weak password equals instant defeat.',
+      examTip: 'Know offline vs online attacks, dictionary vs brute force, spraying vs stuffing, and that salts defeat rainbow tables. Know bcrypt, scrypt and Argon2 are preferred for password storage and MFA is the best mitigation for stolen passwords.',
+      facts: ['John and Hashcat crack hashes offline, Hydra guesses against live logins', 'Salting defeats rainbow tables', 'bcrypt, scrypt and Argon2 are slow by design', 'Fast hashes like MD5 are bad for passwords', 'Password spraying tries a few passwords across many accounts', 'Credential stuffing reuses leaked logins from other sites', 'MFA blunts cracked or stolen passwords'],
+      tryTip: 'Play the "Why weak passwords fall" mission in the WHITE HAT game: you crack a toy hash in Python and then add a lockout.'
     }
   ]
 },
