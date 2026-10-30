@@ -34,6 +34,68 @@ const GameKit = (() => {
     } catch (e) { /* audio is optional */ }
   }
 
+  /* ---- atmosphere: starfield, rings, DNA helix title art, quiet drone ---- */
+  function startBackdrop() {
+    if (document.querySelector('.gk-bg')) return
+    document.body.classList.add('gk-body')
+    const cv = h('canvas', { class: 'gk-bg', 'aria-hidden': 'true' })
+    document.body.append(cv, h('div', { class: 'gk-vig' }), h('div', { class: 'gk-scan' }))
+    const c = cv.getContext('2d'); if (!c) return
+    let w = 0, ht = 0, t = 0, seed = 17041
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    const stars = Array.from({ length: 170 }, () => ({ x: rnd(), y: rnd(), z: .25 + rnd() * .75, p: rnd() * 6 }))
+    const fit = () => { const d = Math.min(window.devicePixelRatio || 1, 2); w = cv.width = Math.round(innerWidth * d); ht = cv.height = Math.round(innerHeight * d) }
+    fit(); window.addEventListener('resize', fit)
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches
+    const draw = () => {
+      t += .016; c.clearRect(0, 0, w, ht)
+      c.strokeStyle = 'rgba(23,53,32,.55)'; c.lineWidth = 1
+      for (let r = 4; r <= 24; r += 4) { c.beginPath(); c.ellipse(w / 2, ht / 2, r / 24 * w * .62, r / 24 * w * .62 * .62, 0, 0, 7); c.stroke() }
+      const k = w / Math.max(1, innerWidth)
+      for (const s of stars) { c.fillStyle = `rgba(75,154,101,${(.35 + .25 * Math.sin(t * s.z * 2 + s.p)) * s.z})`; const x = (s.x * w + t * 7 * s.z * k) % w; c.fillRect(x, s.y * ht, 1.6 * s.z * k, 1.6 * s.z * k) }
+    }
+    const loop = () => { if (!document.hidden) draw(); if (!calm) requestAnimationFrame(loop) }
+    draw(); if (!calm) requestAnimationFrame(loop)
+  }
+  function helix(cv) {
+    const c = cv.getContext('2d'); if (!c) return
+    let a = 0
+    const fit = () => { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d) }
+    fit(); window.addEventListener('resize', fit)
+    const loop = () => {
+      if (!cv.isConnected) { window.removeEventListener('resize', fit); return }
+      a += .008
+      const W = cv.width, H = cv.height, sc = Math.min(H / 10, W / 15), narrow = W < 760 * (W / innerWidth)
+      c.clearRect(0, 0, W, H); c.save(); c.translate(W * (narrow ? .5 : .72), H * .5 + Math.sin(a * 3) * 8); c.rotate(-.34)
+      const N = 34, P1 = [], P2 = []
+      for (let i = 0; i < N; i++) { const t = i / (N - 1), g = t * Math.PI * 5.5 + a * 7, y = (t - .5) * 9 * sc; P1.push([Math.cos(g) * 1.45 * sc, y, Math.sin(g)]); P2.push([-Math.cos(g) * 1.45 * sc, y, -Math.sin(g)]) }
+      const strand = (P, col) => { c.strokeStyle = col; c.globalAlpha = .6; c.lineWidth = 1.5; c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke() }
+      c.globalAlpha = .4; c.strokeStyle = '#3c7450'; for (let i = 0; i < N; i += 2) { c.beginPath(); c.moveTo(P1[i][0], P1[i][1]); c.lineTo(P2[i][0], P2[i][1]); c.stroke() }
+      strand(P1, '#39ff6a'); strand(P2, '#5ec8ff')
+      for (let i = 0; i < N; i++) for (const [P, col] of [[P1, '#39ff6a'], [P2, '#5ec8ff']]) { const p = P[i]; c.globalAlpha = .55 + .4 * p[2]; c.fillStyle = col; c.beginPath(); c.arc(p[0], p[1], sc * .075 * (1 + p[2] * .35), 0, 7); c.fill() }
+      c.restore(); requestAnimationFrame(loop)
+    }
+    requestAnimationFrame(loop)
+  }
+  let drone = null
+  function music(on, depth) {
+    try {
+      if (!actx) { if (!on || muted) return; actx = new (window.AudioContext || window.webkitAudioContext)() }
+      if (actx.state === 'suspended') actx.resume()
+      const t = actx.currentTime
+      if (!on || muted) { if (drone) drone.g.gain.setTargetAtTime(0, t, .25); return }
+      if (!drone) {
+        const g = actx.createGain(), f = actx.createBiquadFilter(), o1 = actx.createOscillator(), o2 = actx.createOscillator(), g2 = actx.createGain()
+        g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 420; g2.gain.value = .22
+        o1.type = 'sine'; o1.frequency.value = 55; o2.type = 'triangle'; o2.frequency.value = 82.5
+        o1.connect(g); o2.connect(g2).connect(g); g.connect(f).connect(actx.destination); o1.start(); o2.start()
+        drone = { g, o1, o2 }
+      }
+      const d = Math.max(0, Math.min(3, depth || 0))
+      drone.o1.frequency.setTargetAtTime(55 + d * 2.75, t, .8); drone.o2.frequency.setTargetAtTime(82.5 + d * 5.5, t, .8); drone.g.gain.setTargetAtTime(.04 + d * .006, t, .8)
+    } catch (e) { /* music is optional */ }
+  }
+
   const POOLS = {
     fault: ['Not quite. Read the box, then try again. Mistakes are the whole point of this lab.', 'Wrong move, great lesson. Read why, then fix it.', 'That did not work, and now you know why. Try again.', 'Ooh, spicy mistake. Good news: nothing here can actually die.'],
     win: ['Nailed it. Tea saved to your Field Guide.', 'Clean. Do not let it go to your head.', 'Look at you, a real lab intern now.']
@@ -66,9 +128,9 @@ const GameKit = (() => {
   }
 
   function start(cfg) {
-    const root = cfg.root; root.classList.add('gk-app')
-    let S = { lessonsDone: [], stars: {}, blunders: 0 }
-    try { const x = JSON.parse(localStorage.getItem(cfg.saveKey) || 'null'); if (x && x.lessonsDone) S = { ...S, ...x } } catch (e) { /* fresh */ }
+    const root = cfg.root; root.classList.add('gk-app'); startBackdrop()
+    let S = { lessonsDone: [], stars: {}, blunders: 0, seenChapters: [] }
+    try { const x = JSON.parse(localStorage.getItem(cfg.saveKey) || 'null'); if (x && x.lessonsDone) { S = { ...S, ...x }; if (!x.seenChapters) S.seenChapters = [...new Set(cfg.missions.filter(m => x.lessonsDone.includes(m.id)).map(m => m.chapter))] } } catch (e) { /* fresh */ }
     const save = () => { try { localStorage.setItem(cfg.saveKey, JSON.stringify(S)) } catch (e) { /* ignore */ } }
     const mistakeLog = {}, hintUsed = {}
     let current = null, view = { name: 'home' }
@@ -83,18 +145,40 @@ const GameKit = (() => {
     const modal = h('div')
     root.append(top, main, modal)
 
+    const mTxt = h('b', {}, ''), mBar = h('u'), mLbl = h('span', {}, 'PROGRESS')
+    const meterEl = h('div', { class: 'gk-meter', title: 'Your progress' }, h('div', {}, mLbl, mTxt), h('i', {}, mBar))
+    let meter = null
+    function setMeter(n, t, label) { meter = n == null ? null : { n, t, label }; updMeter() }
+    function updMeter() {
+      const m = meter || { n: S.lessonsDone.length, t: missions.length, label: 'MISSIONS' }
+      mLbl.textContent = m.label; mTxt.textContent = m.n + ' / ' + m.t; mBar.style.width = (m.t ? m.n / m.t * 100 : 0) + '%'
+    }
     function renderTop() {
+      const cm = view.name === 'mission' ? missions.find(x => x.id === view.id) : null
+      updMeter()
       top.replaceChildren(
         h('a', { href: cfg.home, title: 'Back to the course' }, '⌂'),
-        h('button', { class: 'gk-title', onclick: () => go({ name: 'home' }) }, ...cfg.title),
+        h('button', { class: 'gk-title', onclick: () => go({ name: 'home' }) }, h('span', { class: 'gk-sigil' }, h('i'), h('i'), h('i'), h('i'), h('b'), h('b')), h('span', {}, ...cfg.title)),
+        h('div', { class: 'gk-chap' }, h('span', {}, cm ? (cm.chapter || 'Mission') : 'Mission board'), h('strong', {}, cm ? `Mission ${cm.no}: ${cm.title}` : 'Pick your next stop')),
         h('span', { class: 'gk-sp' }),
+        meterEl,
         h('span', { class: 'gk-chip', title: 'Every mistake teaches you something' }, 'Blunders: ' + S.blunders),
         h('button', { onclick: () => go({ name: 'home' }) }, 'Missions'),
         h('button', { onclick: openGuide }, 'Field Guide'),
         h('button', { onclick: openHelp, 'data-testid': 'help-btn' }, '? Help'),
-        h('button', { onclick: () => { muted = !muted; try { localStorage.setItem('gk-muted', muted ? '1' : '0') } catch (e) { /* ignore */ } renderTop() }, title: 'Sound' }, muted ? '🔇' : '🔊'))
+        h('button', { onclick: () => { muted = !muted; try { localStorage.setItem('gk-muted', muted ? '1' : '0') } catch (e) { /* ignore */ } music(!muted, depth()); renderTop() }, title: 'Sound' }, muted ? '🔇' : '🔊'))
     }
-    function go(v) { view = v; current = null; modal.replaceChildren(); renderTop(); main.replaceChildren(); v.name === 'home' ? home() : mission(v.id, v.stage); window.scrollTo(0, 0) }
+    const depth = () => (view.name === 'mission' ? Math.floor(missions.findIndex(x => x.id === view.id) / Math.max(1, missions.length / 4)) : 0)
+    function chapterCard(m) {
+      const c = cfg.chapters && cfg.chapters[m.chapter]
+      if (!c || S.seenChapters.includes(m.chapter)) return
+      S.seenChapters.push(m.chapter); save()
+      modal.replaceChildren(h('div', { class: 'gk-layer' }, h('div', { class: 'gk-story', role: 'dialog', 'aria-modal': 'true' }, h('div', { class: 'gk-glyph' }, c.icon || '🧬'), h('span', { class: 'gk-eyebrow' }, c.eyebrow), h('h2', {}, c.title), h('div', { class: 'gk-sbody' }, c.paragraphs.map(p => h('p', {}, p))), h('button', { class: 'gk-btn', 'data-testid': 'story-go', onclick: () => modal.replaceChildren() }, (c.button || 'Start') + ' →'))))
+    }
+    function go(v) {
+      view = v; current = null; meter = null; modal.replaceChildren(); renderTop(); main.replaceChildren(); v.name === 'home' ? home() : mission(v.id, v.stage); window.scrollTo(0, 0)
+      music(true, depth()); if (v.name === 'mission' && v.stage === 'do') chapterCard(missions.find(x => x.id === v.id))
+    }
 
     const EMO = { proud: '😎', sass: '😏', help: '🤔' }
     function burst(n) {
@@ -177,8 +261,8 @@ const GameKit = (() => {
         const howOf = s => (typeof s.how === 'function' ? s.how() : s.how)
         current = { m, how: next >= 0 ? howOf(m.steps[next]) : '', step: next >= 0 ? m.steps[next].text : '' }
         const doneCount = required.filter(s => done.has(s.id)).length
-        prog.firstChild.style.width = (doneCount / required.length * 100) + '%'
-        stepsEl.replaceChildren(h('strong', {}, `YOUR STEPS ${doneCount} / ${required.length}`), ...m.steps.map((s, i) => h('div', { class: 'gk-step ' + (done.has(s.id) ? 'done ' : '') + (i === next ? 'next ' : '') + (s.optional ? 'opt' : '') },
+        prog.firstChild.style.width = (doneCount / required.length * 100) + '%'; setMeter(doneCount, required.length, 'STEPS')
+        stepsEl.replaceChildren(h('strong', {}, `CURRENT OBJECTIVE ${doneCount} / ${required.length}`), ...m.steps.map((s, i) => h('div', { class: 'gk-step ' + (done.has(s.id) ? 'done ' : '') + (i === next ? 'next ' : '') + (s.optional ? 'opt' : '') },
           h('b', {}, done.has(s.id) ? '✓' : i + 1), h('p', {}, s.text + (s.optional ? ' (bonus)' : ''), i === next && s.how ? h('em', {}, howOf(s)) : null))))
       }
       function drawDone(fresh) {
@@ -224,7 +308,24 @@ const GameKit = (() => {
         h('p', {}, h('button', { class: 'gk-btn', onclick: () => modal.replaceChildren() }, 'Got it')))))
     }
     window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.replaceChildren(); if (e.key === 'h' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) openHelp() })
-    renderTop(); go({ name: 'home' })
+    function titleScreen() {
+      const nm = nextMission(), cv = h('canvas', { class: 'gk-helix', 'aria-hidden': 'true' })
+      const close = to => { el.remove(); root.style.visibility = ''; window.removeEventListener('keydown', key); to ? go(to) : music(true, 0) }
+      const key = e => { if ((e.code === 'Space' || e.code === 'Enter') && !/BUTTON|A/.test(document.activeElement.tagName)) { e.preventDefault(); close() } }
+      const el = h('div', { class: 'gk-titlescr', 'data-testid': 'title-screen' }, cv,
+        h('div', { class: 'gk-tt' }, h('span', {}, cfg.kicker || 'LEARNSUITE / MISSION LAB'), h('button', { class: 'gk-link', onclick: () => { muted = !muted; try { localStorage.setItem('gk-muted', muted ? '1' : '0') } catch (e) { /* ignore */ } music(!muted, 0); renderTop(); e2.textContent = muted ? '🔇' : '🔊' } }, '')),
+        h('div', { class: 'gk-tc' }, h('div', { class: 'gk-te' }, h('u'), (cfg.eyebrow || 'AN INTERACTIVE SCIENCE ADVENTURE')),
+          h('h1', {}, ...(cfg.titleLines || cfg.title).flatMap((l, i) => i ? [h('br'), l] : [l])),
+          cfg.tagline ? h('div', { class: 'gk-ts' }, cfg.tagline) : null, h('p', { class: 'gk-tcopy' }, cfg.hook || cfg.intro),
+          h('div', { class: 'gk-tact' }, h('button', { class: 'gk-btn', 'data-testid': 'enter', onclick: () => close() }, 'Enter the lab →'),
+            S.lessonsDone.length && nm ? h('button', { class: 'gk-btn ghost', 'data-testid': 'continue-title', onclick: () => close({ name: 'mission', id: nm.id, stage: 'do' }) }, `Continue: Mission ${nm.no}`) : null),
+          h('div', { class: 'gk-tf' }, (cfg.features || []).map(f => h('span', {}, '◆ ' + f)))),
+        h('div', { class: 'gk-tfoot' }, h('span', {}, 'HEADPHONES RECOMMENDED'), h('span', {}, 'CLICK TO PLAY · H FOR HELP · ESC CLOSES POP-UPS'), h('span', {}, 'AUTOSAVES IN THIS BROWSER')))
+      const e2 = el.querySelector('.gk-tt button'); e2.textContent = muted ? '🔇' : '🔊'
+      root.style.visibility = 'hidden'; document.body.append(el); helix(cv); window.addEventListener('keydown', key)
+      const first = () => { music(true, 0); window.removeEventListener('pointerdown', first) }; window.addEventListener('pointerdown', first)
+    }
+    renderTop(); go({ name: 'home' }); if (cfg.titleScreen !== false) titleScreen()
     return { go }
   }
   return { start, h, ns, quiz, sfx }

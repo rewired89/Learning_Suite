@@ -37,4 +37,6 @@
 | `BioChemGuide/games.html`, `games-data.js` | BioChem games page, concept links and mission progress. |
 | `BioChemGuide/games/bit-in-a-bug/` | BIT IN A BUG: `missions.js` (8 missions: atom, bonds, pH, polymers, DNA pairing, central dogma, folding, toggle switch sim) and `index.html`. |
 | `games-shared/kit.js` mission flow | Home list, do stage (activity + steps + hints), done banner, tea stage (post-mission gossip cards + complete card), peek-at-tea modal. Mission fields: `job`, `intro`, `steps`, `tea`, `learned`, `hints`, `build(ctx)`. |
+| `games-shared/kit.js` atmosphere | Dark-lab theme (kit.css block at the end): `startBackdrop` (stars + rings canvas, vignette, scanlines), `helix` (title DNA art), `music` (quiet drone, tied to mute), title screen (`cfg.titleLines/kicker/eyebrow/tagline/hook/features`), chapter story cards (`cfg.chapters`, seen list in save), HUD with sigil, chapter marker and progress meter. |
 | `BioChemGuide/games/bit-in-a-bug/missions-more.js` | General-basics missions: periodic table, ionic bonds, balancing equations, cells, osmosis, enzymes, Punnett squares. |
+| `BioChemGuide/games/bit-in-a-bug/missions-micro.js` | Microbiology chapter (`BIO_MICRO`): colony growth, plasmids, lac operon, promoter/RBS dials, feedback loops. |
