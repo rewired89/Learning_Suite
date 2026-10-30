@@ -61,7 +61,7 @@
   function done(g) {
     try { const s = JSON.parse(localStorage.getItem(g.saveKey) || 'null'); return (s && s.lessonsDone) || []; } catch (e) { return []; }
   }
-  const lessonIds = ['circuit', 'conductors', 'led', 'meter', 'pins', 'blink', 'button'];
+  const lessonIds = ['circuit', 'conductors', 'led', 'meter', 'pins', 'blink', 'button', 'bugs'];
   const root = document.getElementById('games');
   GAMES.forEach(g => {
     const d = done(g), n = d.length, total = g.missions.length;

@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react'
 import {
-  ArrowRight, BookMarked, BookOpen, Box, Check, ChevronRight, CircuitBoard, Clock3, Code2,
+  ArrowRight, BookMarked, BookOpen, Compass, Box, Check, ChevronRight, CircuitBoard, Clock3, Code2,
   FileWarning, Gauge, Lightbulb, LockKeyhole, Pause, Play, Radio, RotateCcw,
   Cable, Wrench, ShieldAlert, Sparkles, Volume2, VolumeX, X, Zap,
 } from 'lucide-react'
-import { hints, missionSteps, objectiveFor, useMission } from '@/game/mission'
+import { hints, missionSteps, nextStop, objectiveFor, useMission } from '@/game/mission'
 import type { MissionStore, MissionState } from '@/game/mission'
 import { measureDiagnostic } from '@/game/electronics'
 import type { CodeAnswers, DiagnosticNode, Port } from '@/game/electronics'
 import { IconButton, ModalShell } from './ui'
-import { FieldGuideModal, LessonModal, TrainerModal } from './Lessons'
+import { FieldGuideModal, HelpModal, LessonModal, TrainerModal } from './Lessons'
 
 const itemInfo = {
   screwdriver: { label: 'Screwdriver', icon: Wrench },
@@ -72,9 +72,10 @@ function Header({ store }: { store: MissionStore }) {
   const state = useMission(store)
   return <header className="game-header">
     <div className="mini-brand"><BrandMark /><div><strong>DEAD SIGNAL</strong><small>MAINTENANCE MEMORY / 07</small></div></div>
-    <div className="objective-pill"><span>ACTIVE OBJECTIVE</span><strong>{objectiveFor(state)}</strong></div>
+    <div className="objective-pill"><span>ACTIVE OBJECTIVE</span><strong>{objectiveFor(state)}</strong><small>Go to: {nextStop(state).label}, {nextStop(state).where}</small></div>
     <div className="header-actions">
       <IconButton label={state.muted ? 'Unmute audio' : 'Mute audio'} onClick={store.toggleMute}>{state.muted ? <VolumeX size={19} /> : <Volume2 size={19} />}</IconButton>
+      <IconButton label="What do I do now? (H)" onClick={store.openHelp} active={state.modal === 'help'}><Compass size={19} /></IconButton>
       <IconButton label="Field Guide (G)" onClick={store.openGuide} active={state.modal === 'guide'}><BookMarked size={19} /></IconButton>
       <IconButton label="Mission journal (J)" onClick={store.openJournal} active={state.modal === 'journal'}><BookOpen size={19} /></IconButton>
       <IconButton label="Pause game" onClick={store.pause}><Pause size={19} /></IconButton>
@@ -296,6 +297,7 @@ function WorkbenchModal({ store }: { store: MissionStore }) {
     setCodeFocus(next?.key ?? key)
   }
   return <ModalShell title="Replacement controller" kicker="ROBOTICS WORKBENCH / VIRTUAL HARDWARE" icon={<CircuitBoard />} onClose={store.closeModal} wide>
+    <div className="brief"><div><span>GOAL</span><p>Press the button, light the LED.</p></div><div><span>HOW YOU PASS</span><p>Wire both paths on tab 1, set the four code blanks and press Upload on tab 2, then press Test and see the LED turn ON.</p></div><div><span>IF YOU GET STUCK</span><p>Follow the glowing step in the checklist, or use the hint button. Every wrong wire is explained.</p></div></div>
     <div className="workbench-tabs"><button className={tab === 'circuit' ? 'active' : ''} onClick={() => setTab('circuit')}><CircuitBoard size={17} /> 1. Wire the circuit</button><button className={tab === 'code' ? 'active' : ''} onClick={openCodeTab}><Code2 size={17} /> 2. Program the logic</button><span className={`board-led ${state.ledOn ? 'on' : ''}`}><i /> LED {state.ledOn ? 'ON' : 'OFF'}</span></div>
     {tab === 'circuit' ? <div className="circuit-layout">
       <div><CircuitBoardView store={store} selected={selected} setSelected={setSelected} color={color} guided={guidedPorts} /><div className="wire-tools"><span>WIRE</span>{wireColors.map(c => <button key={c} aria-label={`Select ${c} wire`} className={color === c ? 'active' : ''} style={{ background: c }} onClick={() => setColor(c)} />)}<button className="text-button" onClick={store.undoWire} disabled={!state.wires.length}>Undo</button><button className="text-button" onClick={store.clearWires} disabled={!state.wires.length}>Clear</button></div></div>
@@ -361,6 +363,9 @@ export default function GameUI({ store }: { store: MissionStore }) {
       if (event.code === 'KeyG' && state.mode === 'playing' && !state.dialogue) {
         if (state.modal === 'guide') store.closeModal(); else if (!state.modal) store.openGuide()
       }
+      if (event.code === 'KeyH' && state.mode === 'playing' && !state.dialogue) {
+        if (state.modal === 'help') store.closeModal(); else if (!state.modal) store.openHelp()
+      }
       if (event.code === 'KeyM') store.toggleMute()
     }
     window.addEventListener('keydown', onKey)
@@ -369,7 +374,7 @@ export default function GameUI({ store }: { store: MissionStore }) {
 
   return <div id="ui-overlay">
     {state.mode === 'title' && <TitleScreen store={store} hasSave={state.hasSave} />}
-    {(state.mode === 'playing' || state.mode === 'paused') && <><Header store={store} /><Inventory store={store} /><div className="control-hint"><span>WASD</span> MOVE <span>E</span> INTERACT <span>J</span> JOURNAL <span>G</span> FIELD GUIDE</div></>}
+    {(state.mode === 'playing' || state.mode === 'paused') && <><Header store={store} /><Inventory store={store} /><div className="control-hint"><span>WASD</span> MOVE <span>E</span> INTERACT <span>J</span> JOURNAL <span>G</span> FIELD GUIDE <span>H</span> HELP</div></>}
     {state.dialogue && state.mode === 'playing' && <Dialogue store={store} />}
     {state.toast && <div className={`toast ${state.toast.tone}`} key={state.toast.id}>{state.toast.tone === 'success' ? <Check size={17} /> : <Sparkles size={17} />}{state.toast.text}</div>}
     {state.modal === 'note' && <NoteModal store={store} />}
@@ -380,6 +385,7 @@ export default function GameUI({ store }: { store: MissionStore }) {
     {state.modal === 'trainer' && <TrainerModal store={store} />}
     {state.modal === 'lesson' && <LessonModal store={store} />}
     {state.modal === 'guide' && <FieldGuideModal store={store} />}
+    {state.modal === 'help' && <HelpModal store={store} />}
     {state.mode === 'paused' && <PauseScreen store={store} />}
     {state.mode === 'victory' && <EndingScreen store={store} />}
   </div>

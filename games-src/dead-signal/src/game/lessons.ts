@@ -10,10 +10,15 @@ export interface Lesson {
   kicker: string
   goal: string
   teaches: string
+  /** Plain-words pass condition shown before and during the mission. */
+  pass: string
+  /** What the player can do after finishing. */
+  learned: string[]
   cards: Card[]
 }
 
-export const lessons: Lesson[] = [
+type BaseLesson = Omit<Lesson, 'pass' | 'learned'>
+const base: BaseLesson[] = [
   {
     id: 'circuit', no: 1, title: 'Meet the loop', kicker: 'MISSION 1 / WHAT IS A CIRCUIT',
     goal: 'Light a lamp by building one closed loop.', teaches: 'Circuit, voltage, current, short circuit',
@@ -83,7 +88,27 @@ export const lessons: Lesson[] = [
       { title: 'Reading it in code', text: 'int button = digitalRead(2); then if (button == LOW) { ...it is pressed... }. Read the pin, compare to LOW, react. That is the whole pattern.' },
     ],
   },
+  {
+    id: 'bugs', no: 8, title: 'Bug hunt', kicker: 'MISSION 8 / FIND THE FAULT',
+    goal: 'Be the detective: find and fix the fault in four sabotaged circuits.', teaches: 'Debugging, tracing a loop, the usual faults',
+    cards: [
+      { title: 'The Signal sabotaged your circuits', text: 'Okay, so plot twist: the Signal broke four circuits and swears it was "a glitch". Your job is to be the detective. Every broken circuit has a symptom (what you see) and a cause (what is actually wrong).' },
+      { title: 'The detective method', text: 'Step 1: press TEST and read the symptom. Step 2: trace the loop with your finger: battery + → resistor → LED A, then LED K → battery −. Step 3: find the ONE wire or part that breaks the rule. Step 4: fix only that, then TEST again. Never change five things at once, you will not know which one worked.' },
+      { title: 'The usual suspects', text: 'Missing resistor: the LED pops. Backwards LED: it stays dark. Missing return wire: half a loop, nothing happens. A wire across the resistor: the bouncer is bypassed and the LED pops. Four crimes, four culprits, and now you know their faces.' },
+    ],
+  },
 ]
+const extra: Record<string, { pass: string; learned: string[] }> = {
+  circuit: { pass: 'Light the lamp. Then break it on purpose twice: leave the loop open, and make a short circuit. Seeing both is how it sticks.', learned: ['A circuit is a closed loop from + to − through a part.', 'An open loop stops everything.', '+ joined straight to − is a short circuit, never do that for real.'] },
+  conductors: { pass: 'Get all 6 questions green. Wrong answers are fine, you just pick again and read why.', learned: ['Metals conduct, plastic and dry wood insulate.', 'Current only passes where metal truly touches metal.', 'Points joined by plain wire share the same voltage.'] },
+  led: { pass: 'Light the LED with a resistor. Then break it on purpose twice: remove the resistor (watch it pop), and put the LED in backwards.', learned: ['An LED is a one-way door: A in, K out.', 'An LED needs a resistor to limit current.', 'Resistor value: (supply − LED drop) ÷ current, about 3 V ÷ 220 Ω ≈ 14 mA.'] },
+  meter: { pass: 'Finish the 4 measurement goals in the list. Bonus star: make a mistake on purpose (swap the probes, or test continuity with power ON).', learned: ['Voltage is measured ACROSS a part with power ON.', 'Continuity is tested with power OFF, a beep means a good wire.', 'The parts of a loop spend the battery voltage and the pieces add back up.'] },
+  pins: { pass: 'Click the four pins when asked, then answer two quick questions.', learned: ['A pin is the board socket to the outside world.', '5V and GND are power, D2 and D8 are digital pins your code controls.', 'OUTPUT speaks, INPUT listens, HIGH is about 5 V, LOW is about 0 V.'] },
+  blink: { pass: 'Pick the four blanks so the program is right, then press Upload. If it fails, read why and fix it. The LED must blink.', learned: ['setup() runs once, loop() repeats forever.', 'pinMode picks speak or listen, digitalWrite sets HIGH or LOW.', 'The pin number in code is the same as the D label on the board.'] },
+  button: { pass: 'Try all three readings (INPUT released, INPUT_PULLUP released, INPUT_PULLUP pressed), then answer two questions.', learned: ['A plain INPUT with nothing attached floats and flickers.', 'INPUT_PULLUP holds the pin HIGH until pressed.', 'With a pull-up, LOW means pressed.'] },
+  bugs: { pass: 'Fix all four broken circuits so each LED lights safely.', learned: ['Read the symptom first, then trace the loop.', 'The usual faults: no resistor, backwards LED, missing return wire, bypassed resistor.', 'Change one thing at a time and TEST after each fix.'] },
+}
+export const lessons: Lesson[] = base.map(l => ({ ...l, ...extra[l.id] }))
 
 export const lessonById = (id: string) => lessons.find(l => l.id === id)
 
@@ -117,6 +142,14 @@ export const conductorQuiz: QuizQuestion[] = [
     { text: 'The one near the battery is always higher', why: 'A good wire has almost no drop, so both ends are essentially the same voltage.' },
     { text: 'It depends on the wire color', why: 'Color is just decoration. It tells you nothing electrically.' },
   ] },
+]
+
+export interface BugRound { title: string; report: string; start: Array<{ a: string; b: string }>; how: string }
+export const bugRounds: BugRound[] = [
+  { title: 'Case 1', report: 'The LED glows for one second, then dies. Every single time.', start: [{ a: 'BAT+', b: 'LED_A' }, { a: 'LED_K', b: 'BAT-' }], how: 'There is no resistor in the loop. Remove the wire from BAT + to LED A, then rebuild: BAT + → R end 1, R end 2 → LED A.' },
+  { title: 'Case 2', report: 'Resistor is in, wiring looks perfect, and the LED stays completely dark.', start: [{ a: 'BAT+', b: 'R_1' }, { a: 'R_2', b: 'LED_K' }, { a: 'LED_A', b: 'BAT-' }], how: 'The LED is backwards. Remove the two LED wires and reconnect so the + side reaches LED A and LED K goes to BAT −.' },
+  { title: 'Case 3', report: 'Everything is wired, nothing is hot, nothing glows. Looks like half a loop.', start: [{ a: 'BAT+', b: 'R_1' }, { a: 'R_2', b: 'LED_A' }], how: 'The return trip is missing. Add one wire from LED K back to BAT −.' },
+  { title: 'Case 4', report: 'The LED lights for a blink and pops. A suspicious wire sits across the resistor.', start: [{ a: 'BAT+', b: 'R_1' }, { a: 'R_1', b: 'R_2' }, { a: 'R_2', b: 'LED_A' }, { a: 'LED_K', b: 'BAT-' }], how: 'The wire between the two resistor ends bypasses the bouncer. Remove it (click its ✕ in the wire list).' },
 ]
 
 export const pinQuiz: QuizQuestion[] = [
@@ -166,6 +199,7 @@ export const lessonHints: Record<string, string[]> = {
     'To push voltage out, the pin must be set to OUTPUT, and the state must be HIGH.',
     'Pick 8, OUTPUT, 8, HIGH, then press Upload.',
   ],
+  bugs: ['Press TEST first and read what the symptom is.', 'Trace the loop: + → resistor → LED A, LED K → −. Which arrow is wrong?', 'Use the ✕ next to a wire to remove the bad one, then add the right one and TEST.'],
   button: [
     'Try both modes and press the button. Watch what digitalRead(2) says.',
     'INPUT floats when released. INPUT_PULLUP stays HIGH.',

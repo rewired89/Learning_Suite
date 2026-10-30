@@ -384,3 +384,46 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .primary-button.is-held { background: #f5dfaf; transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); }
 @media (max-width: 900px) { .guide-grid { grid-template-columns: 1fr; } .mission-card { grid-template-columns: 38px 1fr; } .mission-go { display: none; } }
 .diagram-area .goal-list { margin-top: 16px; }
+
+/* Clarity + fun layer */
+.brief { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: -4px 0 16px; padding: 12px 14px; border: 1px solid #d9c492; border-left: 4px solid var(--orange); border-radius: 10px; background: #f3e8c9; }
+.brief span { font: 500 9px var(--mono); letter-spacing: .9px; color: #8d5d3e; }
+.brief p { margin: 4px 0 0; color: #4f4a42; font-size: 11px; line-height: 1.5; }
+.goal-list .how { display: block; margin-top: 4px; font-style: normal; font-weight: 500; font-size: 11px; line-height: 1.5; color: #5d3f26; }
+.goal-list .optional > span { border-style: dashed; }
+.signal-bubble { display: flex; gap: 12px; align-items: center; margin: 0 0 12px; padding: 10px 14px; border: 2px solid var(--ink); border-radius: 14px; background: var(--ink); color: var(--paper); animation: dialogue-in .2s ease-out; }
+.signal-bubble strong { font: 500 9px var(--mono); letter-spacing: 1.2px; color: var(--yellow); }
+.signal-bubble p { margin: 3px 0 0; font-size: 13px; line-height: 1.5; }
+.signal-bubble .speaker-icon { flex: 0 0 38px; height: 38px; border-radius: 10px; }
+.signal-bubble.proud { background: #1f4a3b; } .signal-bubble.help { background: #30343a; }
+.wire-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 2px 0; min-height: 30px; }
+.wire-list .muted { font-size: 10px; color: #8b8173; }
+.wire-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 8px; border: 1px solid #cfc5b3; border-radius: 99px; background: #f0e9dc; font: 500 10px var(--mono); }
+.wire-chip i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid #0003; }
+.wire-chip button { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #e3d9c6; color: #7b2e26; font-size: 10px; font-weight: 800; }
+.wire-chip button:hover { background: #d9a898; }
+.bug-report { margin: 0 0 12px; padding: 10px 14px; border: 2px dashed #bf5c50; border-radius: 12px; background: #f5e4dc; }
+.bug-report span { font: 500 9px var(--mono); letter-spacing: 1px; color: #87493f; } .bug-report p { margin: 4px 0 0; font-size: 13px; }
+.complete-card { margin-top: 14px; padding: 16px 18px; border: 2px solid #386f5d; border-radius: 14px; background: #e3efe6; animation: dialogue-in .25s ease-out; }
+.complete-head { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #1f4a3b; }
+.complete-head .stars { margin-left: auto; }
+.complete-sub { margin: 6px 0 10px; font-size: 12px; color: #4b6a5a; }
+.complete-list b { font-size: 12px; } .complete-list ul { margin: 6px 0 14px; padding-left: 20px; font-size: 12px; line-height: 1.6; color: #3d5a4d; }
+.stars { display: inline-flex; gap: 2px; color: #c7bead; } .stars .on { color: #e0a000; }
+.continue-btn { margin: 0 0 14px; }
+.mission-body .lock-why { color: #bf5c50; }
+.mission-body em { line-height: 1.5; }
+.help-now { margin-bottom: 14px; padding: 16px 18px; border: 2px solid var(--ink); border-radius: 14px; background: var(--yellow); box-shadow: 4px 4px 0 var(--ink); }
+.help-now span { font: 500 9px var(--mono); letter-spacing: 1.2px; color: #6b4d12; } .help-now h3 { margin: 4px 0 8px; font-size: 22px; }
+.help-now p { margin: 4px 0; font-size: 13px; line-height: 1.6; color: #2c2a24; }
+.objective-pill small { margin-top: 4px; font: 9px var(--mono); letter-spacing: .3px; color: #b9c4cf; text-align: center; }
+.shake { animation: shake .22s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes shake { 0% { transform: translate(0,0); } 25% { transform: translate(-2px,1px); } 50% { transform: translate(2px,-1px); } 75% { transform: translate(-1px,-2px); } 100% { transform: translate(0,0); } }
+.heat { transform-box: fill-box; transform-origin: left center; animation: heat 2.2s ease-out forwards; }
+@keyframes heat { from { transform: scaleX(.05); } to { transform: scaleX(1); } }
+.sparks { animation: spark .35s steps(2) infinite; }
+@keyframes spark { 50% { opacity: .15; } }
+.smoke { transform-box: fill-box; animation: smoke 2.2s ease-out infinite; opacity: 0; }
+.smoke.s2 { animation-delay: .5s; } .smoke.s3 { animation-delay: 1s; }
+@keyframes smoke { 0% { transform: translateY(0) scale(.6); opacity: .85; } 100% { transform: translateY(-46px) scale(1.7); opacity: 0; } }
+@media (max-width: 900px) { .brief { grid-template-columns: 1fr; } }

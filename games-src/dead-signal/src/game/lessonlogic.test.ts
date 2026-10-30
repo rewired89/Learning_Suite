@@ -55,3 +55,21 @@ describe('blink and button', () => {
     expect(wireTip('R1', 'D8').tone).toBe('success')
   })
 })
+
+import { banterFor, flowPath } from './lessonlogic'
+describe('flow and banter', () => {
+  it('finds the current path in order', () => {
+    const wires = [w('BAT+', 'R_1'), w('LED_K', 'BAT-'), w('R_2', 'LED_A')]
+    const p = flowPath(wires, 'led')
+    expect(p.map(s => s.i)).toEqual([0, 2, 1])
+    expect(flowPath([w('LAMP_B', 'BAT+'), w('LAMP_A', 'BAT-')], 'lamp').length).toBe(2)
+    expect(flowPath([w('BAT+', 'LAMP_A')], 'lamp')).toEqual([])
+  })
+  it('reverses direction when a wire is drawn backwards', () => {
+    expect(flowPath([w('LAMP_A', 'BAT+'), w('BAT-', 'LAMP_B')], 'lamp')[0].rev).toBe(true)
+  })
+  it('picks a line for every verdict', () => {
+    expect(banterFor({ lit: false, tone: 'fault', title: 'SHORT CIRCUIT', text: '' }, 0).text.length).toBeGreaterThan(5)
+    expect(banterFor({ lit: true, tone: 'success', title: 'x', text: '' }, 1, 'lamp').mood).toBe('proud')
+  })
+})

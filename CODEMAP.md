@@ -32,3 +32,4 @@
 | `CircuitGuide/games.html`, `games-data.js` | Games page for the course, lists games with the concepts they teach (links to concept cards) and mission progress. |
 | `CircuitGuide/games/dead-signal/` | Built DEAD SIGNAL game (generated, do not edit). |
 | `games-src/dead-signal/` | DEAD SIGNAL source (Vite + React + Phaser). `src/game/lessons.ts` content, `lessonlogic.ts` rules, `src/components/Lessons.tsx` mission UI. |
+| `games-src/dead-signal/src/game/mission.ts` `nextStop()` | Plain-words answer to "what do I do now?", drives the HUD line, the room arrow and the Help screen (H). |

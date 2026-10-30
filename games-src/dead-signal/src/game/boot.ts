@@ -29,6 +29,7 @@ export function startGame(canvas: HTMLCanvasElement, store: MissionStore): void 
     fps: { target: 60, forceSetTimeOut: false },
     banner: false,
   })
+  store.sfxHandler = id => audio.sfx(id)
   const unsubscribe = store.subscribe(() => {
     const muted = store.getSnapshot().muted
     if (audio.muted !== muted) audio.toggleMute()
@@ -44,6 +45,7 @@ export function startGame(canvas: HTMLCanvasElement, store: MissionStore): void 
     dispose: () => {
       window.removeEventListener('blur', onBlur)
       unsubscribe()
+      store.sfxHandler = null
       audio.dispose()
       game.destroy(true)
       delete window.__gameProbe

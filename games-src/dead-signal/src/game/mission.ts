@@ -2,10 +2,12 @@ import { useSyncExternalStore } from 'react'
 import { analyzeCircuit, diagnosticKey, emptyCode, measureDiagnostic, simulatePressedCircuit } from './electronics'
 import { lessonHints, lessons } from './lessons'
 import { wireTip } from './lessonlogic'
+import type { Mood } from './lessonlogic'
+import type { SfxId } from './audio'
 import type { CodeAnswers, DiagnosticNode, MeterMode, Port, Wire } from './electronics'
 
 export type GameMode = 'title' | 'playing' | 'paused' | 'victory'
-export type ModalId = 'panel' | 'terminal' | 'workbench' | 'journal' | 'note' | 'trainer' | 'lesson' | 'guide' | null
+export type ModalId = 'panel' | 'terminal' | 'workbench' | 'journal' | 'note' | 'trainer' | 'lesson' | 'guide' | 'help' | null
 export type ItemId = 'screwdriver' | 'multimeter' | 'board' | 'components'
 
 export interface Flags {
@@ -27,7 +29,7 @@ export interface Flags {
 
 export interface DialogueLine { speaker: string; text: string }
 interface Toast { id: number; text: string; tone: 'info' | 'success' | 'fault' }
-interface SaveData { version: 1; flags: Flags; inventory: ItemId[]; wires: Wire[]; code: CodeAnswers; elapsed: number; tested?: string[]; lessonsDone?: string[] }
+interface SaveData { version: 1; flags: Flags; inventory: ItemId[]; wires: Wire[]; code: CodeAnswers; elapsed: number; tested?: string[]; lessonsDone?: string[]; stars?: Record<string, number>; blunders?: number }
 
 export interface MissionState {
   mode: GameMode
@@ -51,6 +53,10 @@ export interface MissionState {
   hints: Record<string, number>
   lessonsDone: string[]
   lessonId: string | null
+  signal: { text: string; mood: Mood; id: number } | null
+  blunders: number
+  stars: Record<string, number>
+  mistakeLog: Record<string, string[]>
 }
 
 const SAVE_KEY = 'dead-signal-save-v1'
@@ -84,6 +90,9 @@ export class MissionStore {
   private state: MissionState
   private listeners = new Set<() => void>()
   private toastTimer: ReturnType<typeof setTimeout> | null = null
+  /** Set by boot.ts so React screens can play sounds. */
+  sfxHandler: ((id: SfxId) => void) | null = null
+  sfx = (id: SfxId) => { this.sfxHandler?.(id) }
 
   constructor() {
     const save = safeRead<SaveData>(SAVE_KEY)
@@ -93,6 +102,7 @@ export class MissionStore {
       toast: null, muted, hasSave: validSave(save), elapsed: 0, meterMode: 'voltage', probes: [null, null],
       tested: [], wires: [], code: { ...emptyCode }, workbenchMessage: 'Start with Path A on the right: connect D8 to the resistor. The next two terminals you need are highlighted.',
       workbenchTone: 'info', ledOn: false, hints: {}, lessonsDone: [], lessonId: null,
+      signal: null, blunders: 0, stars: {}, mistakeLog: {},
     }
   }
 
@@ -109,7 +119,7 @@ export class MissionStore {
     if (this.state.mode === 'title') return
     const data: SaveData = {
       version: 1, flags: this.state.flags, inventory: this.state.inventory,
-      wires: this.state.wires, code: this.state.code, elapsed: this.state.elapsed, tested: this.state.tested, lessonsDone: this.state.lessonsDone,
+      wires: this.state.wires, code: this.state.code, elapsed: this.state.elapsed, tested: this.state.tested, lessonsDone: this.state.lessonsDone, stars: this.state.stars, blunders: this.state.blunders,
     }
     safeWrite(SAVE_KEY, data)
     if (!this.state.hasSave) this.state = { ...this.state, hasSave: true }
@@ -119,7 +129,7 @@ export class MissionStore {
     try { localStorage.removeItem(SAVE_KEY) } catch { /* no-op */ }
     this.patch({
       mode: 'playing', modal: null, flags: initialFlags(), inventory: [], wires: [], code: { ...emptyCode },
-      elapsed: 0, tested: [], probes: [null, null], lessonsDone: [], lessonId: null, hints: {}, workbenchMessage: 'Start with Path A on the right: connect D8 to the resistor. The next two terminals you need are highlighted.',
+      elapsed: 0, tested: [], probes: [null, null], lessonsDone: [], lessonId: null, hints: {}, signal: null, blunders: 0, stars: {}, mistakeLog: {}, workbenchMessage: 'Start with Path A on the right: connect D8 to the resistor. The next two terminals you need are highlighted.',
       workbenchTone: 'info', ledOn: false, dialogue: intro[0], queue: intro.slice(1), hasSave: true,
     })
   }
@@ -131,7 +141,7 @@ export class MissionStore {
       mode: save.flags.doorReady ? 'playing' : 'playing', modal: null,
       flags: { ...initialFlags(), ...save.flags }, inventory: save.inventory,
       wires: save.wires, code: { ...emptyCode, ...save.code }, elapsed: save.elapsed || 0,
-      dialogue: null, queue: [], hasSave: true, tested: save.tested ?? [], lessonsDone: save.lessonsDone ?? [], lessonId: null,
+      dialogue: null, queue: [], hasSave: true, tested: save.tested ?? [], lessonsDone: save.lessonsDone ?? [], lessonId: null, stars: save.stars ?? {}, blunders: save.blunders ?? 0, signal: null, mistakeLog: {},
       workbenchMessage: 'Progress restored. The room remembers what you repaired.',
     })
     if (save.flags.doorReady) this.notify('Door relay ready. Return to the exit.', 'success')
@@ -140,15 +150,27 @@ export class MissionStore {
   restart = () => this.startNew()
   pause = () => { if (this.state.mode === 'playing' && !this.state.modal) this.patch({ mode: 'paused' }, false) }
   resume = () => { if (this.state.mode === 'paused') this.patch({ mode: 'playing' }, false) }
-  closeModal = () => this.patch({ modal: null, ledOn: false, lessonId: null }, false)
+  closeModal = () => this.patch({ modal: null, ledOn: false, lessonId: null, signal: null }, false)
   openGuide = () => { if (this.state.mode === 'playing') this.patch({ modal: 'guide' }, false) }
-  openTrainer = () => this.patch({ modal: 'trainer', lessonId: null }, false)
-  openLesson = (id: string) => this.patch({ modal: 'lesson', lessonId: id }, false)
+  openTrainer = () => this.patch({ modal: 'trainer', lessonId: null, signal: null }, false)
+  openLesson = (id: string) => this.patch({ modal: 'lesson', lessonId: id, signal: null }, false)
+  openHelp = () => { if (this.state.mode === 'playing') this.patch({ modal: 'help' }, false) }
+  signalSays = (text: string, mood: Mood = 'sass') => this.patch({ signal: { text, mood, id: Date.now() } }, false)
+  clearSignal = () => { if (this.state.signal) this.patch({ signal: null }, false) }
+  /** A mistake inside a mission: counted once per distinct kind, so exploring different failures earns a star. */
+  noteMistake = (lessonId: string, kind: string, sound: SfxId = 'lose') => {
+    const seen = this.state.mistakeLog[lessonId] ?? []
+    const fresh = !seen.includes(kind)
+    this.patch({ blunders: this.state.blunders + 1, mistakeLog: fresh ? { ...this.state.mistakeLog, [lessonId]: [...seen, kind] } : this.state.mistakeLog }, false)
+    this.sfx(sound)
+  }
   completeLesson = (id: string) => {
     if (this.state.lessonsDone.includes(id)) return
+    const stars = 1 + ((this.state.hints[id] ?? 0) === 0 ? 1 : 0) + ((this.state.mistakeLog[id]?.length ?? 0) >= 2 ? 1 : 0)
     const lessonsDone = [...this.state.lessonsDone, id]
     const flags = { ...this.state.flags, basicsDone: ['circuit', 'conductors', 'led', 'meter'].every(x => lessonsDone.includes(x)), pinsDone: lessons.every(l => lessonsDone.includes(l.id)) }
-    this.patch({ lessonsDone, flags })
+    this.patch({ lessonsDone, flags, stars: { ...this.state.stars, [id]: stars } })
+    this.sfx('win')
     this.notify(`Mission ${lessons.find(l => l.id === id)?.no} complete. Concepts saved to your Field Guide.`, 'success')
   }
   openJournal = () => { if (this.state.mode === 'playing') this.patch({ modal: 'journal' }, false) }
@@ -234,7 +256,7 @@ export class MissionStore {
         break
       case 'workbench':
         if (!f.partsCollected) this.say([{ speaker: 'MARA', text: 'A fine bench with nothing to build with. There should be spares nearby.' }])
-        else if (!f.pinsDone) this.say([{ speaker: 'MARA', text: 'I have a board full of pins and zero idea what they do. Finish Missions 5 to 7 at the Orientation Bench first.' }])
+        else if (!f.pinsDone) this.say([{ speaker: 'MARA', text: 'I have a board full of pins and zero idea what they do. Finish Missions 5 to 8 at the Orientation Bench first.' }])
         else this.patch({ modal: 'workbench', workbenchMessage: 'Start with Path A on the right: connect D8 to the resistor. The next two terminals you need are highlighted.', workbenchTone: 'info' }, false)
         break
       case 'door':
@@ -336,7 +358,7 @@ export function objectiveFor(state: MissionState): string {
   if (!f.powerRestored) return 'Repair the broken connection'
   if (!f.controllerFound) return 'Inspect the awakened terminal'
   if (!f.partsCollected) return 'Retrieve the robotics spares'
-  if (!f.pinsDone) return 'Finish Missions 5 to 7 (pins and code) at the Orientation Bench'
+  if (!f.pinsDone) return 'Finish Missions 5 to 8 (pins, code, bug hunt) at the Orientation Bench'
   if (!f.wiringTested) return 'Assemble the LED + button circuit'
   if (!f.codeUploaded) return 'Complete and upload the controller program'
   if (!f.doorReady) return 'Test the circuit with the button pressed'
@@ -352,7 +374,7 @@ export const missionSteps: Array<{ label: string; done: (f: Flags) => boolean }>
   { label: 'Restore terminal power', done: f => f.powerRestored },
   { label: 'Investigate the corrupted controller', done: f => f.controllerFound },
   { label: 'Collect the Arduino-compatible parts', done: f => f.partsCollected },
-  { label: 'Learn pins, code and buttons', done: f => f.pinsDone },
+  { label: 'Learn pins, code, buttons and bug hunting', done: f => f.pinsDone },
   { label: 'Build the LED + button circuit', done: f => f.wiringTested },
   { label: 'Upload and test the guided program', done: f => f.doorReady },
   { label: 'Open the exit', done: f => false },
@@ -375,4 +397,20 @@ export const hints: Record<string, string[]> = {
     'INPUT_PULLUP keeps a released button HIGH. A pressed button reads LOW.',
     'Use INPUT_PULLUP, condition LOW, output pin 8, and output state HIGH.',
   ],
+}
+
+export interface NextStop { id: string | null; label: string; where: string; how: string }
+/** Plain-words answer to "what do I do now?". Used by the HUD, the Help screen and the room arrow. */
+export function nextStop(state: MissionState): NextStop {
+  const f = state.flags
+  const left = lessons.filter(l => !state.lessonsDone.includes(l.id))
+  const nextMission = left[0]
+  if (!f.basicsDone) return { id: 'trainer', label: 'ORIENTATION BENCH', where: 'the glowing desk just right of where you start', how: `Walk up to it and press E. Next mission to do: Mission ${nextMission?.no}, ${nextMission?.title}.` }
+  if (!f.screwdriver) return { id: 'screwdriver', label: 'FLATHEAD SCREWDRIVER', where: 'bottom left of the room', how: 'Walk onto the screwdriver and press E to pick it up. You need it to open the wall panel.' }
+  if (!f.powerRestored) return { id: 'panel', label: 'MAINTENANCE PANEL', where: 'top left wall', how: 'Press E at the panel. Inside, follow the 3 steps shown: measure the supply, test continuity to find the break, then repair it.' }
+  if (!f.controllerFound) return { id: 'terminal', label: 'ACCESS TERMINAL', where: 'top right of the room', how: 'The terminal has power now. Walk up and press E to read it.' }
+  if (!f.partsCollected) return { id: 'crate', label: 'ROBOTICS SPARES', where: 'bottom middle of the room', how: 'Press E at the yellow case to get the board, LED, resistor and button.' }
+  if (!f.pinsDone) return { id: 'trainer', label: 'ORIENTATION BENCH', where: 'the glowing desk near where you started', how: `Press E and finish Mission ${nextMission?.no}, ${nextMission?.title}. You need to understand pins before you wire the real board.` }
+  if (!f.doorReady) return { id: 'workbench', label: 'CIRCUIT WORKBENCH', where: 'right side of the room', how: 'Press E. Tab 1: wire both paths (the checklist tells you each wire). Tab 2: fill the code blanks and press Upload. Then press Test.' }
+  return { id: 'door', label: 'EXIT E-07', where: 'far right wall', how: 'The relay is ready. Walk to the door and press E.' }
 }

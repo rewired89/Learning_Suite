@@ -17,6 +17,7 @@ const GAMES = [
       { no: 5, title: 'Meet the pins', goal: 'What a pin is, and which one does what.', concepts: ['what-is-mcu', 'gpio', 'ref-values-pinouts'] },
       { no: 6, title: 'Your first code: blink', goal: 'pinMode, digitalWrite and delay.', concepts: ['gpio'] },
       { no: 7, title: 'Read a button', goal: 'digitalRead, floating pins and INPUT_PULLUP.', concepts: ['debounce-pullups', 'gpio'] },
+      { no: 8, title: 'Bug hunt', goal: 'Find and fix the fault in four sabotaged circuits.', concepts: ['resistors', 'diodes-leds', 'series-parallel', 'testing-measurement'] },
     ],
     story: [
       { title: 'Fix the dead terminal', goal: 'Find the broken cable with a multimeter, then repair it.', concepts: ['testing-measurement'] },

@@ -152,3 +152,59 @@ export function wireTip(a: string, b: string): { tone: 'success' | 'fault' | 'in
   if (bad[k]) return { tone: 'fault', text: bad[k] }
   return { tone: 'info', text: 'That wire is not part of the plan. Check the guide on the right and follow the next unchecked step.' }
 }
+
+/* ---------- Current flow (for the animated electricity) ---------- */
+export interface FlowStep { i: number; rev: boolean }
+/** Walks from BAT+ to BAT- through wires and parts. Returns the wires used, in order, with direction. */
+export function flowPath(wires: LW[], mode: 'lamp' | 'led'): FlowStep[] {
+  const adj = new Map<string, Array<{ to: string; step?: FlowStep }>>()
+  const add = (a: string, b: string, step?: FlowStep) => { if (!adj.has(a)) adj.set(a, []); adj.get(a)!.push({ to: b, step }) }
+  wires.forEach((w, i) => { add(w.a, w.b, { i, rev: false }); add(w.b, w.a, { i, rev: true }) })
+  if (mode === 'lamp') { add('LAMP_A', 'LAMP_B'); add('LAMP_B', 'LAMP_A') }
+  else { add('R_1', 'R_2'); add('R_2', 'R_1'); add('LED_A', 'LED_K') }
+  const seen = new Set<string>()
+  const dfs = (node: string): FlowStep[] | null => {
+    if (node === 'BAT-') return []
+    seen.add(node)
+    for (const e of adj.get(node) ?? []) {
+      if (seen.has(e.to)) continue
+      const rest = dfs(e.to)
+      if (rest) return e.step ? [e.step, ...rest] : rest
+    }
+    return null
+  }
+  return dfs('BAT+') ?? []
+}
+
+/* ---------- The Signal reacts ---------- */
+export type Mood = 'sass' | 'proud' | 'help'
+const pools: Record<string, string[]> = {
+  short: ['Plus straight into minus. Bold. The battery has filed a formal complaint.', 'You gave electricity a shortcut and it took it. In real life that wire would be warm by now.', 'Congratulations, you invented a very small heater. Now undo it.'],
+  half: ['Half a loop is half a plan. Electrons do not do one-way trips.', 'The + side is working hard and nobody is bringing the electrons home. Add the return wire.', 'Loop not closed. Trace it with your finger, I will wait.'],
+  bypass: ['A wire jumping over a part? Electrons love a free road. They skip right past it.', 'That wire is a bypass. The part is now just decoration.'],
+  pop: ['Pop. That was the sound of a very expensive LED giving up. Use the bouncer next time.', 'RIP little LED. It never stood a chance without a resistor.', 'Smoke is the LED saying "too much current". Put the 220 Ω in the loop.'],
+  back: ['Right parts, wrong direction. LEDs are picky: A in, K out.', 'The LED is backwards and offended. Flip it.'],
+  live: ['Continuity on a powered circuit? The meter just cried a little. Power OFF first.'],
+  swap: ['Negative number? Relax. It just means the probes are swapped. Nothing broke.'],
+  fault: ['Not quite. Read the box, then try again. Mistakes are the whole point of this room.', 'Wrong move, great lesson. Read why, then fix it.', 'That did not work, and now you know why. Try again.'],
+  winLoop: ['Loop closed, lamp on. You just built a circuit. Say it out loud, it sounds cool.', 'There it is. A real closed loop. Now go break it on purpose, that is how you learn.'],
+  winLed: ['LED on, nobody got hurt. 14 mA of pure polite current.', 'Safe, bright, and correct. The bouncer approves.'],
+  win: ['Nailed it. Tea saved to your Field Guide.', 'Clean. I would say I am impressed, but I am a mysterious radio voice.', 'Look at you. Do not let it go to your head.'],
+}
+export function banterFor(v: Verdict, n: number, mode: 'lamp' | 'led' | 'other' = 'other'): { text: string; mood: Mood } {
+  const pick = (k: string) => pools[k][n % pools[k].length]
+  if (v.tone === 'success') return { text: pick(mode === 'lamp' ? 'winLoop' : mode === 'led' ? 'winLed' : 'win'), mood: 'proud' }
+  const t = v.title
+  if (t.includes('SHORT')) return { text: pick('short'), mood: 'sass' }
+  if (t.includes('Half a loop') || t.includes('not closed')) return { text: pick('half'), mood: 'help' }
+  if (t.includes('bypass') || t.includes('Bypassed') || t.includes('jumping') || t.includes('Both lamp')) return { text: pick('bypass'), mood: 'sass' }
+  if (t.includes('POPPED') || t.includes('OVERCURRENT')) return { text: pick('pop'), mood: 'sass' }
+  if (t.includes('BACKWARDS')) return { text: pick('back'), mood: 'sass' }
+  return { text: pick('fault'), mood: 'help' }
+}
+export const banterLines = {
+  live: (n: number) => pools.live[n % pools.live.length],
+  swap: (n: number) => pools.swap[n % pools.swap.length],
+  win: (n: number) => pools.win[n % pools.win.length],
+  fault: (n: number) => pools.fault[n % pools.fault.length],
+}

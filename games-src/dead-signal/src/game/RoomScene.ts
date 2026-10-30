@@ -1,4 +1,5 @@
 import Phaser from 'phaser'
+import { nextStop } from './mission'
 import type { MissionStore, MissionState } from './mission'
 import type { AudioSystem } from './audio'
 
@@ -27,6 +28,7 @@ export class RoomScene extends Phaser.Scene {
   private prompt!: Phaser.GameObjects.Text
   private promptBg!: Phaser.GameObjects.Rectangle
   private highlight!: Phaser.GameObjects.Graphics
+  private arrow!: Phaser.GameObjects.Graphics
   private terminalGlow!: Phaser.GameObjects.Graphics
   private doorGlow!: Phaser.GameObjects.Graphics
   private screwdriverIcon!: Phaser.GameObjects.Container
@@ -52,6 +54,7 @@ export class RoomScene extends Phaser.Scene {
     this.createAtmosphere()
 
     this.highlight = this.add.graphics().setDepth(20)
+    this.arrow = this.add.graphics().setDepth(25)
     this.promptBg = this.add.rectangle(550, 616, 350, 42, C.ink, 0.94).setDepth(30).setVisible(false)
     this.prompt = this.add.text(550, 616, '', { fontFamily: 'Arial, sans-serif', fontSize: '15px', color: '#fffaf0', fontStyle: 'bold' }).setOrigin(0.5).setDepth(31)
 
@@ -347,6 +350,16 @@ export class RoomScene extends Phaser.Scene {
       this.promptBg.setSize(width, 42)
     } else {
       this.promptBg.setVisible(false); this.prompt.setVisible(false)
+    }
+    // Bouncing arrow over the next place the player should go.
+    this.arrow.clear()
+    const stop = nextStop(state)
+    const target = objects.find(o => o.id === stop.id)
+    if (target && state.mode === 'playing' && !state.modal && !state.dialogue && target !== this.nearest) {
+      const bob = Math.sin(this.time.now / 260) * 7
+      const ay = target.y - 66 + bob
+      this.arrow.fillStyle(C.orange, 0.95).fillTriangle(target.x - 15, ay - 18, target.x + 15, ay - 18, target.x, ay + 6)
+      this.arrow.lineStyle(3, C.ink, 0.85).strokeTriangle(target.x - 15, ay - 18, target.x + 15, ay - 18, target.x, ay + 6)
     }
     if (state.mode === 'playing') this.store.addElapsed(delta / 1000)
     window.__GAME_READY__ = true
