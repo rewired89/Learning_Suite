@@ -12,13 +12,14 @@ const BIO_MISSIONS = (() => {
   /* 1 ATOM */
   M.push({
     id: 'atom', no: 1, title: 'Build an atom', goal: 'Build carbon from loose protons, neutrons and electrons.', pass: 'Build neutral carbon-12, then break it on purpose twice: change a proton, then steal an electron.', teaches: 'Protons, neutrons, electrons, element, ion',
-    intro: 'Welcome to the Acheron lab, intern. I am Bacillus, the lab rat who talks. Before you touch a bacterium you have to know what everything is made of. Atoms. Ready?',
+    job: 'Order up: one neutral carbon-12 atom. Build it with the buttons, then Bacillus spills the tea on why those numbers matter.',
+    intro: 'Welcome to the Acheron lab, intern. I am Bacillus, the lab rat who talks. First job: cook up an atom.',
     concepts: ['atoms-and-elements', 'electron-shells', 'ions-and-charge'],
-    cards: [
-      { title: 'Okay, so everything is atoms', text: 'Your phone, your coffee, your cat, and me, a bacterium, are all built from atoms. They are about 0.1 nanometers wide. Every atom has the same three-person cast: protons, neutrons and electrons.' },
-      { title: 'The ID card is the protons', text: 'Protons carry +1 charge and live in the center (the nucleus). The number of protons is the atom\'s ID card. 6 protons means carbon. Always. 7 protons means nitrogen. Change one proton and it is a totally different element.' },
-      { title: 'Electrons cause the drama', text: 'Electrons carry −1 and zip around the outside. A normal atom has as many electrons as protons, so the charges cancel and it is neutral. Lose or gain an electron and you get an ion, a charged atom. Chemistry is basically gossip about electrons.' },
-      { title: 'Neutrons are just weight', text: 'Neutrons have no charge. They add weight and glue the nucleus together. Change the neutron count and you get an isotope: same element, different weight. Carbon-12 has 6 neutrons, carbon-13 has 7.' },
+    tea: [
+      { title: 'Okay, so what did you just build?', text: 'That little blob is carbon, the backbone of every living thing, me included. You gave it 6 protons, 6 electrons and 6 neutrons. Three kinds of particles, and each one has its own job and its own gossip.' },
+      { title: 'Plot twist: protons are the ID card', text: 'Remember when you added one more proton and carbon turned into nitrogen? That is the whole rule. The number of protons decides the element. 6 is carbon, 7 is nitrogen, 8 is oxygen. Change the number and the atom becomes someone else entirely.' },
+      { title: 'Electrons cause all the drama', text: 'Then you stole an electron and the atom got a charge. Normal atoms have as many electrons as protons, so the charges cancel. Lose one and you are +1, gain one and you are −1. That is an ion. Chemistry is basically gossip about who has too many electrons and who wants more.' },
+      { title: 'Neutrons are just weight', text: 'Neutrons carry no charge. They add weight and glue the nucleus together. 6 neutrons makes carbon-12, 7 makes carbon-13. Same element, different weight, that is called an isotope. Scientists use it to date old bones.' },
     ],
     steps: [
       { id: 'p6', text: 'Build carbon: set PROTONS to 6', how: 'Click + on PROTONS until it shows 6. Watch the element name change by itself.' },
@@ -33,7 +34,7 @@ const BIO_MISSIONS = (() => {
       const { h, ns } = ctx
       const EL = ['', 'Hydrogen', 'Helium', 'Lithium', 'Beryllium', 'Boron', 'Carbon', 'Nitrogen', 'Oxygen', 'Fluorine', 'Neon', 'Sodium', 'Magnesium', 'Aluminum', 'Silicon', 'Phosphorus', 'Sulfur', 'Chlorine', 'Argon', 'Potassium', 'Calcium']
       let p = 1, n = 0, e = 1; const seen = {}
-      const NEG = { PROTONS: 'Protons cannot go below zero. You are counting particles, and you cannot have minus three protons in a nucleus. (Antiprotons exist, but that is antimatter, a different particle.) What CAN be negative is the CHARGE: add more electrons than protons and the charge goes negative.', NEUTRONS: 'Neutrons cannot go below zero either, a count of particles never is. Zero neutrons is allowed though: plain hydrogen has none.', ELECTRONS: 'Electrons cannot go below zero. To get a negative number here, look at the CHARGE tag instead: add more electrons than protons and the charge turns negative.' }
+      const NEG = { PROTONS: 'Protons cannot go below zero, you cannot have minus three particles in a nucleus. (Antiprotons exist, but that is antimatter.) The CHARGE is what can be negative: add more electrons than protons.', NEUTRONS: 'Neutrons cannot go below zero either. Zero is fine though, plain hydrogen has none.', ELECTRONS: 'Electrons cannot go below zero. For a negative number, watch the CHARGE tag: more electrons than protons makes it negative.' }
       const svg = ns('svg', { viewBox: '0 0 360 230', class: 'gk-svg' }), tags = h('div', { class: 'gk-row' })
       const counter = (label, get, set, max) => { const v = h('b', { 'data-testid': 'val-' + label }, String(get())); return { v, el: h('div', { class: 'gk-counter' }, h('span', {}, label), h('button', { 'data-testid': label + '-minus', onclick: () => { if (get() > 0) { set(get() - 1); upd() } else { ctx.result('fault', label + ' cannot be negative', NEG[label]); if (!seen.neg) { seen.neg = 1; ctx.mistake('negative', NEG[label]) } } } }, '−'), v, h('button', { 'data-testid': label + '-plus', onclick: () => { if (get() < max) { set(get() + 1); upd() } } }, '+')) } }
       const cp = counter('PROTONS', () => p, v => p = v, 20), cn = counter('NEUTRONS', () => n, v => n = v, 24), ce = counter('ELECTRONS', () => e, v => e = v, 24)
@@ -50,12 +51,12 @@ const BIO_MISSIONS = (() => {
         cp.v.textContent = p; cn.v.textContent = n; ce.v.textContent = e; draw()
         const charge = p - e, name = EL[p] || 'No element', mass = p + n
         tags.replaceChildren(h('span', { class: 'gk-tag hot' }, 'Element: ' + name), h('span', { class: 'gk-tag' }, 'Charge: ' + (charge > 0 ? '+' : '') + charge), h('span', { class: 'gk-tag' }, 'Mass number: ' + mass), p ? h('span', { class: 'gk-tag' }, name.toLowerCase() + '-' + mass) : null)
-        let msg = [p ? `${name}, with ${p} proton${p > 1 ? 's' : ''}.` : 'With 0 protons there is no element at all, just a loose cloud of particles. The protons are the ID card, and this atom has none.']
-        if (charge === 0) msg.push('Neutral: protons and electrons cancel.'); else msg.push(`It is an ION with charge ${charge > 0 ? '+' : ''}${charge}: ${charge > 0 ? 'it lost' : 'it gained'} ${Math.abs(charge)} electron${Math.abs(charge) > 1 ? 's' : ''}.` + (Math.abs(charge) >= 3 ? ' Plot twist: real atoms almost never hold a charge this big, because the first electron is easy to move and every extra one gets much harder. Charges of 1 or 2 are the normal ones.' : ''))
+        let msg = [p ? `${name}, with ${p} proton${p > 1 ? 's' : ''}.` : 'With 0 protons there is no element, just loose particles. Protons are the ID card.']
+        if (charge === 0) msg.push('Neutral: protons and electrons cancel.'); else msg.push(`It is an ION with charge ${charge > 0 ? '+' : ''}${charge}: ${charge > 0 ? 'it lost' : 'it gained'} ${Math.abs(charge)} electron${Math.abs(charge) > 1 ? 's' : ''}.` + (Math.abs(charge) >= 3 ? ' Real atoms almost never hold a charge this big.' : ''))
         ctx.result(p === 6 && e === 6 && n === 6 ? 'success' : 'idle', p === 6 && e === 6 && n === 6 ? 'Carbon-12, neutral and happy' : 'What you built', msg.join(' '))
         if (p === 6) ctx.mark('p6'); if (p === 6 && e === 6) ctx.mark('e6'); if (p === 6 && e === 6 && n === 6) ctx.mark('n6')
-        if (ctx.has('p6') && p > 6 && !seen.proton) { seen.proton = 1; ctx.mark('proton'); ctx.mistake('proton', `Plot twist: you added one proton and carbon turned into ${name.toLowerCase()}. Protons are the ID card, so a new number is a new element. Chemists cannot do this at home, stars can.`) }
-        if (ctx.has('e6') && p === 6 && e !== 6 && !seen.ion) { seen.ion = 1; ctx.mark('ion'); ctx.mistake('ion', `Charged! With ${p} protons and ${e} electrons it is an ion. Same element, but now it grabs or gives electrons very eagerly. That eagerness is how salts and nerves work.`) }
+        if (ctx.has('p6') && p > 6 && !seen.proton) { seen.proton = 1; ctx.mark('proton'); ctx.mistake('proton', `Plot twist: one extra proton and carbon just became ${name.toLowerCase()}! Protons are the ID card.`) }
+        if (ctx.has('e6') && p === 6 && e !== 6 && !seen.ion) { seen.ion = 1; ctx.mark('ion'); ctx.mistake('ion', `Charged! ${p} protons and ${e} electrons makes an ion. Same element, new attitude.`) }
       }
       ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, cp.el, cn.el, ce.el), tags)); upd()
     }
@@ -64,13 +65,13 @@ const BIO_MISSIONS = (() => {
   /* 2 BONDS */
   M.push({
     id: 'bonds', no: 2, title: 'Make molecules', goal: 'Share electrons until every atom has a full outer shell.', pass: 'Build water, ammonia and methane. Then break it: overfill oxygen, and leave carbon unfinished.', teaches: 'Valence, covalent bonds, molecules',
-    intro: 'Atoms are needy. Each one wants a full outer shell, and sharing electrons is how they get it. Time to play matchmaker.',
+    job: 'Order up: water, ammonia and methane. Give each atom hydrogens until it stops complaining.',
+    intro: 'Atoms are needy. Let us see how many hydrogens each one wants.',
     concepts: ['chemical-bonds', 'molecules-and-formulas', 'electronegativity-polarity'],
-    cards: [
-      { title: 'Everybody wants a full shell', text: 'Atoms are like people at a party: nobody wants to be left with a half-empty outer shell. A full outer shell is stable, calm and boring. Atoms will do almost anything to get one.' },
-      { title: 'Sharing is a covalent bond', text: 'When two atoms share a pair of electrons, that is a covalent bond. The number of bonds an atom likes to make is its valence. Hydrogen makes 1, oxygen 2, nitrogen 3, carbon 4. Memorize 1-2-3-4, it unlocks all of organic chemistry.' },
-      { title: 'Count the open slots', text: 'Oxygen has 2 open slots, so it grabs 2 hydrogens and becomes H₂O, water. Nitrogen has 3 slots and makes NH₃. Carbon has 4 and makes CH₄, methane. When every slot is filled, the molecule is stable.' },
-      { title: 'Too few or too many', text: 'Leave slots open and the molecule is a restless radical that attacks anything nearby. Try to add more atoms than there are slots and the extras simply cannot bond: the shell is full.' },
+    tea: [
+      { title: 'You just played matchmaker', text: 'Every atom wants a full outer shell, like guests at a party who hate half-empty glasses. Sharing electrons with a neighbor is how they get one. A shared pair is called a covalent bond.' },
+      { title: 'The 1-2-3-4 rule', text: 'Did you notice how many hydrogens each atom took? Oxygen 2, nitrogen 3, carbon 4, and hydrogen itself only 1. That number is the valence, how many bonds an atom likes to make. Memorize 1-2-3-4 and a lot of organic chemistry suddenly makes sense.' },
+      { title: 'What went wrong when you broke it', text: 'Oxygen refused a third hydrogen because its slots were full, no room at the table. And carbon with only 2 hydrogens was a radical, an atom with empty slots that attacks anything nearby. That is exactly how free radicals damage your DNA.' },
     ],
     steps: [
       { id: 'water', text: 'Build water: oxygen with 2 hydrogens', how: 'Pick Oxygen, then click Add H until both slots are filled.' },
@@ -99,15 +100,15 @@ const BIO_MISSIONS = (() => {
       }
       const upd = () => {
         count.textContent = hs; draw(); const open = V[atom] - hs
-        if (open === 0) { ctx.result('success', 'Stable molecule: ' + F[atom], 'Every slot is filled, so every atom has a full outer shell. Calm, stable, boring. Exactly what atoms want.'); if (atom === 'Oxygen') ctx.mark('water'); if (atom === 'Nitrogen') ctx.mark('ammonia'); if (atom === 'Carbon') ctx.mark('methane') }
+        if (open === 0) { ctx.result('success', 'Stable molecule: ' + F[atom], 'Every slot is filled. Calm, stable, boring, exactly what atoms want.'); if (atom === 'Oxygen') ctx.mark('water'); if (atom === 'Nitrogen') ctx.mark('ammonia'); if (atom === 'Carbon') ctx.mark('methane') }
         else ctx.result('idle', `${open} open slot${open > 1 ? 's' : ''} left`, `${atom} wants ${V[atom]} bonds and has ${hs}. It is not stable yet.`)
-        if (atom === 'Carbon' && hs === 2 && !seen.radical) { seen.radical = 1; ctx.mark('radical'); ctx.mistake('radical', 'Carbon with only 2 hydrogens (CH₂) has 2 empty slots. That is a radical: restless, reactive, desperate to grab electrons from anything nearby. In your body, radicals damage DNA. Finish the job with 4 hydrogens.') }
+        if (atom === 'Carbon' && hs === 2 && !seen.radical) { seen.radical = 1; ctx.mark('radical'); ctx.mistake('radical', 'Only 2 hydrogens leaves carbon with 2 empty slots. That is a radical: restless and desperate. Finish the job with 4.') }
       }
       const pickAtom = a => { atom = a; hs = 0; upd() }
       ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-row' }, seg(h, ['Oxygen', 'Nitrogen', 'Carbon'], pickAtom, 'Oxygen')), svg,
         h('div', { class: 'gk-row' }, h('div', { class: 'gk-counter' }, h('span', {}, 'HYDROGENS'), h('button', { 'data-testid': 'h-minus', onclick: () => { if (hs > 0) { hs--; upd() } } }, '−'), count,
           h('button', { class: 'gk-pill', style: 'width:auto;padding:0 12px', 'data-testid': 'h-plus', onclick: () => {
-            if (hs >= V[atom]) { if (!seen.over) { seen.over = 1; ctx.mark('overfull'); ctx.mistake('overfull', `No room! ${atom} only has ${V[atom]} slots and they are all taken. Its outer shell is full, so the extra hydrogen cannot bond. (Special charged forms like H₃O⁺ exist, but that is a story for later.)`) } ctx.result('fault', 'Shell is full', `${atom} cannot take another bond.`); return }
+            if (hs >= V[atom]) { if (!seen.over) { seen.over = 1; ctx.mark('overfull'); ctx.mistake('overfull', `No room! ${atom} has only ${V[atom]} slots and they are all taken. A full shell cannot bond with anything else.`) } ctx.result('fault', 'Shell is full', `${atom} cannot take another bond.`); return }
             hs++; upd() } }, 'Add H')))))
       upd()
     }
@@ -116,13 +117,13 @@ const BIO_MISSIONS = (() => {
   /* 3 pH */
   M.push({
     id: 'ph', no: 3, title: 'The pH lab', goal: 'Set the right pH for four samples, then see what happens to blood when pH slips.', pass: 'Lock in lemon juice, pure water, bleach and blood. Then push blood too acidic on purpose.', teaches: 'pH scale, H+ ions, acids and bases',
-    intro: 'Water is where life happens, and pH is the mood of the water. Too sour or too soapy and everything in me stops working.',
+    job: 'Order up: set the right pH for lemon juice, pure water, bleach and blood. Blood is the picky one.',
+    intro: 'Water is where life happens, and pH is its mood. Slide the dial and see.',
     concepts: ['acids-bases-ph', 'buffers', 'water-universal-solvent'],
-    cards: [
-      { title: 'pH is a sourness score', text: 'pH measures how many free hydrogen ions (H⁺) are floating in water. More H⁺ means more acidic and a lower pH. pH 7 is neutral, below 7 is acid, above 7 is base (alkaline).' },
-      { title: 'Each step is 10 times', text: 'Plot twist: the scale is logarithmic. pH 6 is 10 times more acidic than pH 7. pH 2 (lemon juice) is 100,000 times more acidic than pure water. A tiny number change is a huge chemical change.' },
-      { title: 'Where things live', text: 'Stomach acid sits near pH 1.5, lemon juice around 2, pure water 7, blood 7.4, soap about 10, bleach about 13. Remember blood: its pH has to stay between 7.35 and 7.45. That is a razor-thin window.' },
-      { title: 'Why cells panic', text: 'Proteins are shape-sensitive. Push the pH too far and their charges change, they unfold and stop working. That is why your body (and my cells) guard pH like a bouncer, using buffers.' },
+    tea: [
+      { title: 'pH is a sourness score', text: 'pH counts the free hydrogen ions (H⁺) floating in water. More H⁺ means more acid and a lower number. Lemon juice sits near 2, pure water at 7, bleach near 13.' },
+      { title: 'Each step is 10 times', text: 'You probably felt it: a tiny slider move was a giant change. The scale is logarithmic, so pH 2 has 100,000 times more H⁺ than pH 7.' },
+      { title: 'Why the blood panicked', text: 'Blood has to stay between 7.35 and 7.45. When you pushed it to 6.8 the proteins changed shape and the enzymes stopped working. That is why your body guards pH with buffers, chemical sponges that soak up extra H⁺.' },
     ],
     steps: [
       { id: 'lemon', text: 'Lemon juice: lock in pH 2', how: 'Pick Lemon juice, drag the slider to about 2, and press Lock it in.' },
@@ -148,11 +149,11 @@ const BIO_MISSIONS = (() => {
       slider.addEventListener('input', upd)
       const lock = () => {
         const v = +slider.value, [t, tol, id] = S[sample]
-        if (sample === 'Blood' && v <= 6.8) { ctx.mark('acidosis'); if (!seen.acid) { seen.acid = 1; ctx.mistake('acidosis', 'Ouch. Blood at pH 6.8 or lower is life-threatening acidosis. Proteins lose their charge balance, unfold, and the cell shuts down. This is exactly why blood has buffers: they soak up extra H⁺ so the pH barely moves.', 'sass') } ctx.result('fault', 'ACIDOSIS: cells are in trouble', 'Too much H⁺. Enzymes unfold and stop working. Slide back to 7.4 to rescue it.'); return }
+        if (sample === 'Blood' && v <= 6.8) { ctx.mark('acidosis'); if (!seen.acid) { seen.acid = 1; ctx.mistake('acidosis', 'Ouch! Blood at 6.8 is life-threatening acidosis: proteins unfold and cells shut down. That is why blood has buffers.', 'sass') } ctx.result('fault', 'ACIDOSIS: cells are in trouble', 'Too much H⁺. Slide back to 7.4 to rescue it.'); return }
         if (Math.abs(v - t) <= tol) { ctx.mark(id); ctx.result('success', `${sample} locked at pH ${v.toFixed(1)}`, `Correct. ${sample === 'Lemon juice' ? 'Citric acid, lots of H⁺.' : sample === 'Pure water' ? 'Neutral: H⁺ and OH⁻ are perfectly balanced.' : sample === 'Bleach' ? 'A strong base, very few H⁺.' : 'Right in the thin safe window.'}`) }
         else {
           const dir = v > t ? 'too basic (too high)' : 'too acidic (too low)', factor = 10 ** Math.abs(v - t)
-          ctx.mistake('ph-' + id, `Not quite. pH ${v.toFixed(1)} is ${dir} for ${sample.toLowerCase()} (about pH ${t}). That is a ${factor >= 100 ? Math.round(factor).toLocaleString() : factor.toFixed(1)} times difference in H⁺. Remember the scale is 10 times per step.`)
+          ctx.mistake('ph-' + id, `Not quite. pH ${v.toFixed(1)} is ${dir} for ${sample.toLowerCase()}. That is ${factor >= 100 ? Math.round(factor).toLocaleString() : factor.toFixed(1)} times off in H⁺!`)
           ctx.result('fault', `Off by ${Math.abs(v - t).toFixed(1)} pH`, `Aim for about ${t}.`)
         }
       }
@@ -165,13 +166,13 @@ const BIO_MISSIONS = (() => {
   /* 4 POLYMERS */
   M.push({
     id: 'polymer', no: 4, title: 'Link and cut', goal: 'Build a chain by condensation, then cut it by hydrolysis.', pass: 'Link 4 monomers, answer the water question, then cut the chain with water at least once.', teaches: 'Monomers, polymers, condensation, hydrolysis',
-    intro: 'Life builds big things from small things. Proteins, DNA, starch: all chains. And I will tell you the one trick every chain uses.',
+    job: 'Order up: a 4-link chain. Build it by joining monomers, then cut it back with water.',
+    intro: 'Life builds big things from small things. Link a few and watch what comes out.',
     concepts: ['condensation-hydrolysis', 'carbohydrates-sugars', 'peptide-bonds'],
-    cards: [
-      { title: 'Little blocks, big chains', text: 'Life loves chains. Small building blocks called monomers (amino acids, sugars, nucleotides) link up into huge chains called polymers (proteins, starch, DNA). Same trick every time.' },
-      { title: 'Condensation: link and lose water', text: 'To link two monomers, the cell removes a water molecule (H₂O) between them. That is condensation, also called dehydration synthesis. Link 4 monomers and you release 3 waters, always one less than the number of monomers.' },
-      { title: 'Hydrolysis: cut with water', text: 'Break a chain by adding a water back in. That is hydrolysis, "water splitting". It is how your stomach digests food: enzymes use water to cut chains into monomers.' },
-      { title: 'One rule to remember', text: 'Build = lose water. Break = add water. Chain of N monomers has N − 1 links. Say it twice and you own the whole topic.' },
+    tea: [
+      { title: 'Little blocks, big chains', text: 'You just built a polymer. Small building blocks called monomers (amino acids, sugars, nucleotides) link into huge chains (proteins, starch, DNA). Same trick every time.' },
+      { title: 'Link means lose water', text: 'Every time you linked a monomer, a droplet popped out. That is condensation: joining two monomers kicks out an H₂O. 4 monomers have 3 links, so 3 waters. N monomers, N − 1 waters.' },
+      { title: 'Cut means add water', text: 'Then you cut the chain and spent a water. That is hydrolysis, which literally means water splitting. Your stomach does it all day. Build = lose water, break = add water.' },
     ],
     steps: [
       { id: 'link', text: 'Link 4 monomers into a chain', how: 'Click "Link the next monomer" three times. Watch the water droplets appear.' },
@@ -188,7 +189,7 @@ const BIO_MISSIONS = (() => {
         wl.textContent = water; if (len >= 4) ctx.mark('link')
       }
       const link = () => { if (len >= 5) { ctx.result('idle', 'Chain is long enough', 'That is plenty. Try the cut button.'); return } len++; water++; upd(); ctx.result('success', `Linked! Chain of ${len}`, `Condensation: one H₂O was kicked out. Waters released so far: ${water}.`) }
-      const cut = () => { if (len < 2) { ctx.mistake('cut-empty', 'Nothing to cut: a single monomer has no links. Build a chain first.'); return } len--; water = Math.max(0, water - 1); upd(); ctx.mark('cut'); ctx.result('success', 'Hydrolysis!', 'A water molecule was spent to break one link, and a monomer popped free. Digestion works exactly like this.') }
+      const cut = () => { if (len < 2) { ctx.mistake('cut-empty', 'Nothing to cut: a single monomer has no links. Build a chain first.'); return } len--; water = Math.max(0, water - 1); upd(); ctx.mark('cut'); ctx.result('success', 'Hydrolysis!', 'A water was spent to break one link. Digestion works exactly like this.') }
       ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-row' }, h('button', { class: 'gk-btn', 'data-testid': 'link', onclick: link }, 'Link the next monomer'), h('button', { class: 'gk-btn ghost', 'data-testid': 'cut', onclick: cut }, 'Cut with water'), h('div', { class: 'gk-counter' }, h('span', {}, 'WATERS RELEASED 💧'), wl)), chain,
         h('p', { style: 'margin:12px 0 4px;font-weight:700' }, 'Question: 4 monomers are linked into one chain. How many waters were released in total?')))
       ctx.quiz(ctx.el, [{ q: 'How many H₂O molecules are released when 4 monomers join into one chain?', correct: 1, options: [{ text: '4', why: 'Each link releases one water, but 4 monomers only have 3 links between them.' }, { text: '3', why: 'Yes: 4 monomers, 3 links, 3 waters. A chain of N has N − 1 links.' }, { text: '0', why: 'Condensation always removes a water at each new link.' }] }], { onSolved: () => ctx.mark('count'), onWrong: q => ctx.mistake('count', 'Count the links, not the monomers. N monomers make N − 1 links, and each link releases one water.') })
@@ -199,13 +200,13 @@ const BIO_MISSIONS = (() => {
   /* 5 DNA PAIRING */
   M.push({
     id: 'dna', no: 5, title: 'Pair the DNA', goal: 'Complete the DNA ladder using the base pairing rules.', pass: 'Complete the bottom strand, make at least one wrong pair on purpose, and answer the hydrogen bond question.', teaches: 'Nucleotides, A-T and G-C pairing, mismatches',
-    intro: 'DNA is the memory in my cells and, in the Acheron lab, the thing we want to write a 0 or a 1 into. But first: how does it even hold information?',
+    job: 'Order up: the bottom half of this DNA ladder. Every letter on top needs its partner underneath.',
+    intro: 'DNA is the memory in my cells, and the thing this lab wants to write a bit into. First, how does it even hold information?',
     concepts: ['nucleotides', 'double-helix', 'dna-damage-repair'],
-    cards: [
-      { title: 'Four letters, that is it', text: 'DNA is a long chain of four letters: A, C, G, T (adenine, cytosine, guanine, thymine). Each letter is a nucleotide, a sugar, a phosphate and one base. The order of letters is the information, like a very long word.' },
-      { title: 'Two strands, one ladder', text: 'DNA comes in two strands that wind into a double helix, like a twisted ladder. The rungs are base pairs: A always pairs with T, and C always pairs with G. Never any other way, because the shapes only fit that way.' },
-      { title: 'Hydrogen bonds hold the rungs', text: 'A-T is held by 2 hydrogen bonds. G-C is held by 3, so it is stronger. Weak hydrogen bonds are the point: the cell can unzip the ladder to read or copy it, then zip it back up.' },
-      { title: 'A wrong pair is a typo', text: 'If a wrong letter sneaks in, the rung does not fit and the ladder bulges. Cells have a repair crew that spots mismatches and cuts them out. Unrepaired typos become mutations.' },
+    tea: [
+      { title: 'Four letters, that is it', text: 'DNA is a long chain of four letters: A, C, G and T. The order is the information, like one really long word. Your whole genome is about three billion letters.' },
+      { title: 'The pairing rule', text: 'You just used it: A pairs with T, C pairs with G, never any other way, because the shapes only fit like that. So one strand tells you the other, which is how DNA gets copied.' },
+      { title: 'Wrong pairs are typos', text: 'When you picked a wrong partner the rung did not fit. In a real cell the repair crew spots the bulge and cuts it out. A-T uses 2 hydrogen bonds and G-C uses 3, weak enough to unzip, strong enough to stay together.' },
     ],
     steps: [
       { id: 'pair', text: 'Complete the bottom strand with the correct partners', how: 'For each top letter pick its partner underneath: A↔T and C↔G.' },
@@ -228,10 +229,10 @@ const BIO_MISSIONS = (() => {
         cells[i].btns.forEach(b => { b.classList.remove('ok', 'bad'); if (b.textContent === x) b.classList.add(ok ? 'ok' : 'bad') })
         if (!ok) {
           ctx.mark('mismatch')
-          ctx.mistake('pair-' + top[i] + x, `${top[i]} with ${x}? That rung does not fit. ${top[i]} only pairs with ${pair[top[i]]} (${'AT'.includes(top[i]) ? '2' : '3'} hydrogen bonds). A wrong pair makes the ladder bulge, and the repair crew would cut it out before it becomes a mutation.`)
+          ctx.mistake('pair-' + top[i] + x, `${top[i]} with ${x}? No fit! ${top[i]} only pairs with ${pair[top[i]]}. A wrong pair bulges the ladder and the repair crew cuts it out.`)
           ctx.result('fault', `Mismatch at position ${i + 1}`, 'Pick the partner that fits the shape.')
         } else ctx.result('success', 'Rung fits', `${top[i]} and ${x} are a perfect pair.`)
-        if (got.every((g, k) => g === pair[top[k]])) { ctx.mark('pair'); ctx.result('success', 'Ladder complete', 'Every rung fits. This strand pair now encodes the same information twice, once on each side, which is exactly why DNA copying works.') }
+        if (got.every((g, k) => g === pair[top[k]])) { ctx.mark('pair'); ctx.result('success', 'Ladder complete', 'Every rung fits. Two strands, the same information twice.') }
       }
       ctx.el.append(h('div', { class: 'gk-lab' }, h('p', { style: 'margin:0 0 8px;color:var(--text-muted)' }, 'Top strand (given), bottom strand (yours):'), bottom))
       ctx.quiz(ctx.el, [{ q: 'The ladder has A-T, T-A, G-C, C-G, C-G, G-C, T-A, A-T rungs. How many hydrogen bonds in total?', correct: 1, options: [{ text: '16', why: 'That treats every rung as 2 bonds. G-C rungs have 3.' }, { text: '20', why: 'Yes: 4 A-T rungs × 2 + 4 G-C rungs × 3 = 8 + 12 = 20.' }, { text: '24', why: 'That treats every rung as 3 bonds. A-T rungs only have 2.' }] }], { onSolved: () => ctx.mark('count'), onWrong: () => ctx.mistake('hbond', 'Count each rung: A-T is 2, G-C is 3. Four of each here.') })
@@ -241,13 +242,13 @@ const BIO_MISSIONS = (() => {
   /* 6 CENTRAL DOGMA */
   M.push({
     id: 'dogma', no: 6, title: 'DNA to protein', goal: 'Transcribe DNA into RNA, translate it into a protein, then mutate it.', pass: 'Transcribe, translate, then cause a silent, a missense and a nonsense mutation.', teaches: 'Transcription, translation, codons, mutations',
-    intro: 'DNA never leaves the cell\'s vault. To use it, the cell makes a copy (RNA) and builds something with it (protein). This is the central dogma, and it is the heart of the Acheron project.',
+    job: 'Order up: a tiny protein. Copy the DNA into RNA, read the RNA, then try wrecking the DNA on purpose.',
+    intro: 'The cell never takes DNA out of the vault. It photocopies it first. You are the photocopier.',
     concepts: ['central-dogma', 'transcription', 'translation', 'mutations'],
-    cards: [
-      { title: 'DNA → RNA → protein', text: 'The central dogma: DNA is copied into RNA (transcription), and RNA is read to build a protein (translation). DNA is the master cookbook in the vault. RNA is the photocopy you take to the kitchen.' },
-      { title: 'RNA swaps T for U', text: 'RNA is nearly the same alphabet but uses U (uracil) instead of T. So when you copy a DNA template strand into RNA, A→U, T→A, G→C, C→G. A T in RNA is a typo.' },
-      { title: 'Codons: three letters, one amino acid', text: 'The ribosome reads RNA three letters at a time. Each triplet is a codon and picks one amino acid. AUG means Met (and "start"). UAA, UAG and UGA mean STOP. A protein is a chain of amino acids in that order.' },
-      { title: 'Mutations: silent, missense, nonsense', text: 'Change one letter and the protein might not change (silent, because several codons mean the same amino acid), might swap one amino acid (missense), or might hit a STOP early and chop the protein short (nonsense). Same typo, very different tea.' },
+    tea: [
+      { title: 'DNA to RNA to protein', text: 'That is the central dogma. DNA is the master cookbook in the vault, RNA is the photocopy you carry to the kitchen, and the protein is the dish. Copying is transcription, reading is translation.' },
+      { title: 'The U swap and the codons', text: 'RNA uses U instead of T, so a T in your copy was a typo. The kitchen reads the copy three letters at a time, and each triplet picks one amino acid. AUG means Met and also start. UAA, UAG and UGA mean stop.' },
+      { title: 'Typos come in three flavors', text: 'Then you wrecked the DNA. Silent: the protein did not change, because several codons mean the same amino acid. Missense: one amino acid got swapped. Nonsense: a stop appeared early and chopped the protein short. Same size typo, very different tea.' },
     ],
     steps: [
       { id: 'transcribe', text: 'Transcribe: copy the template strand into mRNA', how: 'Click each mRNA box to cycle its letter. Use A, C, G, U. Remember A→U, T→A, G→C, C→G.' },
@@ -269,9 +270,9 @@ const BIO_MISSIONS = (() => {
         const nx = cyc[(cyc.indexOf(m[i]) + 1) % cyc.length]; m[i] = nx; mCells[i].textContent = nx; mCells[i].className = 'gk-base ' + nx
         const right = comp[b] === nx
         mCells[i].classList.add(right ? 'ok' : 'bad')
-        if (nx === 'T') ctx.mistake('rna-t', 'T in RNA? Nope. RNA uses U (uracil) instead of T (thymine). A T in an RNA strand is a typo. Cycle on to U.')
+        if (nx === 'T') ctx.mistake('rna-t', 'T in RNA? Nope, RNA uses U instead of T. Click on to U.')
         else if (!right) ctx.mistake('pair-' + b + nx, `Template ${b} must pair with ${comp[b]} in the mRNA, not ${nx}. Remember: A→U, T→A, G→C, C→G.`)
-        if (m.join('') === want) { ctx.mark('transcribe'); ctx.result('success', 'mRNA made: ' + want, 'That is the photocopy leaving the vault. Now it needs reading, three letters at a time.'); showTranslate() }
+        if (m.join('') === want) { ctx.mark('transcribe'); ctx.result('success', 'mRNA made: ' + want, 'The photocopy is ready. Now read it three letters at a time.'); showTranslate() }
       } }, ''))
       mRow.append(...mCells)
       const aaOpts = ['', 'Met', 'Gly', 'Phe', 'Ala', 'Ser', 'Leu', 'Stop'], chosen = Array(5).fill('')
@@ -280,7 +281,7 @@ const BIO_MISSIONS = (() => {
           h('select', { 'data-testid': 'aa' + i, style: 'display:block;margin-top:4px;padding:5px;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:8px', onchange: ev => {
             chosen[i] = ev.target.value
             if (chosen[i] && chosen[i] !== wantAA[i]) ctx.mistake('aa' + i, `${want.slice(i * 3, i * 3 + 3)} codes for ${wantAA[i]}, not ${chosen[i]}. Check the codon table: ${want.slice(i * 3, i * 3 + 3)} is a ${wantAA[i] === 'Stop' ? 'STOP signal' : 'real amino acid'}.`)
-            if (chosen.join(',') === wantAA.join(',')) { ctx.mark('translate'); ctx.result('success', 'Protein: Met-Gly-Phe-Ala', 'The ribosome stops at the STOP codon. A tiny four-amino-acid protein, built from a recipe in the DNA. That is the central dogma, start to finish.'); showMut() }
+            if (chosen.join(',') === wantAA.join(',')) { ctx.mark('translate'); ctx.result('success', 'Protein: Met-Gly-Phe-Ala', 'A tiny four-amino-acid protein, built from a recipe in the DNA. Central dogma, start to finish!'); showMut() }
           } }, aaOpts.map(o => h('option', { value: o }, o || '?'))))))
       }
       const dna = [...ORI]
@@ -293,7 +294,7 @@ const BIO_MISSIONS = (() => {
         if (p.join() === origP.join()) kind = 'silent'
         else if (p.length < origP.length || (p.indexOf('Stop') > -1 && p.indexOf('Stop') < origP.indexOf('Stop'))) kind = 'nonsense'
         else if (p.length === origP.length && p.filter((a, i) => a !== origP[i]).length >= 1) kind = 'missense'
-        const msg = { silent: 'SILENT: the DNA changed but the protein did not. Several codons mean the same amino acid, so some typos are harmless.', missense: 'MISSENSE: one amino acid got swapped. The protein might still work, or fold wrong. It depends which amino acid and where.', nonsense: 'NONSENSE: a STOP codon appeared early, so the protein is chopped short. Usually that means a broken, useless protein.' }
+        const msg = { silent: 'SILENT: DNA changed, protein did not. Several codons mean the same amino acid.', missense: 'MISSENSE: one amino acid got swapped. Might still work, might fold wrong.', nonsense: 'NONSENSE: a STOP appeared early, so the protein is chopped short.' }
         if (kind) { ctx.mark(kind); ctx.result(kind === 'silent' ? 'success' : 'fault', kind.toUpperCase() + ' mutation', msg[kind]); if (kind !== 'silent') ctx.mistake('mut-' + kind, msg[kind]) }
       }
       const table = h('table', { class: 'gk-table' }, h('tr', {}, ...['AUG', 'GGC', 'UUU', 'GCC', 'UAA', 'UAG', 'UGA'].map(c => h('th', {}, c))), h('tr', {}, ...['Met (start)', 'Gly', 'Phe', 'Ala', 'Stop', 'Stop', 'Stop'].map(c => h('td', {}, c))))
@@ -305,13 +306,13 @@ const BIO_MISSIONS = (() => {
   /* 7 PROTEIN FOLDING */
   M.push({
     id: 'fold', no: 7, title: 'Fold the protein', goal: 'Tuck oily amino acids inside and put water-loving ones outside.', pass: 'Fold the chain correctly, then break it on purpose: heat it up, and push an oily residue outside.', teaches: 'Amino acids, hydrophobic effect, folding, denaturation',
-    intro: 'A protein is useless until it folds into the right shape. The shape is everything. And the folding trick is all about who likes water.',
+    job: 'Order up: one folded protein. Tuck the oily amino acids inside and put the water-lovers outside.',
+    intro: 'A protein is useless until it folds. The trick is who likes water.',
     concepts: ['protein-structure', 'folding-chaperones', 'amino-acids'],
-    cards: [
-      { title: 'Shape is function', text: 'A protein is a chain of amino acids, but the chain is useless as a string. It folds into a precise 3D shape, and that shape is what lets an enzyme grab its target. Wrong shape, no function.' },
-      { title: 'Oily vs water-loving', text: 'Some amino acids are hydrophobic ("water-fearing", oily, like Leu, Val, Ile, Phe). Others are polar or charged and love water (like Ser, Lys, Asp, Gln). Cells are full of water, so this difference drives the fold.' },
-      { title: 'The oily core rule', text: 'Water pushes oily parts together away from it, so a folded protein hides its hydrophobic amino acids in the core and shows its water-loving ones on the surface. This is the hydrophobic effect, the biggest force behind folding.' },
-      { title: 'Denaturation: unfolding', text: 'Heat, extreme pH or harsh chemicals break the weak bonds that hold the fold, and the protein unravels. That is denaturation. Cooking an egg does it, the clear white turns white and never goes back.' },
+    tea: [
+      { title: 'Shape is function', text: 'A protein is just a chain until it folds into a precise 3D shape, and the shape is what lets it do its job. Wrong shape, no job.' },
+      { title: 'The oily core rule', text: 'Oily amino acids (Leu, Val, Ile, Phe) hide from water in the core, and water-lovers (Ser, Lys, Asp, Gln) sit on the surface. That is the hydrophobic effect. You put an oily one outside and it got sticky: oily patches clump together, and that is how some diseases start.' },
+      { title: 'Heat unravels it', text: 'When you cranked the temperature the weak bonds broke and the protein fell apart. That is denaturation. An egg white turning white is exactly this, and it never turns back.' },
     ],
     steps: [
       { id: 'fold', text: 'Fold it: oily inside, water-loving outside', how: 'For each amino acid press Core (inside) or Surface (outside). Oily ones (Leu, Val, Ile, Phe) go in the core.' },
@@ -331,14 +332,14 @@ const BIO_MISSIONS = (() => {
       }
       function place(i, where) {
         pos[i] = where; render()
-        if (where === 'surface' && res[i][1] === 'H' && folded && !ctx.has('sticky')) { ctx.mark('sticky'); ctx.mistake('sticky', `${res[i][0]} is oily and now sits on the surface, touching water. Water pushes it away, so it sticks to other oily patches instead. Proteins clump together (aggregate). That is how some diseases start, so cells use chaperones to prevent it.`, 'sass') }
+        if (where === 'surface' && res[i][1] === 'H' && folded && !ctx.has('sticky')) { ctx.mark('sticky'); ctx.mistake('sticky', `${res[i][0]} is oily and now touches water. It will stick to other oily patches and clump. That is how some diseases start.`, 'sass') }
         const ok = res.every((r, k) => pos[k] === (r[1] === 'H' ? 'core' : 'surface'))
-        if (ok && !folded) { folded = true; ctx.mark('fold'); ctx.result('success', 'Folded', 'Oily amino acids tucked into the core, water-loving ones facing the water. A stable shape. That shape is the protein\'s whole job.') }
-        else if (!ok) { if (where === 'core' && res[i][1] === 'P') ctx.mistake('polar-core', `${res[i][0]} loves water, but you buried it in the oily core. It will keep trying to reach water and make the fold unstable. Polar ones belong on the surface.`); ctx.result('idle', 'Not folded yet', 'Check each residue: oily in, water-loving out.') }
+        if (ok && !folded) { folded = true; ctx.mark('fold'); ctx.result('success', 'Folded', 'Oily inside, water-lovers outside. A stable shape!') }
+        else if (!ok) { if (where === 'core' && res[i][1] === 'P') ctx.mistake('polar-core', `${res[i][0]} loves water but you buried it. Water-lovers belong on the surface.`); ctx.result('idle', 'Not folded yet', 'Check each residue: oily in, water-loving out.') }
       }
       temp.addEventListener('input', () => {
         const t = +temp.value; tl.textContent = t + ' °C'
-        if (t >= 70) { status.textContent = 'DENATURED: unfolded'; if (!ctx.has('heat')) { ctx.mark('heat'); ctx.mistake('heat', 'Too hot! The weak bonds that hold the fold break, and the protein unravels into a useless string. That is denaturation, like a cooking egg white. Most proteins do not refold.', 'sass') } ctx.result('fault', 'Protein denatured', 'Lower the temperature, but real proteins rarely recover.') }
+        if (t >= 70) { status.textContent = 'DENATURED: unfolded'; if (!ctx.has('heat')) { ctx.mark('heat'); ctx.mistake('heat', 'Too hot! The fold breaks and the protein unravels, like a cooking egg white.', 'sass') } ctx.result('fault', 'Protein denatured', 'Lower the temperature, but real proteins rarely recover.') }
         else status.textContent = folded ? 'Folded and happy' : 'Not folded yet'
       })
       ctx.el.append(h('div', { class: 'gk-lab' }, status, h('p', { style: 'margin:10px 0 4px;font-weight:700' }, 'INSIDE the protein (core, hides from water):'), core, h('p', { style: 'margin:10px 0 4px;font-weight:700' }, 'OUTSIDE (surface, touches water):'), surf, h('div', { class: 'gk-row' }, h('span', {}, 'Temperature'), tl), temp)); render(); status.textContent = 'Not folded yet'
@@ -348,13 +349,13 @@ const BIO_MISSIONS = (() => {
   /* 8 TOGGLE SWITCH */
   M.push({
     id: 'toggle', no: 8, title: 'Store a bit in a bug', goal: 'Build a genetic toggle switch that remembers a 0 or a 1.', pass: 'Match the promoters, write a 1, survive noise, flip it to 0. Then mismatch the promoters on purpose and watch the switch forget.', teaches: 'Toggle switch, repression, bistability, promoter mismatch',
-    intro: 'This is the whole Acheron idea. Two genes in an arm-wrestling match. Whoever is winning is your bit. Let me show you how to build it, and how to kill it.',
+    job: 'Order up: a genetic switch that remembers a 0 or a 1. Set the dials, write a bit, then try to kill it.',
+    intro: 'This is the whole Acheron idea. Two genes arm-wrestle, and the winner is your bit.',
     concepts: ['genetic-toggle-switch', 'promoter-mismatch', 'promoters-rbs', 'bistability-hysteresis'],
-    cards: [
-      { title: 'Two genes in an arm-wrestling match', text: 'The toggle switch is two genes, A and B. Each makes a protein that mutes the other. If A is winning, B is muted, and A stays winning. If B wins, A is muted. Winner A means 0, winner B means 1.' },
-      { title: 'That is a memory', text: 'The winner keeps itself in power, so the match stays that way even after whatever started it goes away. A pulse can flip it, then the cells hold the answer. That is bistability: two stable states, and it behaves like one bit of memory.' },
-      { title: 'Promoters are the dials', text: 'A promoter is the dial that sets how strongly a gene is switched on. Here is the biggest tea of the project: the two arms have to be about equally strong. Match your promoters, or the switch dies.' },
-      { title: 'The dead switch', text: 'If one arm is much stronger, the same gene wins every time no matter what you write. That is a monostable dead switch: it cannot store anything. If both are too weak, nobody wins either. You will see both.' },
+    tea: [
+      { title: 'Two genes in an arm-wrestling match', text: 'A toggle switch is two genes that mute each other. If A wins, B stays muted and A keeps winning. If B wins, the reverse. Winner A is a 0, winner B is a 1.' },
+      { title: 'That is a memory', text: 'You saw it: after the pulse ended the winner stayed the winner, even when you added noise. That is bistability, two stable states, and it behaves like one bit of memory you can rewrite.' },
+      { title: 'Match your promoters or it dies', text: 'Then you killed it. A promoter is the dial for how strongly a gene is on. When A was much stronger than B, A won every time and the switch could not store anything. Too weak on both sides and nobody wins either. This is the number one design rule of the Acheron project.' },
     ],
     steps: [
       { id: 'match', text: 'Match the promoters: set both sliders equal and strong (4 and 4)', how: 'Drag Promoter A and Promoter B to the same strength, at least 3, for example 4 and 4.' },
@@ -379,7 +380,7 @@ const BIO_MISSIONS = (() => {
         if (force && t < force.until) { A = force.A; B = force.B }
         else {
           const dA = a1 / (1 + B * B) - A, dB = a2 / (1 + A * A) - B; A += dA * dt; B += dB * dt
-          if (noiseUntil > t) { A = Math.max(0, A + (Math.random() - .5) * .6); B = Math.max(0, B + (Math.random() - .5) * .6) }
+          if (noiseUntil > t) { A = Math.max(0, A + (Math.random() - .5) * .3); B = Math.max(0, B + (Math.random() - .5) * .3) }
         }
         t += dt; hist.push([A, B]); if (hist.length > 360) hist.shift()
       }
@@ -393,11 +394,11 @@ const BIO_MISSIONS = (() => {
       const finishPending = () => {
         const p = pending; pending = null; const r = read()
         if (p.kind === 'write1') {
-          if (r === '1') { if (matched()) { ctx.mark('write1'); ctx.result('success', 'Stored: 1', 'The pulse is gone, but B stays on top and keeps A muted. The switch is remembering a 1 by itself.') } else ctx.result('success', 'Stored: 1', 'It held, though your promoters are not matched yet.') }
-          else if (Math.abs(a1 - a2) >= 3) { ctx.mark('forget'); ctx.result('fault', 'DEAD SWITCH: it forgot', 'Promoter A is far stronger than B, so A wins the arm-wrestle no matter what you write. This is promoter mismatch: the biggest design rule of the project. Match your promoters or the switch dies.'); ctx.mistake('dead-switch', 'Dead switch! One arm is rigged, so the same gene always wins and the switch cannot store anything. That is exactly what promoter mismatch does, and it is the number one rule of the Acheron design: match your promoters.', 'sass') }
+          if (r === '1') { if (matched()) { ctx.mark('write1'); ctx.result('success', 'Stored: 1', 'The pulse is gone but B stays on top. The switch remembers a 1 by itself!') } else ctx.result('success', 'Stored: 1', 'It held, though your promoters are not matched yet.') }
+          else if (Math.abs(a1 - a2) >= 3) { ctx.mark('forget'); ctx.result('fault', 'DEAD SWITCH: it forgot', 'A is far stronger than B, so A always wins. That is promoter mismatch. Match your promoters or the switch dies.'); ctx.mistake('dead-switch', 'Dead switch! One arm is rigged, so the same gene always wins and nothing can be stored.', 'sass') }
           else { ctx.result('fault', 'No memory', a1 < 3 ? 'Both promoters are too weak: neither gene is strong enough to silence the other, so nobody wins and nothing is stored. Make them stronger (3 or more).' : 'It slipped back. Make the promoters equal.'); ctx.mistake('weak-switch', 'Too weak or too uneven. For a toggle, the two arms need to be strong and about equal.') }
-        } else if (p.kind === 'noise') { if (p.before === '1' && r === '1') { ctx.mark('noise'); ctx.result('success', 'The 1 survived the noise', 'Random jiggling shook both genes, but the winner stayed the winner. That robustness is why toggles make decent memories.') } else if (p.before === '1') { ctx.result('fault', 'The noise flipped it', 'The switch is too fragile. Stronger, matched promoters make it tougher.'); ctx.mistake('noise-flip', 'The noise knocked your bit over. A real toggle needs strong, equal promoters to resist it.') } }
-        else if (p.kind === 'write0') { if (r === '0') { if (p.before === '1') ctx.mark('write0'); ctx.result('success', 'Stored: 0', 'Flipped. A new pulse made A the winner. That is a rewritable one-bit memory.') } else ctx.result('fault', 'It did not flip', 'Check your promoters.') }
+        } else if (p.kind === 'noise') { if (p.before === '1' && r === '1') { ctx.mark('noise'); ctx.result('success', 'The 1 survived the noise', 'The jiggling could not dislodge the winner. Sturdy memory!') } else if (p.before === '1') { ctx.result('fault', 'The noise flipped it', 'The switch is too fragile. Stronger, matched promoters make it tougher.'); ctx.mistake('noise-flip', 'The noise knocked your bit over. A real toggle needs strong, equal promoters to resist it.') } }
+        else if (p.kind === 'write0') { if (r === '0') { if (p.before === '1') ctx.mark('write0'); ctx.result('success', 'Stored: 0', 'Flipped! A rewritable one-bit memory.') } else ctx.result('fault', 'It did not flip', 'Check your promoters.') }
       }
       const run = (kind, setup) => { pending = { kind, before: read(), until: t + 9 }; setup(); ctx.result('idle', 'Running…', 'Watch the two lines fight, and wait for them to settle.') }
       const tick = setInterval(() => { for (let i = 0; i < 4; i++) stepSim(.05); draw(); if (pending && t >= pending.until) finishPending() }, 30)

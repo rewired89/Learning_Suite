@@ -86,3 +86,17 @@
 input[type=range].gk-range{width:100%;accent-color:var(--accent)}
 @media(max-width:860px){.gk-grid{grid-template-columns:1fr}.gk-side{position:static}.gk-brief{grid-template-columns:1fr}.gk-mission{grid-template-columns:38px 1fr}.gk-mission .right{display:none}}
 .gk-lab svg.gk-svg{max-height:290px}
+
+.gk-mhead{display:flex;align-items:center;gap:14px;margin:0 0 14px;flex-wrap:wrap}
+.gk-mhead h2{margin:0;font-size:24px}.gk-mhead p{margin:2px 0 0;color:var(--text-muted);font-size:14px;max-width:720px}
+.gk-progress{flex:0 0 160px;height:8px;border-radius:99px;background:var(--bg3);border:1px solid var(--border);overflow:hidden}
+.gk-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent3),var(--accent));transition:width .4s}
+.gk-done{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 14px;padding:14px 18px;border:2px solid var(--accent);border-radius:14px;background:color-mix(in srgb,var(--accent) 10%,var(--bg2));animation:gkin .3s ease-out}
+.gk-done>div{flex:1;min-width:220px}.gk-done strong{font-size:18px}.gk-done p{margin:3px 0 0;color:var(--text-muted)}
+.gk-fx{position:fixed;bottom:34%;z-index:70;font-size:26px;pointer-events:none;animation:gkfx 1.5s ease-out forwards}
+@keyframes gkfx{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx),-300px) rotate(240deg)}}
+.gk-shake{animation:gkshake .3s linear}
+@keyframes gkshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+.gk-pop{animation:gkpop .35s ease-out}
+@keyframes gkpop{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
+.gk-tea{min-height:150px}
