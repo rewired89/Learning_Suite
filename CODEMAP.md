@@ -33,3 +33,6 @@
 | `CircuitGuide/games/dead-signal/` | Built DEAD SIGNAL game (generated, do not edit). |
 | `games-src/dead-signal/` | DEAD SIGNAL source (Vite + React + Phaser). `src/game/lessons.ts` content, `lessonlogic.ts` rules, `src/components/Lessons.tsx` mission UI. |
 | `games-src/dead-signal/src/game/mission.ts` `nextStop()` | Plain-words answer to "what do I do now?", drives the HUD line, the room arrow and the Help screen (H). |
+| `games-shared/kit.js`, `kit.css` | Reusable mission kit for course games: cards stage, steps checklist with how-to text, result box, narrator banter, hints, stars, Field Guide, Help (H), save in localStorage. |
+| `BioChemGuide/games.html`, `games-data.js` | BioChem games page, concept links and mission progress. |
+| `BioChemGuide/games/bit-in-a-bug/` | BIT IN A BUG: `missions.js` (8 missions: atom, bonds, pH, polymers, DNA pairing, central dogma, folding, toggle switch sim) and `index.html`. |

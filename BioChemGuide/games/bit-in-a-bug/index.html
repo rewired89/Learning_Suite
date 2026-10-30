@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BIT IN A BUG | BioChemGuide</title>
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../../games-shared/kit.css">
+<style>body{overflow-y:auto}</style>
+</head>
+<body>
+<div class="glow-field"></div>
+<div id="app"></div>
+<script src="../../../games-shared/kit.js"></script>
+<script src="missions.js"></script>
+<script>
+GameKit.start({
+  root: document.getElementById('app'),
+  title: ['BIT IN A BUG'],
+  narrator: { name: 'BACILLUS', icon: '🦠' },
+  saveKey: 'bit-in-a-bug-save-v1',
+  home: '../../games.html',
+  concepts: '../../index.html',
+  intro: 'You are the new intern at the Acheron lab. The mission: write a 0 or a 1 into a living bacterium and make it remember. Before you can do that you have to learn the basics, and I am Bacillus, the talkative lab rat who explains everything like the best gossip in town. Eight short missions. Every mistake gets explained, and nothing here can die.',
+  ending: ' You stored a bit in a bug and killed one on purpose. Remember: this is a simulation of the idea, not a lab result.',
+  missions: BIO_MISSIONS
+})
+</script>
+</body>
+</html>
