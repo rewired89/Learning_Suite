@@ -31,11 +31,12 @@ const BIO_MISSIONS = (() => {
     hints: ['Start with PROTONS only. The element name tells you when you have it right.', 'Neutral = same number of protons and electrons. Carbon-12 = 6 protons + 6 neutrons.', 'For the ion, keep 6 protons and change ELECTRONS to 5 or 7.'],
     build(ctx) {
       const { h, ns } = ctx
-      const EL = ['', 'Hydrogen', 'Helium', 'Lithium', 'Beryllium', 'Boron', 'Carbon', 'Nitrogen', 'Oxygen', 'Fluorine', 'Neon']
+      const EL = ['', 'Hydrogen', 'Helium', 'Lithium', 'Beryllium', 'Boron', 'Carbon', 'Nitrogen', 'Oxygen', 'Fluorine', 'Neon', 'Sodium', 'Magnesium', 'Aluminum', 'Silicon', 'Phosphorus', 'Sulfur', 'Chlorine', 'Argon', 'Potassium', 'Calcium']
       let p = 1, n = 0, e = 1; const seen = {}
+      const NEG = { PROTONS: 'Protons cannot go below zero. You are counting particles, and you cannot have minus three protons in a nucleus. (Antiprotons exist, but that is antimatter, a different particle.) What CAN be negative is the CHARGE: add more electrons than protons and the charge goes negative.', NEUTRONS: 'Neutrons cannot go below zero either, a count of particles never is. Zero neutrons is allowed though: plain hydrogen has none.', ELECTRONS: 'Electrons cannot go below zero. To get a negative number here, look at the CHARGE tag instead: add more electrons than protons and the charge turns negative.' }
       const svg = ns('svg', { viewBox: '0 0 360 230', class: 'gk-svg' }), tags = h('div', { class: 'gk-row' })
-      const counter = (label, get, set, max) => { const v = h('b', { 'data-testid': 'val-' + label }, String(get())); return { v, el: h('div', { class: 'gk-counter' }, h('span', {}, label), h('button', { 'data-testid': label + '-minus', onclick: () => { if (get() > (label === 'PROTONS' ? 1 : 0)) { set(get() - 1); upd() } } }, '−'), v, h('button', { 'data-testid': label + '-plus', onclick: () => { if (get() < max) { set(get() + 1); upd() } } }, '+')) } }
-      const cp = counter('PROTONS', () => p, v => p = v, 10), cn = counter('NEUTRONS', () => n, v => n = v, 12), ce = counter('ELECTRONS', () => e, v => e = v, 12)
+      const counter = (label, get, set, max) => { const v = h('b', { 'data-testid': 'val-' + label }, String(get())); return { v, el: h('div', { class: 'gk-counter' }, h('span', {}, label), h('button', { 'data-testid': label + '-minus', onclick: () => { if (get() > 0) { set(get() - 1); upd() } else { ctx.result('fault', label + ' cannot be negative', NEG[label]); if (!seen.neg) { seen.neg = 1; ctx.mistake('negative', NEG[label]) } } } }, '−'), v, h('button', { 'data-testid': label + '-plus', onclick: () => { if (get() < max) { set(get() + 1); upd() } } }, '+')) } }
+      const cp = counter('PROTONS', () => p, v => p = v, 20), cn = counter('NEUTRONS', () => n, v => n = v, 24), ce = counter('ELECTRONS', () => e, v => e = v, 24)
       function draw() {
         svg.replaceChildren()
         svg.append(ns('circle', { cx: 180, cy: 115, r: 100, fill: 'none', stroke: '#2a3b30', 'stroke-dasharray': '3 4' }), ns('circle', { cx: 180, cy: 115, r: 58, fill: 'none', stroke: '#2a3b30', 'stroke-dasharray': '3 4' }))
@@ -47,10 +48,10 @@ const BIO_MISSIONS = (() => {
       }
       function upd() {
         cp.v.textContent = p; cn.v.textContent = n; ce.v.textContent = e; draw()
-        const charge = p - e, name = EL[p], mass = p + n
-        tags.replaceChildren(h('span', { class: 'gk-tag hot' }, 'Element: ' + name), h('span', { class: 'gk-tag' }, 'Charge: ' + (charge > 0 ? '+' : '') + charge), h('span', { class: 'gk-tag' }, 'Mass number: ' + mass), h('span', { class: 'gk-tag' }, name.toLowerCase() + '-' + mass))
-        let msg = [`${name}, with ${p} proton${p > 1 ? 's' : ''}.`]
-        if (charge === 0) msg.push('Neutral: protons and electrons cancel.'); else msg.push(`It is an ION with charge ${charge > 0 ? '+' : ''}${charge}: ${charge > 0 ? 'it lost' : 'it gained'} ${Math.abs(charge)} electron${Math.abs(charge) > 1 ? 's' : ''}.`)
+        const charge = p - e, name = EL[p] || 'No element', mass = p + n
+        tags.replaceChildren(h('span', { class: 'gk-tag hot' }, 'Element: ' + name), h('span', { class: 'gk-tag' }, 'Charge: ' + (charge > 0 ? '+' : '') + charge), h('span', { class: 'gk-tag' }, 'Mass number: ' + mass), p ? h('span', { class: 'gk-tag' }, name.toLowerCase() + '-' + mass) : null)
+        let msg = [p ? `${name}, with ${p} proton${p > 1 ? 's' : ''}.` : 'With 0 protons there is no element at all, just a loose cloud of particles. The protons are the ID card, and this atom has none.']
+        if (charge === 0) msg.push('Neutral: protons and electrons cancel.'); else msg.push(`It is an ION with charge ${charge > 0 ? '+' : ''}${charge}: ${charge > 0 ? 'it lost' : 'it gained'} ${Math.abs(charge)} electron${Math.abs(charge) > 1 ? 's' : ''}.` + (Math.abs(charge) >= 3 ? ' Plot twist: real atoms almost never hold a charge this big, because the first electron is easy to move and every extra one gets much harder. Charges of 1 or 2 are the normal ones.' : ''))
         ctx.result(p === 6 && e === 6 && n === 6 ? 'success' : 'idle', p === 6 && e === 6 && n === 6 ? 'Carbon-12, neutral and happy' : 'What you built', msg.join(' '))
         if (p === 6) ctx.mark('p6'); if (p === 6 && e === 6) ctx.mark('e6'); if (p === 6 && e === 6 && n === 6) ctx.mark('n6')
         if (ctx.has('p6') && p > 6 && !seen.proton) { seen.proton = 1; ctx.mark('proton'); ctx.mistake('proton', `Plot twist: you added one proton and carbon turned into ${name.toLowerCase()}. Protons are the ID card, so a new number is a new element. Chemists cannot do this at home, stars can.`) }
