@@ -35,9 +35,10 @@ const GameKit = (() => {
   }
 
   /* ---- atmosphere: starfield, rings, DNA helix title art, quiet drone ---- */
-  function startBackdrop() {
+  function startBackdrop(theme) {
     if (document.querySelector('.gk-bg')) return
-    document.body.classList.add('gk-body')
+    document.body.classList.add('gk-body'); if (theme) document.body.classList.add(theme)
+    const cs = getComputedStyle(document.body), V = k => cs.getPropertyValue(k).trim()
     const cv = h('canvas', { class: 'gk-bg', 'aria-hidden': 'true' })
     document.body.append(cv, h('div', { class: 'gk-vig' }), h('div', { class: 'gk-scan' }))
     const c = cv.getContext('2d'); if (!c) return
@@ -49,16 +50,17 @@ const GameKit = (() => {
     const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches
     const draw = () => {
       t += .016; c.clearRect(0, 0, w, ht)
-      c.strokeStyle = 'rgba(23,53,32,.55)'; c.lineWidth = 1
+      c.strokeStyle = `rgba(${V('--ring-rgb')},.55)`; c.lineWidth = 1
       for (let r = 4; r <= 24; r += 4) { c.beginPath(); c.ellipse(w / 2, ht / 2, r / 24 * w * .62, r / 24 * w * .62 * .62, 0, 0, 7); c.stroke() }
       const k = w / Math.max(1, innerWidth)
-      for (const s of stars) { c.fillStyle = `rgba(75,154,101,${(.35 + .25 * Math.sin(t * s.z * 2 + s.p)) * s.z})`; const x = (s.x * w + t * 7 * s.z * k) % w; c.fillRect(x, s.y * ht, 1.6 * s.z * k, 1.6 * s.z * k) }
+      for (const s of stars) { c.fillStyle = `rgba(${V('--star-rgb')},${(.35 + .25 * Math.sin(t * s.z * 2 + s.p)) * s.z})`; const x = (s.x * w + t * 7 * s.z * k) % w; c.fillRect(x, s.y * ht, 1.6 * s.z * k, 1.6 * s.z * k) }
     }
     const loop = () => { if (!document.hidden) draw(); if (!calm) requestAnimationFrame(loop) }
     draw(); if (!calm) requestAnimationFrame(loop)
   }
   function helix(cv) {
     const c = cv.getContext('2d'); if (!c) return
+    const cs = getComputedStyle(document.body), A1 = cs.getPropertyValue('--art1').trim(), A2 = cs.getPropertyValue('--art2').trim(), RG = cs.getPropertyValue('--rung-rgb').trim()
     let a = 0
     const fit = () => { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d) }
     fit(); window.addEventListener('resize', fit)
@@ -70,9 +72,33 @@ const GameKit = (() => {
       const N = 34, P1 = [], P2 = []
       for (let i = 0; i < N; i++) { const t = i / (N - 1), g = t * Math.PI * 5.5 + a * 7, y = (t - .5) * 9 * sc; P1.push([Math.cos(g) * 1.45 * sc, y, Math.sin(g)]); P2.push([-Math.cos(g) * 1.45 * sc, y, -Math.sin(g)]) }
       const strand = (P, col) => { c.strokeStyle = col; c.globalAlpha = .6; c.lineWidth = 1.5; c.beginPath(); P.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke() }
-      c.globalAlpha = .4; c.strokeStyle = '#3c7450'; for (let i = 0; i < N; i += 2) { c.beginPath(); c.moveTo(P1[i][0], P1[i][1]); c.lineTo(P2[i][0], P2[i][1]); c.stroke() }
-      strand(P1, '#39ff6a'); strand(P2, '#5ec8ff')
-      for (let i = 0; i < N; i++) for (const [P, col] of [[P1, '#39ff6a'], [P2, '#5ec8ff']]) { const p = P[i]; c.globalAlpha = .55 + .4 * p[2]; c.fillStyle = col; c.beginPath(); c.arc(p[0], p[1], sc * .075 * (1 + p[2] * .35), 0, 7); c.fill() }
+      c.globalAlpha = .4; c.strokeStyle = `rgb(${RG})`; for (let i = 0; i < N; i += 2) { c.beginPath(); c.moveTo(P1[i][0], P1[i][1]); c.lineTo(P2[i][0], P2[i][1]); c.stroke() }
+      strand(P1, A1); strand(P2, A2)
+      for (let i = 0; i < N; i++) for (const [P, col] of [[P1, A1], [P2, A2]]) { const p = P[i]; c.globalAlpha = .55 + .4 * p[2]; c.fillStyle = col; c.beginPath(); c.arc(p[0], p[1], sc * .075 * (1 + p[2] * .35), 0, 7); c.fill() }
+      c.restore(); requestAnimationFrame(loop)
+    }
+    requestAnimationFrame(loop)
+  }
+  /* title art for brain courses: a neuron with a travelling spike */
+  function neuronArt(cv) {
+    const c = cv.getContext('2d'); if (!c) return
+    const cs = getComputedStyle(document.body), A1 = cs.getPropertyValue('--art1').trim(), A2 = cs.getPropertyValue('--art2').trim()
+    let seed = 11, t = 0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    const fit = () => { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d) }
+    fit(); window.addEventListener('resize', fit)
+    const br = []; const grow = (x, y, a, l, w, d) => { if (d > 4) return; const x1 = x + Math.cos(a) * l, y1 = y + Math.sin(a) * l; br.push([x, y, x1, y1, w, d]); for (let i = 0; i < 2; i++) grow(x1, y1, a + (rnd() - .5) * .9 + (i ? .45 : -.45), l * .74, w * .68, d + 1) }
+    for (let i = 0; i < 6; i++) grow(0, 0, -Math.PI / 2 + (i - 2.5) * .62, 110, 6, 0)
+    const ax = []; for (let i = 0; i <= 60; i++) { const u = i / 60; ax.push([u * 330 + Math.sin(u * 5) * 20, 20 + u * 520 + Math.sin(u * 3) * 14]) }
+    const loop = () => {
+      if (!cv.isConnected) { window.removeEventListener('resize', fit); return }
+      t += .012; const W = cv.width, H = cv.height, sc = Math.min(H / 900, W / 1100) * .85, narrow = W < 760 * (W / innerWidth)
+      c.clearRect(0, 0, W, H); c.save(); c.translate(W * (narrow ? .5 : .7), H * .3); c.scale(sc, sc); c.lineCap = 'round'
+      c.strokeStyle = A1; for (const b of br) { c.globalAlpha = .75 - b[5] * .1; c.lineWidth = b[4]; c.beginPath(); c.moveTo(b[0], b[1]); c.lineTo(b[2], b[3]); c.stroke() }
+      c.globalAlpha = .9; c.strokeStyle = A2; c.lineWidth = 4; c.beginPath(); ax.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke()
+      c.globalAlpha = .5; c.strokeStyle = A1; c.lineWidth = 13; for (let i = 6; i < 56; i += 9) { c.beginPath(); c.moveTo(ax[i][0], ax[i][1]); c.lineTo(ax[i + 6][0], ax[i + 6][1]); c.stroke() }
+      c.globalAlpha = .9; c.fillStyle = A1; c.beginPath(); c.arc(0, 0, 34 + Math.sin(t * 3) * 2, 0, 7); c.fill()
+      const k = Math.floor(((t * .8) % 1) * 60), p = ax[k]; c.globalAlpha = 1; c.fillStyle = '#fff'; c.shadowColor = A1; c.shadowBlur = 24; c.beginPath(); c.arc(p[0], p[1], 7, 0, 7); c.fill(); c.shadowBlur = 0
+      const e = ax[60]; for (let i = -1; i <= 1; i++) { c.globalAlpha = .8; c.fillStyle = A2; c.beginPath(); c.arc(e[0] + i * 34, e[1] + 24 + Math.abs(i) * 8, 9, 0, 7); c.fill() }
       c.restore(); requestAnimationFrame(loop)
     }
     requestAnimationFrame(loop)
@@ -128,13 +154,13 @@ const GameKit = (() => {
   }
 
   function start(cfg) {
-    const root = cfg.root; root.classList.add('gk-app'); startBackdrop()
+    const root = cfg.root; root.classList.add('gk-app'); startBackdrop(cfg.theme)
     let S = { lessonsDone: [], stars: {}, blunders: 0, seenChapters: [] }
     try { const x = JSON.parse(localStorage.getItem(cfg.saveKey) || 'null'); if (x && x.lessonsDone) { S = { ...S, ...x }; if (!x.seenChapters) S.seenChapters = [...new Set(cfg.missions.filter(m => x.lessonsDone.includes(m.id)).map(m => m.chapter))] } } catch (e) { /* fresh */ }
     const save = () => { try { localStorage.setItem(cfg.saveKey, JSON.stringify(S)) } catch (e) { /* ignore */ } }
     const mistakeLog = {}, hintUsed = {}
     let current = null, view = { name: 'home' }
-    const missions = cfg.missions
+    const missions = cfg.missions, NAR = cfg.narrator.name.charAt(0) + cfg.narrator.name.slice(1).toLowerCase()
     const unlocked = i => i === 0 || S.lessonsDone.includes(missions[i - 1].id)
     const nextMission = () => missions.find(m => !S.lessonsDone.includes(m.id))
     const Stars = n => h('span', { class: 'gk-stars' }, [1, 2, 3].map(i => h('span', { class: i <= n ? 'on' : '' }, '★')))
@@ -182,7 +208,7 @@ const GameKit = (() => {
 
     const EMO = { proud: '😎', sass: '😏', help: '🤔' }
     function burst(n) {
-      const set = ['🧬', '⚛️', '🧪', '✨', '🦠', '🔬']
+      const set = cfg.fx || ['🧬', '⚛️', '🧪', '✨', '🦠', '🔬']
       for (let i = 0; i < n; i++) {
         const s = h('span', { class: 'gk-fx', style: `left:${20 + Math.random() * 60}%;--dx:${Math.round((Math.random() - .5) * 260)}px;animation-delay:${Math.round(Math.random() * 250)}ms` }, set[i % set.length])
         document.body.append(s); setTimeout(() => s.remove(), 1700)
@@ -268,7 +294,7 @@ const GameKit = (() => {
       function drawDone(fresh) {
         if (!S.lessonsDone.includes(m.id)) { doneEl.replaceChildren(); return }
         const nx = missions[idx + 1]
-        doneEl.replaceChildren(h('div', { class: 'gk-done' }, h('div', {}, h('strong', {}, fresh ? '🎉 You did it!' : '✓ Already done.'), h('p', {}, fresh ? 'Now the juicy part: Bacillus explains why all of that worked.' : 'Want the tea again, or move on?')),
+        doneEl.replaceChildren(h('div', { class: 'gk-done' }, h('div', {}, h('strong', {}, fresh ? '🎉 You did it!' : '✓ Already done.'), h('p', {}, fresh ? 'Now the juicy part: ' + NAR + ' explains why all of that worked.' : 'Want the tea again, or move on?')),
           h('button', { class: 'gk-btn', 'data-testid': 'spill', onclick: () => go({ name: 'mission', id: m.id, stage: 'tea' }) }, 'Spill the tea →'),
           h('button', { class: 'gk-link', onclick: () => nx ? go({ name: 'mission', id: nx.id, stage: 'do' }) : go({ name: 'home' }) }, nx ? 'Skip to the next mission' : 'Back to the missions')))
       }
@@ -304,7 +330,7 @@ const GameKit = (() => {
       const now = current ? h('div', { class: 'gk-help-now' }, h('span', { class: 'gk-chip' }, 'YOU ARE IN MISSION ' + current.m.no), h('h3', {}, current.step || 'All steps done'), h('p', {}, current.how || 'Press the Next mission button under the list.'))
         : h('div', { class: 'gk-help-now' }, h('span', { class: 'gk-chip' }, 'YOUR NEXT STOP'), h('h3', {}, nm ? `Mission ${nm.no}: ${nm.title}` : 'You finished everything'), h('p', {}, nm ? 'Go to the Missions page and press Continue. You play first, the explanation comes after.' : 'Replay any mission, or read the matching concept cards in the course.'))
       modal.replaceChildren(h('div', { class: 'gk-modal' }, h('div', {}, h('h2', {}, 'What do I do now?'), now,
-        h('p', {}, h('b', {}, 'How every mission works: '), '1) Jump straight into the mission. The glowing step says exactly what to click. 2) Break things on purpose, that is how it sticks. 3) When you finish, Bacillus spills the juicy explanation of why it all worked. 4) A mission with no hints earns a star.'),
+        h('p', {}, h('b', {}, 'How every mission works: '), '1) Jump straight into the mission. The glowing step says exactly what to click. 2) Break things on purpose, that is how it sticks. 3) When you finish, ' + NAR + ' spills the juicy explanation of why it all worked. 4) A mission with no hints earns a star.'),
         h('p', {}, h('button', { class: 'gk-btn', onclick: () => modal.replaceChildren() }, 'Got it')))))
     }
     window.addEventListener('keydown', e => { if (e.key === 'Escape') modal.replaceChildren(); if (e.key === 'h' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) openHelp() })
@@ -322,7 +348,7 @@ const GameKit = (() => {
           h('div', { class: 'gk-tf' }, (cfg.features || []).map(f => h('span', {}, '◆ ' + f)))),
         h('div', { class: 'gk-tfoot' }, h('span', {}, 'HEADPHONES RECOMMENDED'), h('span', {}, 'CLICK TO PLAY · H FOR HELP · ESC CLOSES POP-UPS'), h('span', {}, 'AUTOSAVES IN THIS BROWSER')))
       const e2 = el.querySelector('.gk-tt button'); e2.textContent = muted ? '🔇' : '🔊'
-      root.style.visibility = 'hidden'; document.body.append(el); helix(cv); window.addEventListener('keydown', key)
+      root.style.visibility = 'hidden'; document.body.append(el); (cfg.art === 'neuron' ? neuronArt : helix)(cv); window.addEventListener('keydown', key)
       const first = () => { music(true, 0); window.removeEventListener('pointerdown', first) }; window.addEventListener('pointerdown', first)
     }
     renderTop(); go({ name: 'home' }); if (cfg.titleScreen !== false) titleScreen()

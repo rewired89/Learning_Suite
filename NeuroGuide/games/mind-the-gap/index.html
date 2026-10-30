@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MIND THE GAP | NeuroGuide</title>
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../../games-shared/kit.css">
+<style>body{overflow-y:auto}#bgCanvas{display:none}</style>
+</head>
+<body>
+<div class="glow-field"></div>
+<div id="app"></div>
+<script src="../../../games-shared/kit.js"></script>
+<script src="missions.js"></script>
+<script>
+GameKit.start({
+  root: document.getElementById('app'),
+  theme: 'gk-blue',
+  art: 'neuron',
+  title: ['MIND THE GAP'],
+  titleLines: ['MIND THE', 'GAP'],
+  kicker: 'NEUROGUIDE LAB / FIRST DAY',
+  eyebrow: 'AN INTERACTIVE NEUROSCIENCE ADVENTURE',
+  tagline: 'NEURONS, SYNAPSES, BRAINS, BCI',
+  hook: 'Welcome to the brain lab, intern. Zero neuroscience needed. Build a neuron, fire a spike, cross a synapse, and finish by moving a cursor with simulated brain signals. A talkative axon explains everything after you play.',
+  features: ['Eight short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
+  narrator: { name: 'AXEL', icon: '⚡' },
+  fx: ['⚡', '🧠', '✨', '💙', '🔬', '🔌'],
+  saveKey: 'mind-the-gap-save-v1',
+  home: '../../games.html',
+  concepts: '../../index.html',
+  intro: 'You are the new intern at a brain lab, and your mission is to learn how neurons talk well enough to build a brain-computer interface. I am Axel, the talkative axon, and I will teach you from zero. You play first, I spill the tea after. Eight short missions, and every mistake gets explained.',
+  ending: ' You built a neuron, fired a spike, crossed a synapse and decoded a mind. Remember: these are simulations of the ideas, not lab results.',
+  chapters: {
+    'Meet the neuron': { icon: '🧠', eyebrow: 'CHAPTER 1 / THE NEURON', title: 'One cell, one battery, one shout.', paragraphs: ['Okay so welcome to the lab, intern. I am Axel, an axon with opinions. Everything your brain does starts with one kind of cell, the neuron, and it works like a tiny gossip with a battery.', 'You will find its parts, charge its battery, and make it fire a spike. No homework, only clicking. I explain after you play.'], button: 'Meet the neuron' },
+    'Neurons talk': { icon: '💬', eyebrow: 'CHAPTER 2 / NEURONS TALK', title: 'They never actually touch.', paragraphs: ['Plot twist: neurons do not touch each other. There is a tiny gap between them, and the message has to cross it as a chemical.', 'You will cross that gap, count yes and no votes, and watch a connection get stronger with practice. That last one is literally how you learn.'], button: 'Mind the gap' },
+    'Brains and BCI': { icon: '🔌', eyebrow: 'CHAPTER 3 / BRAINS AND BCI', title: 'Now read the shouting.', paragraphs: ['You know the neuron, the spike and the synapse. Now zoom out: where things live in the brain, and how people have started reading those signals to control computers.', 'Finale: a baby brain-computer interface, and what happens when the implant gets old.'], button: 'Zoom out' },
+  },
+  missions: (() => {
+    const ORDER = ['neuron', 'rest', 'spike', 'synapse', 'sum', 'plasticity', 'regions', 'bci']
+    const CH = id => (['neuron', 'rest', 'spike'].includes(id) ? 'Meet the neuron' : ['synapse', 'sum', 'plasticity'].includes(id) ? 'Neurons talk' : 'Brains and BCI')
+    return ORDER.map((id, i) => { const m = NEURO_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
+  })()
+})
+</script>
+</body>
+</html>
