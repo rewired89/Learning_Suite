@@ -42,3 +42,4 @@
 | `BioChemGuide/games/bit-in-a-bug/missions-micro.js` | Microbiology chapter (`BIO_MICRO`): colony growth, plasmids, lac operon, promoter/RBS dials, feedback loops. |
 | `NeuroGuide/games.html`, `games-data.js`, `games/mind-the-gap/` | NeuroGuide games page and MIND THE GAP (9 beginner neuroscience missions incl. an ions primer, plus a Words glossary modal in `missions.js` on the shared kit, blue theme `gk-blue`, neuron title art, narrator Axel). |
 | `PhysicsGuide/games.html`, `games-data.js`, `games/escape-velocity/` | PhysicsGuide games page and ESCAPE VELOCITY (10 beginner physics missions in `missions.js` on the shared kit, cyan theme `gk-cyan`, orbit title art, narrator Isaac). |
+| `MathGuide/games.html`, `games-data.js`, `games/plot-twist/` | MathGuide games page and PLOT TWIST (11 beginner math missions in `missions.js` on the shared kit, orange theme `gk-orange`, sunflower-spiral title art, narrator Pi). |

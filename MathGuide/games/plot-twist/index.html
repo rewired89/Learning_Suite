@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PLOT TWIST | MathGuide</title>
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../../games-shared/kit.css">
+<style>body{overflow-y:auto}</style>
+</head>
+<body>
+<div class="glow-field"></div>
+<div id="app"></div>
+<script src="../../../games-shared/kit.js"></script>
+<script src="missions.js"></script>
+<script>
+GameKit.start({
+  root: document.getElementById('app'),
+  theme: 'gk-orange',
+  art: 'math',
+  title: ['PLOT TWIST'],
+  titleLines: ['PLOT', 'TWIST'],
+  kicker: 'MATHGUIDE LAB / FIRST DAY',
+  eyebrow: 'AN INTERACTIVE MATH ADVENTURE',
+  tagline: 'NUMBERS, ALGEBRA, GRAPHS, CHANCE',
+  hook: 'Welcome to the math lab, intern. Zero math needed. Slice pizzas, balance equations, draw lines, watch a penny explode, roll dice, and crack a secret code. A talkative pi explains everything after you play.',
+  features: ['Eleven short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
+  narrator: { name: 'PI', icon: 'π' },
+  fx: ['➕', '✖️', 'π', '✨', '📈', '🔢'],
+  saveKey: 'plot-twist-save-v1',
+  home: '../../games.html',
+  concepts: '../../index.html',
+  intro: 'You are the new intern at a math lab, and I am Pi, the number that never ends, and I will teach you from zero. You play first, I spill the tea after. Eleven short missions, and every mistake gets explained.',
+  ending: ' You sliced, solved, graphed, doubled, rolled, averaged, spun and cracked a code. Remember: these are tiny simulations of big ideas.',
+  glossary: [
+    ['Operation', 'Something you do to numbers: add, subtract, multiply, divide or raise to a power.'],
+    ['Order of operations (PEMDAS)', 'Brackets, then powers, then multiply and divide, then add and subtract.'],
+    ['Exponent / power', 'A raised number that says how many times to multiply. 3^2 means 3 × 3 = 9.'],
+    ['Fraction', 'Parts out of a total, like 3/8. Also a division: 3 ÷ 8.'],
+    ['Numerator / denominator', 'Top and bottom of a fraction. The bottom says how many equal slices, the top says how many you have.'],
+    ['Percent', 'A fraction out of 100. 50% is 50 out of 100, which is 1/2.'],
+    ['Variable (x)', 'A letter standing for a number we do not know yet, or that can change.'],
+    ['Equation', 'A statement that two things are equal, like x + 3 = 8. Think of a balanced scale.'],
+    ['Slope', 'How steep a line is: how far up for each step across (rise over run).'],
+    ['Intercept', 'Where a line crosses the vertical axis, at x = 0.'],
+    ['Parabola', 'The U-shaped curve you get from y = a x². A ball in the air traces one.'],
+    ['Root', 'A place where a graph crosses y = 0. The x values that make the equation equal zero.'],
+    ['Vertex', 'The tip of a parabola, its highest or lowest point.'],
+    ['Exponential growth', 'Growth by multiplying (like doubling) instead of adding. Starts slow, then explodes.'],
+    ['Logarithm', 'The reverse of a power. log10(1000) = 3, how many times you multiply 10 to get 1000.'],
+    ['Probability', 'A number between 0 and 1 that says how likely something is.'],
+    ['Law of large numbers', 'The more times you repeat a random experiment, the closer the results get to the true probability.'],
+    ['Mean', 'The average: add everything up and divide by how many there are.'],
+    ['Median', 'The middle value when everything is lined up in order.'],
+    ['Outlier', 'A value far away from the rest. It drags the mean but barely moves the median.'],
+    ['Sine and cosine', 'The height and the sideways position of a point on a circle of radius 1 as it spins.'],
+    ['Radian', 'An angle unit based on the radius. A full circle is 2π radians, about 6.28.'],
+    ['Modulo (mod)', 'The remainder after dividing. On a 12-hour clock, 15 mod 12 = 3.'],
+    ['Cipher', 'A secret code that scrambles a message using a rule and a key.'],
+  ],
+  chapters: {
+    'Numbers': { icon: '🔢', eyebrow: 'CHAPTER 1 / NUMBERS', title: 'Math has grammar rules. Learn them first.', paragraphs: ['Okay so welcome to the lab, intern. I am Pi, the number that never ends, and yes, I talk a lot. Math is just a language for describing patterns, and like any language it has rules.', 'You will crack the order of operations and slice a pizza into fractions. Zero homework, only clicking. I explain after you play.'], button: 'Start with numbers' },
+    'Algebra and graphs': { icon: '📈', eyebrow: 'CHAPTER 2 / ALGEBRA AND GRAPHS', title: 'Letters for numbers, pictures for equations.', paragraphs: ['Plot twist: algebra is not scary, it is just math with a mystery number named x. And a graph is the same equation drawn as a picture.', 'You will balance a scale to solve for x, then draw a line and bend it into a curve.'], button: 'Find x' },
+    'Growth and logs': { icon: '🚀', eyebrow: 'CHAPTER 3 / GROWTH AND LOGS', title: 'Some things explode. Logs tame them.', paragraphs: ['Doubling is the sneakiest idea in math. It looks harmless, then buries you. Logarithms are the tool that lets us measure things that grow like that.', 'You will race a penny against a steady salary and then count zeros the way mathematicians do.'], button: 'Watch it grow' },
+    'Chance and data': { icon: '🎲', eyebrow: 'CHAPTER 4 / CHANCE AND DATA', title: 'Randomness has patterns.', paragraphs: ['One roll of a die is chaos. A thousand rolls is a pattern you can bet on. Probability and statistics are how we turn messy reality into numbers we can trust, and spot when they lie.', 'You will roll dice and meet a CEO who ruins an average.'], button: 'Roll the dice' },
+    'Angles and secrets': { icon: '🔐', eyebrow: 'CHAPTER 5 / ANGLES AND SECRETS', title: 'Circles make waves, clocks make codes.', paragraphs: ['Last chapter. A spinning point on a circle draws a wave, the same wave behind sound, light and brain signals. And counting on a clock, modular arithmetic, is the root of secret codes.', 'Finale: crack a secret message with nothing but clock math.'], button: 'Spin and crack' },
+  },
+  missions: (() => {
+    const ORDER = ['order', 'pizza', 'balance', 'line', 'parab', 'growth', 'logs', 'dice', 'stats', 'trig', 'cipher']
+    const CH = id => (['order', 'pizza'].includes(id) ? 'Numbers' : ['balance', 'line', 'parab'].includes(id) ? 'Algebra and graphs' : ['growth', 'logs'].includes(id) ? 'Growth and logs' : ['dice', 'stats'].includes(id) ? 'Chance and data' : 'Angles and secrets')
+    return ORDER.map((id, i) => { const m = MATH_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
+  })()
+})
+</script>
+</body>
+</html>

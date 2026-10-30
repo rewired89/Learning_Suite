@@ -192,3 +192,9 @@ body.gk-cyan .gk-btn.ghost{color:var(--text)}
 .gk-top a,.gk-top button,.gk-chap strong,.gk-title span{white-space:nowrap}
 .gk-meter{width:120px}
 @media(max-width:1180px){.gk-chap{display:none}}
+
+/* Orange theme (MathGuide): orange and cyan on warm black */
+body.gk-orange{--acc-rgb:255,107,61;--acc2-rgb:53,226,255;--accent-hi:#ff9a70;--d1:12,6,4;--d2:28,16,11;--d3:16,9,6;--d4:24,14,10;--d5:30,18,13;--d6:14,8,5;--d7:22,13,9;--d8:8,4,3;--d9:10,5,4;--d10:5,2,1;--d11:3,1,1;--scan:255,170,120;--line:200,140,110;--star-rgb:200,110,70;--ring-rgb:70,34,22;--rung-rgb:140,80,50;--art1:#ff6b3d;--art2:#35e2ff;--bg:#0a0605;--bg2:#130c09;--bg3:#1c120e;--border:rgba(200,140,110,.26);--accent:#ff6b3d;--accent2:#35e2ff;--accent3:#ffb454;--accent4:#a78bfa;--text:#fbeee9;--text-muted:#b59c92;background:#0a0605}
+body.gk-orange .gk-btn,body.gk-orange .gk-toast{color:#1a0a04}
+body.gk-orange .gk-btn.ghost{color:var(--text)}
+body.gk-orange .gk-sigil i:nth-child(2),body.gk-orange .gk-sigil i:nth-child(3){border-color:var(--accent2)}

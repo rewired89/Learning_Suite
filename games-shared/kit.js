@@ -125,6 +125,22 @@ const GameKit = (() => {
     }
     requestAnimationFrame(loop)
   }
+  /* title art for math courses: a sunflower spiral (golden angle) with a drifting sine wave */
+  function mathArt(cv) {
+    const c = cv.getContext('2d'); if (!c) return
+    const cs = getComputedStyle(document.body), A1 = cs.getPropertyValue('--art1').trim(), A2 = cs.getPropertyValue('--art2').trim()
+    const fit = () => { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d) }
+    fit(); window.addEventListener('resize', fit); let t = 0
+    const loop = () => {
+      if (!cv.isConnected) { window.removeEventListener('resize', fit); return }
+      t += .01; const W = cv.width, H = cv.height, sc = Math.min(H / 800, W / 1100), narrow = W < 760 * (W / innerWidth)
+      c.clearRect(0, 0, W, H); c.save(); c.translate(W * (narrow ? .5 : .72), H * .48); c.rotate(t * .15)
+      for (let n = 1; n < 360; n++) { const r = 14 * Math.sqrt(n) * sc * 1.15, a = n * 2.399963 + t * .3; c.globalAlpha = .35 + .5 * Math.abs(Math.sin(n * .05 + t * 2)); c.fillStyle = n % 5 === 0 ? A2 : A1; c.beginPath(); c.arc(Math.cos(a) * r, Math.sin(a) * r, (1.8 + n / 140) * sc * 1.2, 0, 7); c.fill() }
+      c.restore(); c.save(); c.translate(0, H * .5); c.strokeStyle = A2; c.globalAlpha = .22; c.lineWidth = 2; c.beginPath()
+      for (let x = 0; x <= W; x += 6) { const y = Math.sin(x / (110 * sc + 1) + t * 2) * 50 * sc; x ? c.lineTo(x, y) : c.moveTo(x, y) } c.stroke(); c.restore(); requestAnimationFrame(loop)
+    }
+    requestAnimationFrame(loop)
+  }
   let drone = null
   function music(on, depth) {
     try {
@@ -375,7 +391,7 @@ const GameKit = (() => {
           h('div', { class: 'gk-tf' }, (cfg.features || []).map(f => h('span', {}, '◆ ' + f)))),
         h('div', { class: 'gk-tfoot' }, h('span', {}, 'HEADPHONES RECOMMENDED'), h('span', {}, 'CLICK TO PLAY · H FOR HELP · ESC CLOSES POP-UPS'), h('span', {}, 'AUTOSAVES IN THIS BROWSER')))
       const e2 = el.querySelector('.gk-tt button'); e2.textContent = muted ? '🔇' : '🔊'
-      root.style.visibility = 'hidden'; document.body.append(el); (cfg.art === 'neuron' ? neuronArt : cfg.art === 'orbit' ? orbitArt : helix)(cv); window.addEventListener('keydown', key)
+      root.style.visibility = 'hidden'; document.body.append(el); (cfg.art === 'neuron' ? neuronArt : cfg.art === 'orbit' ? orbitArt : cfg.art === 'math' ? mathArt : helix)(cv); window.addEventListener('keydown', key)
       const first = () => { music(true, 0); window.removeEventListener('pointerdown', first) }; window.addEventListener('pointerdown', first)
     }
     renderTop(); go({ name: 'home' }); if (cfg.titleScreen !== false) titleScreen()

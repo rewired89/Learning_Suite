@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MathGuide Games</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body{overflow-y:auto}
+  .gbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:0 20px;height:56px;background:rgba(5,6,15,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--border)}
+  .gbar a{color:var(--text-muted);text-decoration:none}
+  .gbar .logo{color:var(--text);font-weight:700;font-size:18px}.gbar .logo span{color:var(--accent2)}
+  .gbar .sp{flex:1}.gbar .btn{padding:6px 12px;border:1px solid var(--border);border-radius:9px;font-size:13px}.gbar .btn:hover{color:var(--text);border-color:var(--accent)}
+  .gwrap{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:34px 20px 80px}
+  .gwrap h1{font-size:34px;margin:0 0 6px}.gwrap .lead{color:var(--text-muted);margin:0 0 28px;max-width:680px}
+  .gcard{background:linear-gradient(160deg,var(--bg3),var(--bg2));border:1px solid var(--border);border-radius:18px;padding:26px;margin-bottom:22px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+  .ghead{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .gicon{width:68px;height:68px;border-radius:16px;background:var(--accent2);color:#1a1208;display:flex;align-items:center;justify-content:center;font-size:34px}
+  .gtitle{flex:1;min-width:220px}.gtitle h2{margin:0;font-size:28px;letter-spacing:1px}.gtitle small{color:var(--accent2);font:12px var(--mono);letter-spacing:1.2px}
+  .play{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:12px;background:var(--accent2);color:#1a1208;font-weight:800;text-decoration:none;border:2px solid #1a1208;box-shadow:3px 3px 0 #1a1208}
+  .play:hover{transform:translate(-1px,-1px)}
+  .gblurb{margin:18px 0 8px;color:var(--text);line-height:1.7}
+  .gmeta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--text-muted);font:12px var(--mono);margin-bottom:6px}
+  .gprog{height:8px;border-radius:99px;background:var(--bg);overflow:hidden;border:1px solid var(--border);margin:14px 0 4px}
+  .gprog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent3),var(--accent2));width:0}
+  .gsub{margin:24px 0 10px;font:12px var(--mono);letter-spacing:1.4px;color:var(--text-muted)}
+  .grow{display:grid;grid-template-columns:42px 1fr;gap:6px 14px;padding:12px 0;border-top:1px solid var(--border)}
+  .grow .no{width:34px;height:34px;border-radius:50%;border:1px solid var(--accent);color:var(--accent);display:flex;align-items:center;justify-content:center;font:13px var(--mono)}
+  .grow.done .no{background:var(--accent3);border-color:var(--accent3);color:#052016}
+  .grow h3{margin:0;font-size:16px}.grow p{margin:2px 0 8px;color:var(--text-muted);font-size:13px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips a{font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid var(--border);background:var(--bg);color:var(--accent5);text-decoration:none}
+  .chips a:hover{border-color:var(--accent5)}
+  .soon{border-style:dashed;text-align:center;color:var(--text-muted)}
+  .note{color:var(--text-muted);font-size:13px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="glow-field"></div>
+<div class="gbar">
+  <a href="../index.html" title="All courses" style="font-size:20px">&#8962;</a>
+  <a class="logo" href="index.html">Math<span>Guide</span></a>
+  <span style="color:var(--text-muted)">/ Games</span>
+  <span class="sp"></span>
+  <a class="btn" href="index.html">&larr; Concepts</a>
+</div>
+<div class="gwrap">
+  <h1>🎮 Games</h1>
+  <p class="lead">Learn by playing. Each game teaches the concepts from this course, and every concept below links straight to its card so you can read the full gossip after you play.</p>
+  <div id="games"></div>
+  <div class="gcard soon"><h2 style="margin:0 0 6px">More games coming</h2><p style="margin:0">Every course in the suite is getting its own games. This page will fill up.</p></div>
+</div>
+<script src="data.js"></script>
+<script src="games-data.js"></script>
+<script>
+(function () {
+  const byId = {}; ALL_CONCEPTS.forEach(c => { byId[c.id] = c; });
+  function chips(ids) {
+    return '<div class="chips">' + ids.filter(id => byId[id]).map(id => '<a href="index.html#c/' + id + '">' + byId[id].title + '</a>').join('') + '</div>';
+  }
+  function done(g) {
+    try { const s = JSON.parse(localStorage.getItem(g.saveKey) || 'null'); return (s && s.lessonsDone) || []; } catch (e) { return []; }
+  }
+  const lessonIds = ['circuit', 'conductors', 'led', 'meter', 'pins', 'blink', 'button', 'bugs'];
+  const root = document.getElementById('games');
+  GAMES.forEach(g => {
+    const d = done(g), n = d.length, total = g.missions.length;
+    const el = document.createElement('div'); el.className = 'gcard';
+    el.innerHTML =
+      '<div class="ghead"><div class="gicon">' + g.icon + '</div><div class="gtitle"><h2>' + g.title + '</h2><small>' + g.tag.toUpperCase() + '</small></div><a class="play" href="' + g.href + '">▶ Play</a></div>' +
+      '<p class="gblurb">' + g.blurb + '</p>' +
+      '<div class="gmeta"><span>CONTROLS: ' + g.controls + '</span></div>' +
+      '<div class="gprog"><i style="width:' + (n / total * 100) + '%"></i></div><div class="note">' + n + ' of ' + total + ' training missions finished on this computer</div>' +
+      '<div class="gsub">TRAINING MISSIONS AND THE CONCEPTS THEY TEACH</div>' +
+      g.missions.map((m, i) => '<div class="grow ' + (d.indexOf(m.id) >= 0 ? 'done' : '') + '"><div class="no">' + (d.indexOf(m.id) >= 0 ? '✓' : m.no) + '</div><div><h3>' + m.title + '</h3><p>' + m.goal + '</p>' + chips(m.concepts) + '</div></div>').join('') +
+      (g.story ? '<div class="gsub">THE STORY MISSIONS (USE EVERYTHING YOU LEARNED)</div>' : '') +
+      (g.story || []).map((m, i) => '<div class="grow"><div class="no">' + String.fromCharCode(65 + i) + '</div><div><h3>' + m.title + '</h3><p>' + m.goal + '</p>' + chips(m.concepts) + '</div></div>').join('');
+    root.appendChild(el);
+  });
+})();
+</script>
+</body>
+</html>
