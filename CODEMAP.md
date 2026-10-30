@@ -29,3 +29,6 @@
 
 | `counts.js`, `tools/build-counts.js` | Generated per-course concept totals so the hub works from file:// without fetch. |
 | `LearnSuite.bat` | Windows launcher, opens the hub as a standalone Chrome or Edge app window. |
+| `CircuitGuide/games.html`, `games-data.js` | Games page for the course, lists games with the concepts they teach (links to concept cards) and mission progress. |
+| `CircuitGuide/games/dead-signal/` | Built DEAD SIGNAL game (generated, do not edit). |
+| `games-src/dead-signal/` | DEAD SIGNAL source (Vite + React + Phaser). `src/game/lessons.ts` content, `lessonlogic.ts` rules, `src/components/Lessons.tsx` mission UI. |
