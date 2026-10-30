@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WHITE HAT | CyberGuide</title>
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../../games-shared/kit.css">
+<style>body{overflow-y:auto}#bgCanvas{display:none}</style>
+</head>
+<body>
+<div class="glow-field"></div>
+<div id="app"></div>
+<script src="../../../games-shared/kit.js"></script>
+<script src="../../../games-shared/minipy.js"></script>
+<script src="../../../games-shared/codelab.js"></script>
+<script src="missions.js"></script>
+<script>
+GameKit.start({
+  root: document.getElementById('app'),
+  theme: 'gk-magenta',
+  art: 'rain',
+  title: ['WHITE HAT'],
+  titleLines: ['WHITE', 'HAT'],
+  kicker: 'CYBERGUIDE LAB / AUTHORIZED PRACTICE ONLY',
+  eyebrow: 'AN INTERACTIVE ETHICAL HACKING ADVENTURE',
+  tagline: 'TERMINAL, PYTHON, ETHICAL HACKING',
+  hook: 'Welcome to the cyber lab, rookie. Zero experience needed. Use a real-feeling terminal, write Python from scratch, read logs, scan a lab network the legal way, and capture a flag. A talkative cat explains everything after you play. Everything here is a safe simulation.',
+  features: ['Ten short missions', 'Terminal + Python', 'Authorized lab only', 'Autosaves in this browser'],
+  narrator: { name: 'NULL', icon: '😼' },
+  fx: ['💻', '🔐', '✨', '🐍', '🛡️', '🚩'],
+  saveKey: 'white-hat-save-v1',
+  home: '../../games.html',
+  concepts: '../../index.html',
+  intro: 'You are the new rookie at a security lab. I am Null, the cat who has seen every hack there is, and I will teach you from zero: the terminal, Python and the ethics that make a hacker a white hat. You play first, I spill the tea after. Ten short missions, and every mistake gets explained. Everything here is a safe simulation, and the rule of the lab is simple: permission first, always.',
+  ending: ' You used the terminal, wrote Python, read logs, scanned with permission, cracked a toy hash, broke and fixed a login, caught an attacker and captured a flag. Remember: only ever test systems you own or have written permission to test.',
+  glossary: [
+    ['White hat', 'An ethical hacker: tests systems WITH written permission to find and fix weaknesses.'],
+    ['Black hat', 'A criminal hacker who breaks into systems without permission.'],
+    ['Red team / blue team', 'Red team attacks (with permission) to test defenses. Blue team defends and detects.'],
+    ['Authorization and scope', 'Written permission, and the exact list of what you are allowed to test. Outside the scope is off limits.'],
+    ['Terminal / shell', 'A text window where you type commands. The shell is the program that runs them.'],
+    ['Command', 'A word you type that tells the computer to do something, like ls or cat.'],
+    ['Directory / folder / path', 'Where files live. A path like /home/rookie/logs says exactly where.'],
+    ['Hidden file', 'A file whose name starts with a dot. Shown only with ls -a.'],
+    ['Log', 'A diary a system writes about what happened, such as every login attempt.'],
+    ['grep', 'A command that prints only the lines that contain a word you search for.'],
+    ['Pipe ( | )', 'Sends the output of one command into another, like grep FAILED log | wc -l.'],
+    ['Python', 'A beginner-friendly programming language, loved by hackers and defenders.'],
+    ['Variable', 'A label for a value, like name = "Ada".'],
+    ['String', 'Text in quotes, like "hello".'],
+    ['f-string', 'A string that starts with f and puts variables inside curly braces: f"Hi, {name}!".'],
+    ['Loop', 'Code that repeats. for walks through items, while repeats until a condition is False.'],
+    ['Function', 'A reusable named recipe, written with def and giving back a result with return.'],
+    ['List and dictionary', 'A list is an ordered collection. A dictionary maps keys to values, like a lookup table.'],
+    ['IP address', 'The number that identifies a computer on a network, like 10.0.0.5.'],
+    ['Port', 'A numbered door on a computer. 22 is remote login (ssh), 80 is web, 443 is secure web.'],
+    ['Port scan (nmap)', 'Knocking on a computer\'s ports to see which are open and what service answers.'],
+    ['Brute force', 'Guessing passwords very fast, one after another.'],
+    ['Hash', 'A one-way scrambled fingerprint of a password. Cannot be reversed, but weak passwords can be guessed.'],
+    ['SQL injection', 'A bug where typed input rewrites a database query. Fixed with parameterized queries.'],
+    ['CTF', 'Capture the flag: a legal hacking game where you find a hidden secret string called a flag.'],
+    ['Caesar cipher', 'A simple code that shifts every letter by a fixed number.'],
+  ],
+  chapters: {
+    'The terminal': { icon: '💻', eyebrow: 'CHAPTER 1 / THE TERMINAL', title: 'Hackers live in a text window.', paragraphs: ['Okay so welcome to the lab, rookie. I am Null, a cat with strong opinions about passwords. Forget the Hollywood hacking: real security work starts in a black window where you type commands.', 'You will walk around a computer, read files, and dig through a server log to catch an attacker. All of it is a safe simulation. I explain after you play.'], button: 'Open the terminal' },
+    'Python from zero': { icon: '🐍', eyebrow: 'CHAPTER 2 / PYTHON FROM ZERO', title: 'Teach the computer to do your job.', paragraphs: ['Plot twist: you do not need to be a genius to code. Python reads almost like English, and a ten-line script can do what would take you hours by hand.', 'You will print, store things in variables, loop, decide, and build functions, lists and dictionaries. You type real Python and the game checks your output.'], button: 'Write some Python' },
+    'White hat basics': { icon: '🛡️', eyebrow: 'CHAPTER 3 / WHITE HAT BASICS', title: 'Same skills as a criminal. One difference: permission.', paragraphs: ['The only thing separating a security professional from a criminal is written permission. So rule one is: ask first, read the scope, stay inside it.', 'You will scan a lab network the legal way, crack a toy password hash, break and fix a fake login, and script a tool that catches an attacker.'], button: 'Learn the rules' },
+    'Capture the flag': { icon: '🚩', eyebrow: 'CHAPTER 4 / CAPTURE THE FLAG', title: 'Last challenge, rookie.', paragraphs: ['A capture the flag contest is a legal hacking sport: puzzles hide a secret flag, and you earn points by finding it. Everyone involved agreed to it.', 'You have the terminal, you have Python, you have the ethics. Find the flag.'], button: 'Hunt the flag' },
+  },
+  missions: (() => {
+    const ORDER = ['shell', 'logs', 'py1', 'py2', 'py3', 'scope', 'brute', 'sqli', 'detect', 'ctf']
+    const CH = id => (['shell', 'logs'].includes(id) ? 'The terminal' : ['py1', 'py2', 'py3'].includes(id) ? 'Python from zero' : id === 'ctf' ? 'Capture the flag' : 'White hat basics')
+    return ORDER.map((id, i) => { const m = CYBER_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
+  })()
+})
+</script>
+</body>
+</html>

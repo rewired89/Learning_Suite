@@ -141,6 +141,24 @@ const GameKit = (() => {
     }
     requestAnimationFrame(loop)
   }
+  /* title art for the cyber course: binary rain with a glowing prompt */
+  function rainArt(cv) {
+    const c = cv.getContext('2d'); if (!c) return
+    const cs = getComputedStyle(document.body), A1 = cs.getPropertyValue('--art1').trim(), A2 = cs.getPropertyValue('--art2').trim()
+    const fit = () => { const d = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d) }
+    fit(); window.addEventListener('resize', fit); let t = 0, cols = []
+    const loop = () => {
+      if (!cv.isConnected) { window.removeEventListener('resize', fit); return }
+      t += 1; const W = cv.width, H = cv.height, fs = Math.max(14, Math.round(W / 70)), n = Math.ceil(W / fs)
+      while (cols.length < n) cols.push({ y: Math.random() * H, s: .4 + Math.random() * 1.1, len: 8 + Math.floor(Math.random() * 16), seed: Math.random() * 1000 })
+      c.clearRect(0, 0, W, H); c.font = fs + 'px monospace'
+      cols.forEach((col, i) => { col.y += col.s * fs * .35; if (col.y - col.len * fs > H) { col.y = 0; col.len = 8 + Math.floor(Math.random() * 16) }
+        for (let k = 0; k < col.len; k++) { const y = col.y - k * fs; if (y < -fs || y > H + fs) continue; const bit = ((Math.floor(t / 12 + i * 7 + k * 3 + col.seed) * 2654435761) >>> 0) % 2
+          const fade = Math.min(1, Math.max(0, (i * fs / W - .38) / .25)); c.globalAlpha = (k === 0 ? .9 : Math.max(0, .45 - k / col.len * .45)) * fade; c.fillStyle = k === 0 ? A2 : A1; c.fillText(String(bit), i * fs, y) } })
+      c.globalAlpha = 1; requestAnimationFrame(loop)
+    }
+    requestAnimationFrame(loop)
+  }
   let drone = null
   function music(on, depth) {
     try {
@@ -391,7 +409,7 @@ const GameKit = (() => {
           h('div', { class: 'gk-tf' }, (cfg.features || []).map(f => h('span', {}, '◆ ' + f)))),
         h('div', { class: 'gk-tfoot' }, h('span', {}, 'HEADPHONES RECOMMENDED'), h('span', {}, 'CLICK TO PLAY · H FOR HELP · ESC CLOSES POP-UPS'), h('span', {}, 'AUTOSAVES IN THIS BROWSER')))
       const e2 = el.querySelector('.gk-tt button'); e2.textContent = muted ? '🔇' : '🔊'
-      root.style.visibility = 'hidden'; document.body.append(el); (cfg.art === 'neuron' ? neuronArt : cfg.art === 'orbit' ? orbitArt : cfg.art === 'math' ? mathArt : helix)(cv); window.addEventListener('keydown', key)
+      root.style.visibility = 'hidden'; document.body.append(el); (cfg.art === 'neuron' ? neuronArt : cfg.art === 'orbit' ? orbitArt : cfg.art === 'math' ? mathArt : cfg.art === 'rain' ? rainArt : helix)(cv); window.addEventListener('keydown', key)
       const first = () => { music(true, 0); window.removeEventListener('pointerdown', first) }; window.addEventListener('pointerdown', first)
     }
     renderTop(); go({ name: 'home' }); if (cfg.titleScreen !== false) titleScreen()
