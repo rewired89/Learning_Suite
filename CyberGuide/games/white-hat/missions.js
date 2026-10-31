@@ -335,5 +335,242 @@ const CYBER_MISSIONS = (() => {
     }
   })
 
+  /* ============ PART 2 ============ */
+  /* P1. PERMISSIONS */
+  M.push({
+    id: 'perms', title: 'Who may touch this file?', goal: 'Linux permissions, chmod and why open files are a problem.', teaches: 'ls -l, rwx, chmod numeric and symbolic, least privilege',
+    job: 'Order up: audit a small Linux folder. Read the permission strings, lock down a secrets file that everybody can read and write, and make a script runnable.',
+    intro: 'Linux security starts with one question: who owns this file and who may touch it? Every file has an owner, a group and permissions for three crowds: the owner, the group and everybody else. Each crowd gets read (r), write (w) and execute (x).',
+    concepts: ['linux-permissions-users', 'least-privilege-zero-trust', 'command-line-essentials', 'privilege-escalation-defense'],
+    steps: [
+      { id: 'ls', text: 'Read the permissions: ls -l', how: 'Type  ls -l  inside the lab folder. Each line starts with something like -rw-r--r--' },
+      { id: 'secret', text: 'Lock down secrets.txt so others cannot read or write it', how: 'Type  chmod 600 secrets.txt  (6 = read and write for the owner, 0 = nothing for group, 0 = nothing for others).' },
+      { id: 'exec', text: 'Make deploy.sh runnable by the owner', how: 'Type  chmod +x deploy.sh  or  chmod 750 deploy.sh . Then check with ls -l.' },
+      { id: 'quiz', text: 'Answer: what does 750 mean?', how: 'Think r=4, w=2, x=1 and add them up for each crowd.' },
+    ],
+    tea: [
+      { title: 'Reading the string', text: '-rw-r--r-- is: a file (-), then owner rw-, group r--, others r--. Three crowds, three letters each. A dash means that right is missing. A leading d means directory. Once you read these fluently, every Linux machine becomes an open book.' },
+      { title: 'Numbers are just addition', text: 'r is 4, w is 2, x is 1. So rw- is 4 + 2 = 6, r-x is 4 + 1 = 5, rwx is 7, and --- is 0. That is why chmod 600 means owner read and write, nobody else anything. And 750 is rwx for the owner, r-x for the group and nothing for others.' },
+      { title: 'Why secrets.txt was dangerous', text: 'It was readable and writable by everyone. Any user, or any program running as any user, could steal the content or change it. Private keys, password files and config with credentials should be 600 or stricter. SSH even refuses to use a private key that is too open.' },
+      { title: 'Least privilege in miniature', text: 'Give each file the minimum rights it needs: read-only for things people must read, execute only on programs, nothing for strangers. Misconfigured permissions are one of the most common ways a small foothold turns into root. You will hunt them in the privilege escalation card.' },
+    ],
+    learned: ['A permission string has three crowds: owner, group, others.', 'r=4, w=2, x=1, so 750 means rwx for owner, r-x for group, nothing for others.', 'Secrets should be 600 or stricter.'],
+    hints: ['Use cd lab first.', 'chmod 600 secrets.txt', 'chmod +x deploy.sh'],
+    build(ctx) {
+      const { h } = ctx
+      const P = { 'notes.txt': 'rw-r--r--', 'secrets.txt': 'rw-rw-rw-', 'deploy.sh': 'rw-r--r--', 'readme.md': 'rw-r--r--' }
+      const files = { 'notes.txt': 'Weekly lab notes.\n', 'secrets.txt': 'db_password=CorrectHorseBatteryStaple\napi_key=FAKE-1234-NOT-REAL\n', 'deploy.sh': '#!/bin/bash\necho deploying the lab app\n', 'readme.md': 'Audit these files. Who may touch what?\n' }
+      const fs = FS1(); fs.home.rookie.lab = { ...files }
+      const sym = m => { let n = 0; for (const c of m) n = n * 2 + (c === '-' ? 0 : 1); return n }
+      const num = mode => [0, 3, 6].map(i => sym(mode.slice(i, i + 3))).join('')
+      const fromNum = d => d.split('').map(x => ((+x & 4) ? 'r' : '-') + ((+x & 2) ? 'w' : '-') + ((+x & 1) ? 'x' : '-')).join('')
+      const t = CodeLab.terminal({ fs, welcome: 'Permission audit. Try: cd lab then ls -l', cmds: {
+        ls: (a, c) => { const flags = a.filter(x => x.startsWith('-')).join(''); const inLab = c.cwd.endsWith('/lab'); const names = inLab ? Object.keys(files).sort() : null
+          if (!inLab) { const dir = c.cwd === '/home/rookie' ? ['lab/', 'notes.txt', 'projects/'] : ['(empty)']; return dir.join('  ') }
+          if (flags.includes('l')) return names.map(n => `-${P[n]} 1 rookie rookie ${String(files[n].length).padStart(4)} ${n}`).join('\n'); return names.join('  ') },
+        chmod: a => { if (a.length < 2) return { err: 'usage: chmod MODE FILE   (example: chmod 600 secrets.txt)' }; const [mode, f] = a; if (!(f in P)) return { err: `chmod: cannot access '${f}': No such file or directory (are you inside the lab folder?)` }
+          let cur = P[f]; if (/^[0-7]{3}$/.test(mode)) cur = fromNum(mode)
+          else { const m = /^([ugoa]*)([+-])([rwx]+)$/.exec(mode); if (!m) return { err: `chmod: invalid mode: '${mode}'` }; const who = m[1] || 'a', arr = cur.split(''); const idx = { u: [0], g: [3], o: [6], a: [0, 3, 6] }; const bit = { r: 0, w: 1, x: 2 }; for (const w of who.split('')) for (const base of idx[w]) for (const r of m[3]) arr[base + bit[r]] = m[2] === '+' ? r : '-'; cur = arr.join('') }
+          P[f] = cur; if (f === 'secrets.txt' && cur.slice(6) === '---' && cur.slice(3, 6) !== 'rwx') ctx.mark('secret'); if (f === 'deploy.sh' && cur[2] === 'x') ctx.mark('exec'); return '' } },
+        onCommand: (line, out, isErr) => { if (!isErr && /^ls\s+-\w*l/.test(line) && out.includes('secrets.txt')) ctx.mark('ls') } })
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, t.el), quizBox); t.focus()
+      ctx.quiz(quizBox, [{ q: 'chmod 750 gives which permissions?', correct: 1, options: [
+        { text: 'rwx for everyone', why: 'That would be 777, which is almost always a bad idea.' },
+        { text: 'rwx for the owner, r-x for the group, nothing for others', why: 'Yes. 7 = 4+2+1, 5 = 4+1, 0 = nothing.' },
+        { text: 'rw for the owner, nothing else', why: 'That is 600. Add the numbers per crowd: 7, 5, 0.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Add r=4, w=2, x=1 for each of the three crowds.') })
+      ctx.result('idle', 'A lab folder with sloppy permissions', 'Start with cd lab, then ls -l.')
+    }
+  })
+
+  /* P2. URL JOURNEY */
+  M.push({
+    id: 'url', title: 'What happens when you type a URL', goal: 'The whole trip: DNS, TCP, TLS, HTTP, page.', teaches: 'DNS, TCP handshake, TLS, HTTP request and response, rendering',
+    job: 'Order up: put the seven steps of loading a website in the right order, then say where two classic attacks hit.',
+    intro: 'This is the favorite interview question in security, because the answer touches almost everything. You type https://example.com into your browser and press Enter. Something like seven things happen before you see a page. Click the steps in the right order.',
+    concepts: ['url-journey', 'dns-dhcp', 'tcp-udp-ports', 'tls-https', 'http-deep-dive'],
+    steps: [{ id: 'order', text: 'Click all seven steps in the right order', how: 'Start with what the browser already knows. Each wrong click explains what has to come first.' }, { id: 'quiz', text: 'Answer the two attack questions', how: 'Match each attack to the step where it happens.' }],
+    tea: [
+      { title: 'Name, number, connect, encrypt, ask, answer, draw', text: 'First the browser checks its caches (and whether HSTS forces HTTPS). Then DNS turns example.com into an IP address. Then TCP opens a reliable connection with its three-way handshake (SYN, SYN-ACK, ACK). Then TLS checks the certificate and sets up encryption keys. Only then does the browser send the HTTP request, the server answers, and the browser draws the page, loading more files as it goes.' },
+      { title: 'Why the order matters', text: 'You cannot connect before you have an address, you cannot encrypt before you have a connection, and you cannot send a private request before the tunnel exists. If you remember it as layers stacking up, the order is obvious.' },
+      { title: 'Every step is a target', text: 'DNS can be spoofed (fake answers). The local network can be fooled with ARP spoofing. TCP can be flooded. TLS can face fake or expired certificates and downgrade tricks. HTTP carries injection, broken access control and cookie theft. Defenders place one control per step: DNSSEC, segmentation, SYN cookies, HSTS and good certificates, validation and secure cookies.' },
+      { title: 'A great milestone', text: 'If you can narrate this trip in two minutes and name one thing that can go wrong at each step, you understand how the internet works well enough to start finding its weak spots. Next, watch the real thing in a Wireshark capture.' },
+    ],
+    learned: ['The order is DNS, TCP, TLS, HTTP request, response, render.', 'Each step is both a dependency and an attack surface.', 'You can explain the trip end to end.'],
+    hints: ['You need an IP address before you can connect.', 'The tunnel (TLS) is built before the request is sent.', 'Rendering is last.'],
+    build(ctx) {
+      const { h } = ctx
+      const STEPS = [['cache', 'Browser checks its caches and HSTS list', 'First the browser asks itself: do I already know this site? Do I have to use HTTPS?'], ['dns', 'DNS lookup: the name becomes an IP address', 'Computers connect to numbers, not names. DNS is the phone book.'], ['tcp', 'TCP handshake: SYN, SYN-ACK, ACK', 'A reliable connection to the server IP on port 443 gets opened.'], ['tls', 'TLS handshake: check the certificate and agree on keys', 'The browser verifies who the server is and builds the encrypted tunnel.'], ['req', 'HTTP request: GET /login with headers and cookies', 'Now, inside the tunnel, the browser finally asks for the page.'], ['resp', 'Server runs the app and answers with a status and a page', 'A 200 OK with HTML, or a redirect or an error.'], ['render', 'Browser renders the page and loads images, CSS and scripts', 'More requests follow for every extra file. Then you see the page.']]
+      const shuffled = [4, 1, 6, 3, 0, 5, 2].map(i => STEPS[i]); let next = 0; const done = new Set()
+      const box = h('div', { class: 'gk-row', style: 'flex-direction:column;align-items:stretch;gap:8px' }), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'ucount' })
+      const draw = () => { tag.textContent = `Placed ${next} of 7`; box.replaceChildren(...shuffled.map(([id, text, why]) => h('button', { class: 'gk-btn ' + (done.has(id) ? '' : 'ghost'), style: 'text-align:left;justify-content:flex-start;' + (done.has(id) ? 'opacity:.7' : ''), 'data-testid': 'step-' + id, onclick: () => {
+        if (done.has(id)) return
+        if (STEPS[next][0] === id) { done.add(id); next++; ctx.result('success', `Step ${next}: ${text}`, why); if (next === 7) ctx.mark('order'); draw() }
+        else { const need = STEPS[next][1]; ctx.mistake('url-' + id, `Not yet. Before that, the next thing that has to happen is: ${need}.`, 'help') } } }, (done.has(id) ? `${STEPS.findIndex(s => s[0] === id) + 1}. ` : '') + text))) }
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, tag, box), quizBox)
+      ctx.quiz(quizBox, [
+        { q: 'A fake answer from a poisoned DNS server hits which step?', correct: 0, options: [{ text: 'The DNS lookup', why: 'Yes. If DNS lies, you connect to the attacker IP while believing it is the real site.' }, { text: 'The TCP handshake', why: 'DNS happens before TCP. The lie is in the address you get.' }, { text: 'Rendering', why: 'Rendering only happens after everything else.' }] },
+        { q: 'A fake or expired certificate hits which step?', correct: 1, options: [{ text: 'The HTTP request', why: 'By then the tunnel already exists. The certificate check happens earlier.' }, { text: 'The TLS handshake', why: 'Yes. The browser validates the certificate chain and server name there, and warns you if they are wrong.' }, { text: 'The DNS lookup', why: 'DNS gives an address. Certificates are checked in the TLS step.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Think about which step each attack interferes with.') })
+      draw(); ctx.result('idle', 'Seven steps, shuffled', 'Click the first thing that happens.')
+    }
+  })
+
+  /* P3. NETCAT */
+  const NC = { read: false }
+  M.push({
+    id: 'nc', title: 'Knock and listen: banner grabbing', goal: 'Netcat basics: connect to a port and read what the service says.', teaches: 'Netcat, banner grabbing, service versions, outdated software',
+    job: 'Order up: in the authorized ACME Lab, use netcat (nc) to connect to services and read their banners. Find the outdated one.',
+    intro: 'Netcat is the Swiss army knife of networking: it connects to a host and port and lets you read and write raw text. Many services greet you with a banner that announces their name and version. That one line often tells you exactly how outdated a server is. Scope first, as always.',
+    concepts: ['scanning-enumeration', 'ethics-law', 'vuln-assessment-methodology', 'tcp-udp-ports'],
+    steps: [
+      { id: 'scope', text: 'Read the rules first: cat engagement/scope.txt', how: 'Type  cd engagement  then  cat scope.txt .' },
+      { id: 'ssh', text: 'Grab the SSH banner: nc 10.0.0.5 22', how: 'Type  nc 10.0.0.5 22  and read the first line. It names the software and version.' },
+      { id: 'web', text: 'Ask the web server who it is', how: 'Type  echo "HEAD / HTTP/1.0" | nc 10.0.0.5 80  (the web server only talks after you speak).' },
+      { id: 'quiz', text: 'Answer: which finding do you report first?', how: 'Compare the versions you found with what is current.' },
+    ],
+    tea: [
+      { title: 'A banner is a free name tag', text: 'When you connect to SSH on port 22 the server says something like SSH-2.0-OpenSSH_6.6.1. That is its name and version, handed to anyone who knocks. Same with mail servers, FTP and databases. It is the cheapest reconnaissance there is, one connection and no exploit.' },
+      { title: 'Version equals homework', text: 'OpenSSH 6.6.1 is from 2014 and Apache 2.2.8 has been end of life for years. Old versions have public vulnerabilities with public exploits. A pentester records the versions, looks them up in CVE databases, and writes the finding. A defender removes or hides the banner details, but more importantly, patches.' },
+      { title: 'Why web servers wait', text: 'HTTP is a conversation where the client speaks first, so nc showed nothing until you sent HEAD / HTTP/1.0. The headers that came back included Server: Apache/2.2.8. This is how many scanners fingerprint services. Tip: hiding the version (server tokens off) is minor hardening, not a fix.' },
+      { title: 'What else nc does (carefully)', text: 'Netcat can also listen on a port (nc -l), transfer files, test whether a firewall rule works and debug services. Attackers use the same features to make reverse shells, which is why defenders watch for unexpected netcat processes and odd outbound connections. In your own lab, it is the best tool for understanding raw connections.' },
+    ],
+    learned: ['Netcat connects to a host and port and shows raw text.', 'Service banners reveal names and versions.', 'Old versions are the first thing to report.'],
+    hints: ['cd engagement, then cat scope.txt.', 'The web server needs you to send a request first.', 'End-of-life software is the biggest worry.'],
+    build(ctx) {
+      const { h } = ctx
+      NC.read = false
+      const SCOPE = 'RULES OF ENGAGEMENT\nIN SCOPE: 10.0.0.5 (web server), 10.0.0.6 (database server)\nOUT OF SCOPE: everything else, including 10.0.0.99\nRules: banner grabbing and scanning only. No exploitation, no denial of service.\n'
+      const fs = FS1(); fs.home.rookie.engagement = { 'scope.txt': SCOPE }
+      const BAN = { '10.0.0.5:22': 'SSH-2.0-OpenSSH_6.6.1p1 Ubuntu-2ubuntu2', '10.0.0.6:22': 'SSH-2.0-OpenSSH_8.9p1 Ubuntu-3', '10.0.0.6:3306': '5.7.30-MySQL Community Server' }
+      const t = CodeLab.terminal({ fs, welcome: 'ACME Lab. Commands: ls, cd, cat, echo, nc <ip> <port>', cmds: {
+        nc: (a, c) => { const [ip, port] = a.filter(x => !x.startsWith('-')); if (!ip || !port) return { err: 'usage: nc <ip> <port>' }
+          if (!NC.read) { ctx.mistake('noscope', 'STOP! You have not read scope.txt yet. Read the rules before you connect to anything.', 'sass'); return { err: 'LAB LOCK: read engagement/scope.txt first.' } }
+          if (!/^10\.0\.0\.[56]$/.test(ip)) { ctx.mistake('outscope', 'That host is OUT OF SCOPE. Even a quick banner grab on it would be unauthorized.', 'sass'); return { err: `LAB BLOCKED: ${ip} is out of scope.` } }
+          const key = ip + ':' + port
+          if (BAN[key]) { if (key === '10.0.0.5:22') ctx.mark('ssh'); return BAN[key] }
+          if (key === '10.0.0.5:80') { if (/HEAD|GET/i.test(c.stdin)) { ctx.mark('web'); return 'HTTP/1.1 200 OK\nDate: Tue, 07 Jan 2025 03:15:00 GMT\nServer: Apache/2.2.8 (Ubuntu)\nContent-Type: text/html' } return '(connected, but the web server is waiting for you to speak first)\nTry:  echo "HEAD / HTTP/1.0" | nc 10.0.0.5 80' }
+          return { err: `nc: connect to ${ip} port ${port} (tcp) failed: Connection refused` } } },
+        onCommand: (line, out, isErr) => { if (!isErr && /^cat\s+(\S*\/)?scope\.txt$/.test(line)) { NC.read = true; ctx.mark('scope') } } })
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, t.el), quizBox); t.focus()
+      ctx.quiz(quizBox, [{ q: 'You found OpenSSH 6.6.1 and Apache 2.2.8 (both very old) and MySQL answering on 3306. What is the most useful thing to do with the banners?', correct: 2, options: [
+        { text: 'Try to break in using the old versions', why: 'Out of scope for this job: the rules said banner grabbing only. Exploitation needs its own permission.' },
+        { text: 'Ignore them, banners are not real data', why: 'Banners are real, and the cheapest evidence of outdated software.' },
+        { text: 'Look up each version for known vulnerabilities and report them with a recommendation to patch', why: 'Yes. Record the evidence, check CVEs, and recommend updates. That is the professional deliverable.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'What does the scope allow, and what does the client need?') })
+      ctx.result('idle', 'ACME Lab', 'First step: cd engagement, then cat scope.txt.')
+    }
+  })
+
+  /* P4. IDOR */
+  const ID = { fixed: false }
+  M.push({
+    id: 'idor', title: 'Someone else\'s order', goal: 'IDOR and BOLA: the missing "is this yours?" check.', teaches: 'IDOR, BOLA, authentication vs authorization, server-side ownership checks',
+    job: 'Order up: a pretend shop API. You are logged in as alice (user 101). See what happens when you ask for an order that is not yours, then fix the server.',
+    intro: 'The number one bug in the real world is boringly simple: the app asks which order you want and never asks whether it is YOUR order. Change a number in the URL and you are reading a stranger invoice. No clever hacking needed. Practice only on a simulation like this one.',
+    concepts: ['idor-bola-access-control', 'owasp-top10', 'apis-sessions-tokens', 'auth-attacks-defense'],
+    steps: [
+      { id: 'mine', text: 'Request your own order: ID 101', how: 'Type 101 in the box and press Send request. This is normal use.' },
+      { id: 'other', text: 'Request an order that is not yours: ID 102', how: 'Change the ID to 102 and send. Look at whose data comes back.' },
+      { id: 'fix', text: 'Turn on the server-side ownership check and try 102 again', how: 'Press the fix button, then send 102 again.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Think: is a random ID a fix?' },
+    ],
+    tea: [
+      { title: 'Authenticated is not authorized', text: 'The shop knew you were alice (authentication). But for order 102 it never checked that alice may see it (authorization). It just fetched whatever order matched the number. That missing check is called IDOR (insecure direct object reference), or BOLA (broken object level authorization) in APIs, and it sits under Broken Access Control, number one on the OWASP Top 10.' },
+      { title: 'Why it is so common', text: 'Developers test the happy path: alice looks at alice stuff. Nobody tests alice asking for bob. And the UI never shows the link to 102, so it feels safe. Hiding a button is not security: anyone can edit the request. Real attacks just try 100, 101, 102, 103, and scoop up thousands of records.' },
+      { title: 'The fix is one line on the server', text: 'With the fix on, the server checks the owner of the order against the logged-in user on EVERY request and answers 403 Forbidden for the rest. Better still, look up orders by the session ("my orders") so the client never supplies the owner. Random, unguessable IDs help as defense in depth but are not the fix.' },
+      { title: 'How testers check (authorized only)', text: 'Make two test accounts, copy a request from account A, replay it with account B session, and see whether B can read or change A data. Proxy tools like Burp or ZAP make this easy. It is on the web testing checklist of every professional.' },
+    ],
+    learned: ['Authentication says who you are, authorization says what you may touch.', 'IDOR means changing an ID reveals someone else data.', 'The fix is a server-side ownership check on every request.'],
+    hints: ['Orders 101, 102 and 103 exist.', 'The vulnerable server only checks that you are logged in.', 'The fix compares the order owner with the logged-in user.'],
+    build(ctx) {
+      const { h } = ctx
+      ID.fixed = false
+      const DB = { 101: { owner: 'alice', item: 'Mechanical keyboard', total: 49 }, 102: { owner: 'bob', item: 'Laptop 15 inch', total: 1200, ship: '12 Elm St, Springfield' }, 103: { owner: 'carol', item: 'Headphones', total: 89 } }
+      const inp = h('input', { 'data-testid': 'idor-id', value: '101', style: 'width:120px' }), req = h('pre', { class: 'gk-ed-out', 'data-testid': 'idor-req' }), resp = h('pre', { class: 'gk-ed-out', 'data-testid': 'idor-resp' }), who = h('div', { class: 'gk-tag hot' }, 'Logged in as: alice (user 101)  |  server: ' + 'VULNERABLE')
+      const draw = () => { req.textContent = `GET /api/orders/${inp.value}\nCookie: session=alice-session-token` }; inp.addEventListener('input', draw)
+      const send = h('button', { class: 'gk-btn', 'data-testid': 'idor-send', onclick: () => {
+        const id = +inp.value, o = DB[id]; let status, body
+        if (!o) { status = 404; body = '{ "error": "order not found" }' }
+        else if (ID.fixed && o.owner !== 'alice') { status = 403; body = '{ "error": "forbidden: this order is not yours" }'; if (id === 102) ctx.mark('fix') }
+        else { status = 200; body = JSON.stringify({ id, ...o }, null, 2); if (o.owner === 'alice') ctx.mark('mine'); else { ctx.mark('other'); ctx.mistake('idor', `The server handed alice the order of ${o.owner}, including personal data. That is the IDOR bug.`, 'sass') } }
+        resp.textContent = `HTTP ${status}\n${body}`; ctx.result(status === 200 && o.owner !== 'alice' ? 'fault' : status === 403 ? 'success' : 'idle', status === 200 && o.owner !== 'alice' ? 'Someone else data leaked' : `HTTP ${status}`, status === 403 ? 'With the ownership check, alice can only read her own orders.' : status === 200 && o.owner === 'alice' ? 'Your own order, normal behavior.' : '')
+      } }, 'Send request')
+      const fx = h('button', { class: 'gk-btn ghost', 'data-testid': 'idor-fix', onclick: () => { ID.fixed = !ID.fixed; fx.textContent = ID.fixed ? 'Ownership check: ON (secure)' : 'Turn on the server-side ownership check'; who.textContent = 'Logged in as: alice (user 101)  |  server: ' + (ID.fixed ? 'FIXED' : 'VULNERABLE') } }, 'Turn on the server-side ownership check')
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, who, h('div', { class: 'gk-row' }, h('span', { class: 'gk-tag' }, 'Order ID'), inp, send, fx), h('div', { class: 'gk-tag' }, 'Request'), req, h('div', { class: 'gk-tag' }, 'Response'), resp), quizBox)
+      ctx.quiz(quizBox, [{ q: 'The developer switches from order IDs 101, 102 to long random IDs. Is the bug fixed?', correct: 1, options: [
+        { text: 'Yes, nobody can guess them now', why: 'IDs leak in emails, logs and shared links. Guessing is harder, but the missing check is still there.' },
+        { text: 'No, the server still needs to check ownership on every request', why: 'Yes. Random IDs are defense in depth. The ownership check is the actual fix.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'What does the server fail to check?') })
+      draw(); ctx.result('idle', 'A pretend shop API', 'Send your own order (101) first.')
+    }
+  })
+
+  /* P5. TRIAGE */
+  M.push({
+    id: 'triage', title: 'The scanner says CRITICAL', goal: 'Validate scanner findings, spot false positives and prioritize with context.', teaches: 'False positives, validation, context, CVSS limits, prioritization',
+    job: 'Order up: six findings from a vulnerability scanner. For each one decide: real and fix now, real and schedule it, or false positive.',
+    intro: 'Running a scanner is not a vulnerability assessment, it is pressing a button. The real job is deciding what is true and what matters. A scanner will happily scream CRITICAL about something harmless, and stay silent about something that sinks you. Read the evidence and the context, then decide.',
+    concepts: ['vuln-assessment-methodology', 'vulnerabilities-patching', 'reporting-remediation', 'pentest-reporting-practice'],
+    steps: [{ id: 'fp', text: 'Find the false positive', how: 'Compare the finding with the evidence line. Does the version really match?' }, { id: 'urgent', text: 'Mark the two findings that need fixing NOW', how: 'Think: internet-facing, sensitive data, easy to abuse.' }, { id: 'rest', text: 'Schedule the other three real findings', how: 'Real but low impact or limited exposure: fix on a normal schedule.' }],
+    tea: [
+      { title: 'Scanners guess, humans verify', text: 'The Heartbleed finding said critical, but the evidence showed OpenSSL 1.0.2k, which is not an affected version. The scanner matched on a banner and was wrong. A false positive reported to a client wastes their time and burns your credibility. A false negative (a real bug the scanner missed) is even worse. That is why every finding gets validated by hand.' },
+      { title: 'Context beats the score', text: 'CVSS gives a base severity, but real risk depends on your situation. A database port open to the internet with customer data behind it is an emergency, even if the score says high. An old SMBv1 server on an isolated lab VLAN scheduled for retirement is real but not urgent. Ask: is it exposed? What data is behind it? Does a public exploit exist? Is there a compensating control?' },
+      { title: 'The order you report', text: 'Fix now: the exposed database and the open backup directory (which leaked a database dump). Schedule: missing frame header on an internal test box, TLS 1.0 for a legacy partner (with a plan), and SMBv1 on the isolated old server. Reports should say WHY something is ranked, so the client can trust the order.' },
+      { title: 'Then retest', text: 'After fixes, rescan and confirm. Many fixed bugs are not really fixed. Treat scan results as sensitive data too, they are a map of the weak spots. See the vulnerability assessment card for the full method.' },
+    ],
+    learned: ['Scanners produce false positives, so validate findings.', 'Risk depends on exposure, data and exploitability, not just the score.', 'Report the order and the reasoning, then retest.'],
+    hints: ['Check the evidence version against the vulnerable versions.', 'Internet exposure plus sensitive data means now.', 'Isolated or low-impact means schedule.'],
+    build(ctx) {
+      const { h } = ctx
+      const F = [
+        { id: 'f1', t: 'OpenSSL Heartbleed on 10.0.0.5:443', sev: 'CRITICAL', ev: 'Evidence: banner shows OpenSSL 1.0.2k (Heartbleed only affects 1.0.1 to 1.0.1f).', ans: 'fp', why: 'The version is not affected, so this is a false positive. Verify, then dismiss it with a note.' },
+        { id: 'f2', t: 'MySQL 3306 reachable from the internet', sev: 'HIGH', ev: 'Evidence: port open from an outside scan. Host holds the customer database.', ans: 'now', why: 'Exposed database with real data behind it: fix now by closing the port to the internet.' },
+        { id: 'f3', t: 'Directory listing enabled on /backup/', sev: 'MEDIUM', ev: 'Evidence: listing shows db_dump_2024.sql, downloadable by anyone.', ans: 'now', why: 'The scanner said medium, but the exposed file is a full database dump. Context makes it urgent: remove the file and the listing.' },
+        { id: 'f4', t: 'Missing X-Frame-Options header', sev: 'LOW', ev: 'Evidence: header absent. Host is an internal test server, no sensitive data.', ans: 'sched', why: 'Real but low risk here. Add the header during normal maintenance.' },
+        { id: 'f5', t: 'SMBv1 enabled', sev: 'HIGH', ev: 'Evidence: old file server on an isolated lab VLAN, no route to production, retirement planned next month.', ans: 'sched', why: 'Real, but isolation and a retirement date lower the urgency. Schedule it and keep it isolated until then.' },
+        { id: 'f6', t: 'TLS 1.0 still accepted', sev: 'MEDIUM', ev: 'Evidence: a legacy partner device needs it. No other client does.', ans: 'sched', why: 'Real. Plan to retire it with the partner, and restrict who can reach that endpoint meanwhile.' },
+      ]
+      const state = {}; const OPT = { now: 'Real, fix now', sched: 'Real, schedule it', fp: 'False positive' }
+      const box = h('div'); const upd = () => { if (state.f1) ctx.mark('fp'); if (state.f2 && state.f3) ctx.mark('urgent'); if (state.f4 && state.f5 && state.f6) ctx.mark('rest') }
+      F.forEach(f => { const out = h('div', { class: 'gk-ed-msg' }), btns = Object.keys(OPT).map(k => h('button', { class: 'gk-btn ghost', 'data-testid': `${f.id}-${k}`, onclick: () => { if (k === f.ans) { state[f.id] = true; out.className = 'gk-ed-msg good'; out.textContent = '✓ ' + f.why; upd() } else { out.className = 'gk-ed-msg bad'; out.textContent = 'Not that one. Read the evidence line again and think about exposure, data and exploitability.'; ctx.mistake('tri-' + f.id, undefined, 'help') } } }, OPT[k]))
+        box.append(h('div', { class: 'gk-lab', style: 'margin-bottom:10px' }, h('div', { class: 'gk-row' }, h('span', { class: 'gk-tag hot' }, 'Scanner: ' + f.sev), h('strong', {}, f.t)), h('p', { style: 'color:var(--text-muted);margin:6px 0' }, f.ev), h('div', { class: 'gk-row' }, ...btns), out)) })
+      ctx.el.append(box); ctx.result('idle', 'Six findings', 'Decide each one, and explain it to yourself.')
+    }
+  })
+
+  /* P6. IDS RULES */
+  const PKTS = [['p1', 22, 'SSH-2.0-OpenSSH_8.9', false], ['p2', 80, 'GET /index.html HTTP/1.1', false], ['p3', 80, "GET /index.php?id=1' OR '1'='1 HTTP/1.1", true], ['p4', 80, 'GET /download?file=../../etc/passwd HTTP/1.1', true], ['p5', 443, 'GET /shop HTTP/1.1', false], ['p6', 80, 'POST /login user=admin&pass=x HTTP/1.1', false], ['p7', 80, 'GET /search?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E HTTP/1.1', true], ['p8', 80, 'GET /images/logo.png HTTP/1.1', false], ['p9', 80, 'GET /about HTTP/1.1', false]]
+  M.push({
+    id: 'ids', title: 'Write a detection rule', goal: 'Suricata-style signatures: catch the bad packets, spare the good ones.', teaches: 'IDS rules, signatures, false positives, tuning, encoded payloads',
+    job: 'Order up: nine packets crossed the wire, three of them are attacks (SQL injection, path traversal, XSS). Write simple IDS rules that alert on the bad ones and leave the benign ones alone.',
+    intro: 'An intrusion detection system (IDS) like Suricata or Snort watches network traffic and shouts when a packet matches a rule. A rule says: for this protocol and port, if the payload contains this pattern, raise an alert. Too broad and you drown in false alarms, too narrow and attacks slip through.',
+    concepts: ['zeek-suricata-detection', 'monitoring-siem', 'injection-defense', 'xss-csrf-defense'],
+    steps: [{ id: 'one', text: 'Write a rule that catches the SQL injection packet with zero false alarms', how: "Add a rule with content  OR '1'='1  then press Run rules." }, { id: 'all', text: 'Catch all three attacks and nothing else', how: 'Add two more rules: one for ../ (traversal) and one for script (XSS).' }, { id: 'noisy', text: 'Break it: write a rule so broad that it alerts on most traffic', how: 'Try the content  GET  and see how many false alarms you get.' }],
+    tea: [
+      { title: 'A rule is protocol, port, pattern', text: 'A Suricata rule looks like: alert http any any -> $HOME_NET 80 (msg:"SQLi attempt"; content:"OR \'1\'=\'1"; nocase; sid:1000001;). Our builder is the same idea in a friendly form: pick a port, type the content to look for, and the engine checks every packet. Signature detection is fast and precise for known patterns.' },
+      { title: 'Precision vs coverage', text: 'The rule for OR \'1\'=\'1 caught the SQL injection and left everything else alone. That is a good rule. A rule on the word GET alerted on almost every web request: a false-positive storm. Analysts stop reading alerts when most are noise, so tuning (making rules narrow and meaningful) is the real work of detection engineering.' },
+      { title: 'Encoding evasion', text: 'The XSS packet used %3Cscript%3E, the URL-encoded form of <script>. A rule looking for the literal < would have missed it. Attackers encode, split and obfuscate to dodge naive signatures, so real systems normalize and decode traffic first and use several detection styles (signatures, behavior logs like Zeek, anomaly detection).' },
+      { title: 'Where this fits', text: 'Sensors sit on a mirror port or tap, alerts go to a SIEM, analysts triage them, and the best of what they learn becomes new rules. Remember that IDS only sees what it can read: encrypted traffic hides the payload, so endpoints and logs matter too. See the Zeek and Suricata card for the full picture.' },
+    ],
+    learned: ['IDS rules match a protocol, port and pattern.', 'Broad rules cause false positives, narrow rules can miss variants.', 'Attackers encode payloads to evade naive signatures.'],
+    hints: ['Content is matched case-insensitively.', 'The XSS packet contains the word script in encoded form.', 'Use port 80 to limit rules to web traffic.'],
+    build(ctx) {
+      const { h } = ctx
+      const rules = []; const portSel = h('select', { 'data-testid': 'ids-port', style: 'padding:8px;background:#02060a;color:#eafcff;border:1px solid var(--border);border-radius:8px' }, ...['any', '80', '443', '22', '21'].map(p => h('option', { value: p }, 'port ' + p))), cont = h('input', { 'data-testid': 'ids-content', placeholder: "content to match, e.g. OR '1'='1", style: 'flex:1;min-width:200px' })
+      const list = h('div'), table = h('div', { 'data-testid': 'ids-table' })
+      const drawRules = () => list.replaceChildren(...rules.map((r, i) => h('div', { class: 'gk-tag' }, `alert tcp any any -> any ${r.port} (msg:"rule ${i + 1}"; content:"${r.content}"; nocase; sid:${1000001 + i};)`)))
+      const add = h('button', { class: 'gk-btn ghost', 'data-testid': 'ids-add', onclick: () => { const c = cont.value.trim(); if (!c) { ctx.result('idle', 'Type some content first', 'A rule needs something to look for.'); return } rules.push({ port: portSel.value, content: c }); cont.value = ''; drawRules() } }, 'Add rule')
+      const run = h('button', { class: 'gk-btn', 'data-testid': 'ids-run', onclick: () => {
+        const hits = {}; for (const [id, port, pay] of PKTS) hits[id] = rules.some(r => (r.port === 'any' || +r.port === port) && pay.toLowerCase().includes(r.content.toLowerCase()))
+        table.replaceChildren(...PKTS.map(([id, port, pay, bad]) => h('div', { class: 'gk-ed-msg ' + (hits[id] ? (bad ? 'good' : 'bad') : (bad ? 'bad' : '')), style: 'display:block;margin:3px 0;font-family:var(--mono);font-size:12px' }, `${hits[id] ? 'ALERT ' : 'ok    '} port ${String(port).padEnd(3)} ${pay}  ${bad ? '[attack]' : ''}${hits[id] && !bad ? '  FALSE POSITIVE' : ''}${!hits[id] && bad ? '  MISSED!' : ''}`)))
+        const alerts = PKTS.filter(p => hits[p[0]]), fp = alerts.filter(p => !p[3]).length, caught = alerts.filter(p => p[3]).length
+        if (fp >= 4) { ctx.mark('noisy'); ctx.mistake('noisyrule', 'That rule fires on harmless traffic like crazy. Nobody would read those alerts.', 'sass') }
+        if (hits.p3 && fp === 0) ctx.mark('one'); if (caught === 3 && fp === 0) { ctx.mark('all'); ctx.cheer('Three attacks caught, zero false alarms. Detection engineers dream of this.') }
+        ctx.result(fp === 0 && caught === 3 ? 'success' : fp ? 'fault' : 'idle', `${caught} of 3 attacks caught, ${fp} false alarm${fp === 1 ? '' : 's'}`, fp === 0 && caught === 3 ? 'Perfect detection: every attack caught and no false alarms.' : 'Aim for all attacks caught and no false alarms.') } }, 'Run rules on the traffic')
+      ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-row' }, portSel, cont, add), list, h('div', { class: 'gk-row' }, run, h('button', { class: 'gk-link', onclick: () => { rules.length = 0; drawRules(); table.replaceChildren() } }, 'Clear rules')), table)); ctx.result('idle', 'Nine packets, no rules yet', 'Add a rule, then run it.')
+    }
+  })
+
   return M
 })()

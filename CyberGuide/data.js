@@ -1716,6 +1716,266 @@ Defender note: servers should only allow the methods they need, and never let GE
       examTip: 'Know the tools (Wireshark, tcpdump), the difference between capture and display filters, the TCP handshake, and that port mirroring (SPAN) is how monitoring gets traffic on a switched network.',
       facts: ['Wireshark is a GUI, tcpdump is command line', 'Capture filters limit recording, display filters limit viewing', 'Follow TCP stream reads one conversation', 'TCP handshake is SYN, SYN-ACK, ACK', 'Cleartext protocols expose credentials', 'SPAN port mirrors traffic for monitoring', 'Capture only networks you are authorized to monitor'],
       tryTip: 'Download a sample capture from the Wireshark wiki, open it, apply the display filter http and follow a stream to see how readable plain HTTP is.'
+    },
+    {
+      id: 'url-journey', title: 'What Happens When You Type a URL (End to End)', tags: ['basics', 'net'],
+      chain: ['Browser checks caches', 'DNS turns the name into an IP', 'TCP handshake opens the connection', 'TLS builds an encrypted tunnel', 'HTTP request and response, then the page renders'],
+      blurb: 'Okay so this is the favorite interview question in security, because the answer touches almost everything: DNS, TCP, TLS, HTTP, cookies, caches. If you can narrate this trip out loud, you can find where an attack or a failure lives.',
+      detail: `<strong>The journey for https://example.com/login</strong>
+1. <strong>Browser cache and HSTS</strong>: does the browser already know this site, or that it must use HTTPS?
+2. <strong>DNS resolution</strong>: the name becomes an IP. Browser cache, then OS cache, then the resolver (your router or ISP), which asks root, TLD (.com) and authoritative servers if it does not know. Records you meet: A (IPv4), AAAA (IPv6), CNAME (alias), MX (mail), TXT (verification, SPF).
+3. <strong>Routing</strong>: your machine sends packets to its gateway (ARP finds the gateway MAC on the local network), NAT rewrites addresses at the edge, and routers forward hop by hop.
+4. <strong>TCP three-way handshake</strong>: SYN, SYN-ACK, ACK. Reliable connection to port 443.
+5. <strong>TLS handshake</strong>: the server shows its certificate, the browser checks it chains to a trusted authority and matches the name, then both sides agree on session keys. From here the traffic is encrypted.
+6. <strong>HTTP request</strong>: <code>GET /login</code> with headers (Host, Cookie, User-Agent). A load balancer or CDN may answer, a web application firewall may inspect it.
+7. <strong>Server side</strong>: the app checks the session, maybe queries a database, builds the response.
+8. <strong>HTTP response</strong>: status code, headers (Set-Cookie, CSP, HSTS) and the body.
+9. <strong>Rendering</strong>: the browser parses HTML, fetches CSS, JavaScript, images (more requests), and runs scripts.
+
+<strong>Where attacks and defenses live</strong>
+• DNS: spoofing and poisoning (defense: DNSSEC, secure resolvers). 
+• ARP: spoofing on the local network (defense: dynamic ARP inspection, segmentation).
+• TCP: SYN floods (defense: SYN cookies, rate limiting).
+• TLS: fake or expired certificates, downgrade attempts (defense: HSTS, certificate validation, modern TLS).
+• HTTP: injection, broken access control, cookie theft (defense: validation, secure cookie flags, WAF).
+
+<strong>Great milestone</strong>: explain this trip to a friend in two minutes, and name one thing that can go wrong at each step. In Wireshark you can watch steps 2 to 6 on your own machine.`,
+      memory: 'Name, number, connect, encrypt, ask, answer, draw. DNS, TCP, TLS, HTTP, render. Every layer is a place to break things or to defend them.',
+      examTip: 'Be ready to order the steps: DNS resolution, TCP handshake, TLS handshake, HTTP request, response. Know ARP resolves IP to MAC on the local network, and that TLS validates the certificate chain and server name.',
+      facts: ['DNS turns names into IPs (A, AAAA, CNAME, MX, TXT records)', 'TCP handshake is SYN, SYN-ACK, ACK', 'TLS checks the certificate chain and server name, then sets session keys', 'HTTP request has method, path, headers and optional body', 'ARP maps IP to MAC on the local network', 'HSTS tells browsers to always use HTTPS'],
+      tryTip: 'Play "What happens when you type a URL" in the WHITE HAT game, then watch the same steps in a real Wireshark capture.'
+    },
+    {
+      id: 'linux-permissions-users', title: 'Linux Users, Permissions and Services', tags: ['basics', 'sec'],
+      chain: ['Everything is a file with an owner', 'Read, write, execute bits per role', 'Users and groups decide access', 'sudo lends power temporarily', 'Services and logs show what is running'],
+      blurb: 'Okay so Linux security starts with one question: who owns this file and who may touch it? Get permissions right and half of privilege escalation disappears. Get them wrong and a boring script becomes a root key.',
+      detail: `<strong>Reading a permission string</strong>: <code>-rwxr-x---</code> means: file type (<code>-</code> file, <code>d</code> directory), then three groups of three: <strong>owner</strong>, <strong>group</strong>, <strong>others</strong>. Each has read (r=4), write (w=2), execute (x=1). So rwx = 7, r-x = 5, --- = 0, and that file is <code>750</code>.
+
+<strong>Commands to know</strong>
+• <code>ls -l</code> show permissions and owners. <code>whoami</code>, <code>id</code> who am I and which groups.
+• <code>chmod 640 notes.txt</code> set permissions. <code>chown alice:staff file</code> change owner and group.
+• <code>sudo command</code> run one command as root (if allowed in sudoers). <code>su - user</code> switch user.
+• <code>ps aux</code> processes, <code>ss -tulpn</code> listening ports, <code>systemctl status ssh</code> services.
+• Logs: <code>/var/log/auth.log</code> (logins), <code>/var/log/syslog</code>, <code>journalctl -u ssh</code>.
+
+<strong>Special bits (audit them!)</strong>
+• <strong>SUID</strong> (shown as <code>s</code>): the program runs with its owner's rights, often root. Powerful and risky.
+• <strong>SGID</strong> and the <strong>sticky bit</strong> (on /tmp, stops users deleting each other's files).
+• World-writable files and directories are a classic weakness.
+
+<strong>Key files</strong>: <code>/etc/passwd</code> (users), <code>/etc/shadow</code> (password hashes, readable only by root), <code>/etc/sudoers</code> (who may sudo), <code>~/.ssh/authorized_keys</code> (keys allowed to log in).
+
+<strong>Hardening checklist</strong>
+• Least privilege: no daily use of root, tight sudo rules. Strong permissions on secrets (<code>chmod 600</code> private keys).
+• SSH: keys instead of passwords, disable root login, restrict users.
+• Remove unneeded services and packages, patch regularly, enable a firewall (ufw, nftables), watch auth logs.
+• Know your umask (default permissions for new files).
+
+<strong>Practice</strong>: use the WHITE HAT permissions mission, then your own Linux VM. Break something, read the log, fix it.`,
+      memory: 'Owner, group, others, times read, write, execute. 7 is everything, 5 is read and run, 0 is nothing. SUID is a loaded gun: audit it. Least privilege is the safety.',
+      examTip: 'Decode numeric permissions (755, 644, 600), know that SUID runs as the file owner, that /etc/shadow holds hashes, and that disabling password and root SSH logins is a standard hardening step.',
+      facts: ['r=4, w=2, x=1, so 7 is rwx and 5 is r-x', 'chmod changes permissions, chown changes owner', 'SUID makes a program run as its owner', '/etc/shadow holds password hashes', 'sudo grants temporary elevated rights', 'Use SSH keys and disable root login', 'auth.log records logins'],
+      tryTip: 'Run ls -l in your home folder and decode each permission string into numbers, then check with stat.'
+    },
+    {
+      id: 'git-docker-workflow', title: 'Git, Docker and Notes: Your Lab Workflow', tags: ['basics'],
+      chain: ['Notes capture what you tried', 'Git tracks your scripts', 'Docker runs vulnerable labs safely', 'Snapshots let you undo mistakes', 'Write-ups prove you understood'],
+      blurb: 'Okay so the people who get hired are not the ones who ran the most tools, they are the ones who can show a tidy trail of what they learned. A note system, a Git repo and a disposable lab are the unglamorous trio behind every good tester.',
+      detail: `<strong>Notes</strong>: use anything searchable (Obsidian, Notion, plain Markdown, CherryTree). Per lab note: goal, commands used, what worked, what failed, how to fix it. Future you will thank present you.
+
+<strong>Git in five commands</strong>
+• <code>git init</code> start tracking a folder. <code>git add .</code> stage changes. <code>git commit -m "message"</code> save a snapshot.
+• <code>git log</code> history. <code>git diff</code> what changed. <code>git push</code> publish to a remote (GitHub).
+• Keep your scripts and write-ups in a repo. <strong>Never commit secrets</strong> (API keys, passwords, private keys). Use a <code>.gitignore</code> and secret scanners, because bots scrape public repos within minutes.
+• Your GitHub history is a portfolio. Employers read it.
+
+<strong>Docker for labs</strong>
+• A <strong>container</strong> is a lightweight isolated process bundle, an <strong>image</strong> is its blueprint.
+• <code>docker run -p 3000:3000 bkimminich/juice-shop</code> launches OWASP Juice Shop, a deliberately vulnerable app, in seconds. <code>docker ps</code>, <code>docker stop</code>, <code>docker rm</code> manage it.
+• Bind labs to <code>127.0.0.1</code> or an isolated network so a vulnerable app is not reachable by others. Containers share the host kernel, so they are not a perfect security boundary.
+
+<strong>Virtual machines and snapshots</strong>: VirtualBox or VMware with a <strong>host-only network</strong> for vulnerable VMs (Metasploitable, DVWA). Take a snapshot before experiments, restore after.
+
+<strong>Write-ups</strong>: after each lab or CTF, write what the weakness was, how you found it and how to fix it. Teaching it is the fastest way to remember it, and it is also your reporting practice.
+
+<strong>Safety rules</strong>: isolate vulnerable machines, never expose them to the internet, keep your real data off the lab, and only test what you own or have permission for.`,
+      memory: 'Notes remember, Git tracks, Docker spawns disposable labs, snapshots undo. No secrets in repos, no vulnerable boxes on the real network.',
+      examTip: 'Know that containers share the host kernel (weaker isolation than VMs), that secrets must not be committed to repositories, and that isolated lab networks keep vulnerable systems contained.',
+      facts: ['Git tracks changes: init, add, commit, push', 'Never commit secrets to a repository', 'A container is a running isolated process, an image is its blueprint', 'Containers share the host kernel', 'Use a host-only network for vulnerable VMs', 'Snapshots let you roll back a lab', 'Write-ups turn labs into skill'],
+      tryTip: 'Install Docker, run Juice Shop bound to localhost only, solve one challenge, and write a three-line note about it in a Git repo.'
+    },
+    {
+      id: 'vuln-assessment-methodology', title: 'Vulnerability Assessment Method: Scope, Validate, Prioritize, Retest', tags: ['basics', 'sec', 'off'],
+      chain: ['Agree the scope in writing', 'Map assets and attack surface', 'Scan, then validate by hand', 'Rate risk with context', 'Report fixes and retest'],
+      blurb: 'Okay so running a scanner is not an assessment, it is pressing a button. The real job is deciding what is real, what matters and what to fix first. Plot twist: a scanner will happily scream CRITICAL about something harmless, and stay silent about something that sinks you.',
+      detail: `<strong>The loop</strong>
+1. <strong>Scope and rules of engagement</strong>: what, when, how hard, who to call if something breaks. In writing.
+2. <strong>Asset discovery and attack surface</strong>: what exists, what faces the internet, what is forgotten (shadow IT).
+3. <strong>Scan</strong>: Nessus, OpenVAS, Nikto, Nmap scripts. Authenticated scans see far more than unauthenticated ones.
+4. <strong>Validate manually</strong>: confirm each finding. Scanners produce <strong>false positives</strong> (reports a flaw that is not there) and <strong>false negatives</strong> (miss a real one).
+5. <strong>Prioritize with context</strong>: CVSS gives a base severity, but real risk = likelihood x impact for THIS business. Is it internet-facing? Is a public exploit available (check EPSS or the KEV list)? What data sits behind it? A medium bug on the payments server can beat a critical on a test box.
+6. <strong>Report</strong>: clear evidence, impact, a specific fix, and a deadline suggestion.
+7. <strong>Remediate and retest</strong>: confirm the fix really worked. Many "fixed" bugs are not.
+
+<strong>Scanner limits</strong>: they are noisy (can slow fragile systems), cannot understand business logic (like skipping a payment step), and miss chained issues. Humans find those.
+
+<strong>Reading a finding</strong>: ID (CVE), affected host and service, version evidence, severity, exploit availability, recommended fix (patch, config, compensating control).
+
+<strong>Good habits</strong>: keep a findings table (ID, host, evidence, status), test scanner settings on a lab first, scan in agreed windows, and treat scan results as sensitive data (they are a map of your weak spots).
+
+<strong>Common mistakes</strong>: reporting raw scanner output, ignoring context, scanning without authorization, not retesting.`,
+      memory: 'Scope, discover, scan, validate, prioritize, report, retest. The scanner finds candidates, your brain decides what is true and what matters.',
+      examTip: 'Know false positive vs false negative, authenticated vs unauthenticated scans, that CVSS is a base score and must be adjusted by context and exploitability, and that retesting confirms remediation.',
+      facts: ['Scope and rules of engagement come first', 'False positive reports a flaw that is not real', 'Authenticated scans find more', 'CVSS is a starting point, not the whole risk decision', 'Check exploit availability (KEV, EPSS)', 'Always retest after remediation', 'Scan results are sensitive data'],
+      tryTip: 'Play the "Scanner says critical" mission in the WHITE HAT game to practice validating and ranking findings.'
+    },
+    {
+      id: 'pentest-reporting-practice', title: 'Writing a Report That Gets Fixed', tags: ['basics', 'off'],
+      chain: ['Executive summary for leaders', 'Scope and method for context', 'Findings with evidence', 'Impact and fix per finding', 'Retest results close the loop'],
+      blurb: 'Okay so clients do not pay for your cool exploit, they pay for the document that makes their problem go away. A brilliant finding with a terrible report fixes nothing. This is the skill that separates hobbyists from professionals.',
+      detail: `<strong>Structure that works</strong>
+1. <strong>Executive summary</strong> (one page, no jargon): what was tested, the overall risk, the top three things to fix, in business language.
+2. <strong>Scope and methodology</strong>: what was included and excluded, dates, tools, standards followed (OWASP, PTES).
+3. <strong>Findings</strong>, each with the same template:
+   • <strong>Title</strong> and ID
+   • <strong>Severity</strong> and why (impact and likelihood)
+   • <strong>Affected assets</strong>
+   • <strong>Description</strong>: what is wrong, in plain words
+   • <strong>Evidence and reproduction steps</strong>: screenshots, requests and responses, exact steps so a developer can see it
+   • <strong>Business impact</strong>: what could an attacker do with this
+   • <strong>Remediation</strong>: specific fix, with a code or config example
+   • <strong>References</strong>: CVE, CWE, OWASP page
+4. <strong>Positive observations</strong>: what they did well (builds trust).
+5. <strong>Appendices</strong>: raw output, tool versions.
+6. <strong>Retest results</strong>: fixed, partially fixed, not fixed.
+
+<strong>Writing tips</strong>
+• Write for two readers: a manager (what and why it matters) and an engineer (how to reproduce and fix).
+• Be precise, neutral and calm. No blame, no hype, no "easily hacked".
+• One finding, one problem. Group by root cause if many are the same.
+• Redact real credentials and personal data in evidence. Handle the report as confidential.
+
+<strong>Severity words</strong>: critical, high, medium, low, informational. Define them in the report so everyone agrees.
+
+<strong>Responsible disclosure</strong>: if you find a bug outside a contract (for example while doing bug bounty), follow the program rules or a coordinated disclosure policy. Give the owner time to fix, do not publish exploit details early, and never access more data than needed to prove the issue.
+
+<strong>Practice</strong>: after every CTF or lab, write a mini report. It is the best portfolio piece you can have.`,
+      memory: 'Exec summary for the boss, evidence for the engineer, fix for everyone. If they cannot reproduce it, they will not fix it. Calm, precise, no drama.',
+      examTip: 'Know the sections of a pentest report, that severity combines impact and likelihood, that reproduction steps let developers fix the issue, and that sensitive data in evidence must be protected.',
+      facts: ['Executive summary is for non-technical leaders', 'Each finding needs evidence, impact and remediation', 'Reproduction steps let developers verify and fix', 'Define severity levels in the report', 'Redact credentials and personal data', 'Include retest results', 'Follow coordinated disclosure rules'],
+      tryTip: 'Pick any lab bug you solved and write a one-page report using the finding template above, then ask a friend to reproduce it from your steps.'
+    },
+    {
+      id: 'zeek-suricata-detection', title: 'Network Detection with Zeek and Suricata', tags: ['sec', 'net'],
+      chain: ['Sensor watches a copy of the traffic', 'Suricata matches signatures', 'Zeek writes rich logs of behavior', 'Alerts and logs flow to the SIEM', 'Analysts tune and investigate'],
+      blurb: 'Okay so an intrusion detection system is the security camera with a brain. Suricata and Snort shout when a packet matches a known bad pattern. Zeek does not shout, it takes meticulous notes of everything, so you can investigate later. Smart teams run both.',
+      detail: `<strong>IDS vs IPS</strong>: an <strong>IDS</strong> (detection) watches and alerts. An <strong>IPS</strong> (prevention) sits inline and can also block. Placement: usually on a <strong>SPAN/mirror port</strong> or network tap so it sees a copy of the traffic.
+
+<strong>Suricata and Snort (signature-based)</strong>: rules describe what to look for. A simplified rule:
+<code>alert tcp any any -> $HOME_NET 22 (msg:"SSH brute force"; flags:S; threshold: type both, track by_src, count 5, seconds 60; sid:1000001;)</code>
+Parts: action, protocol, source and destination, then options in parentheses (message, content to match, thresholds, unique id). Suricata is multi-threaded and also logs protocol metadata. Signature sets: Emerging Threats and others.
+
+<strong>Zeek (behavior and logs)</strong>: instead of rules, it turns traffic into structured logs: <code>conn.log</code> (every connection), <code>dns.log</code>, <code>http.log</code>, <code>ssl.log</code>, <code>files.log</code>. Perfect for hunting: "which hosts talked to this IP?", "any DNS names with weird length?". Scripts can add custom detection.
+
+<strong>Detection styles</strong>
+• <strong>Signature</strong>: fast, precise for known threats, blind to new ones.
+• <strong>Anomaly/behavior</strong>: finds the unusual, but noisy.
+• Best practice: combine both and feed alerts to a SIEM.
+
+<strong>Tuning is the real work</strong>: a default rule set drowns you in false positives. Disable noisy rules, add allow-lists, and measure alert quality. An alert nobody trusts is the same as no alert.
+
+<strong>Limits</strong>: encrypted traffic hides payloads (so use metadata, TLS fingerprints, DNS logs and endpoint telemetry), and attackers can evade by fragmenting or tunneling. Do not rely on one sensor.
+
+<strong>Lab ideas</strong>: install Suricata on a VM, replay sample pcaps (tcpreplay, public malware-traffic-analysis samples), read the alerts, and write one custom rule.`,
+      memory: 'Suricata shouts when it recognizes a pattern, Zeek quietly writes everything down. Place sensors where traffic is visible, tune the noise, and ship alerts to the SIEM.',
+      examTip: 'Know IDS vs IPS (inline blocking), signature vs anomaly detection, that a SPAN port feeds sensors, and that tuning reduces false positives. Encrypted traffic limits payload inspection.',
+      facts: ['IDS detects, IPS can block inline', 'Suricata and Snort are signature based', 'Zeek produces structured behavior logs like conn.log and dns.log', 'A SPAN port or tap gives sensors a copy of traffic', 'Tuning reduces false positives', 'Encryption limits payload inspection', 'Feed alerts into a SIEM'],
+      tryTip: 'In the WHITE HAT game, build a Suricata-style rule that catches the bad packets but lets the normal ones through.'
+    },
+    {
+      id: 'indicators-of-compromise', title: 'Indicators of Compromise and Threat Hunting Basics', tags: ['sec'],
+      chain: ['Evidence an intrusion leaves behind', 'IOCs: hashes, IPs, domains, files', 'Match them against your logs', 'Hunt for behavior, not just names', 'Share and expire indicators'],
+      blurb: 'Okay so every break-in leaves footprints: a strange file hash, a connection to an evil domain, a new admin account at 3am. Those footprints are called indicators of compromise (IOCs). Defenders collect them, search for them, and trade them like gossip.',
+      detail: `<strong>Types of IOCs</strong>
+• <strong>File hashes</strong> (SHA-256 of a malicious file), file names and paths.
+• <strong>IP addresses and domains</strong> used for command and control or phishing.
+• <strong>URLs, email addresses, subject lines</strong> from phishing campaigns.
+• <strong>Registry keys, scheduled tasks, services</strong> used for persistence.
+• <strong>Behavior</strong>: unusual login times, odd process trees, large outbound transfers.
+
+<strong>The pyramid of pain</strong>: hashes and IPs are easy for attackers to change (low pain for them). Tools and, above all, <strong>TTPs</strong> (tactics, techniques and procedures) are hard to change. Detecting behavior hurts the attacker far more than blocking one address. MITRE ATT&CK catalogs these behaviors.
+
+<strong>Using IOCs</strong>
+• Feed lists into the SIEM, EDR or firewall for matching and blocking. Threat intelligence platforms and formats (STIX/TAXII, MISP) share them.
+• <strong>IOCs go stale</strong>: IPs get reused by innocent people. Add context, source, confidence and expiry.
+• <strong>Hash lookups</strong>: VirusTotal and similar services tell you if a file is known bad. <strong>Never upload sensitive internal documents to public services.</strong>
+
+<strong>Threat hunting</strong>: proactively searching for threats nobody alerted on. Start with a hypothesis ("an attacker with stolen credentials is moving between servers"), pick data (logs, EDR), search, and turn what you learn into a new detection. Typical hunts: rare processes, unusual parent-child processes, long connections to rare domains, beaconing (regular timing), new autostart entries.
+
+<strong>Python tie-in</strong>: counting and filtering log lines (like the Catch the attacker mission) is exactly a baby hunt.
+
+<strong>Incident response link</strong>: IOCs help scope an incident (which machines are touched), contain it (block them) and eradicate it (find leftovers).`,
+      memory: 'Footprints of the bad guy: hashes, IPs, domains, odd behavior. Hashes are cheap to change, behavior is expensive, so hunt behavior. IOCs expire, so keep context.',
+      examTip: 'Know the common IOC types, that threat intel is shared via feeds (STIX/TAXII), that IOCs have a lifespan, and that threat hunting is proactive and hypothesis driven.',
+      facts: ['IOCs include hashes, IPs, domains, URLs and registry keys', 'TTPs are harder for attackers to change than hashes', 'MITRE ATT&CK maps adversary behaviors', 'IOCs go stale and need context and expiry', 'Hunting starts from a hypothesis', 'STIX and TAXII share threat intelligence', 'Do not upload sensitive files to public scanners'],
+      tryTip: 'Take the failed-login log from the Catch the attacker mission and write down three IOCs you could hand to a firewall team.'
+    },
+    {
+      id: 'containers-docker-kubernetes', title: 'Containers, Docker and Kubernetes Security', tags: ['sec', 'arch'],
+      chain: ['Images package an app', 'Containers share the host kernel', 'Misconfigurations break isolation', 'Kubernetes adds control planes and secrets', 'Scan, restrict and monitor'],
+      blurb: 'Okay so containers are the shipping boxes of modern software, and Kubernetes is the port that moves thousands of them. They are fast and everywhere. They are also full of classic mistakes: privileged containers, old images, secrets baked in.',
+      detail: `<strong>Basics</strong>: an <strong>image</strong> is a layered blueprint, a <strong>container</strong> is a running instance. Containers use Linux <strong>namespaces</strong> (isolation of processes, network) and <strong>cgroups</strong> (resource limits) but <strong>share the host kernel</strong>, so a kernel bug or bad config can break out. VMs have stronger isolation.
+
+<strong>Docker risks and fixes</strong>
+• <strong>Vulnerable or untrusted images</strong>: pull from trusted registries, pin versions, scan with Trivy or Grype, use minimal base images.
+• <strong>Running as root</strong> inside the container: set a non-root USER.
+• <strong>Privileged mode</strong> (<code>--privileged</code>) and mounting the Docker socket (<code>/var/run/docker.sock</code>) hand the host over. Avoid both.
+• <strong>Secrets in images or environment variables</strong>: use a secrets manager or orchestrator secrets.
+• <strong>Exposed ports</strong> and the Docker daemon API exposed to the network (a famous cryptomining entry point).
+• Drop unneeded capabilities, use read-only filesystems, set resource limits.
+
+<strong>Kubernetes (K8s) in plain words</strong>: a <strong>cluster</strong> has a <strong>control plane</strong> (API server, etcd storing state) and <strong>nodes</strong> running <strong>pods</strong> (groups of containers). Key security pieces:
+• <strong>RBAC</strong>: who can do what through the API. Avoid cluster-admin everywhere.
+• <strong>Network policies</strong>: by default pods can talk to all pods. Restrict them.
+• <strong>Secrets</strong> are only base64 encoded unless you enable encryption at rest.
+• <strong>Pod security standards</strong>: block privileged pods and host access.
+• Protect the API server and kubelet, patch the cluster, audit logs on.
+
+<strong>Supply chain</strong>: sign images, verify provenance, keep a software bill of materials (SBOM), and scan in the CI pipeline.
+
+<strong>Practice</strong>: run intentionally vulnerable labs (Kubernetes Goat, bWAPP in Docker) in your own lab only, never against a real cluster.`,
+      memory: 'Containers share the kernel, so isolation is thin. No root, no privileged, no socket mounts, no secrets in images. In Kubernetes: RBAC, network policies, scan images, protect the API server.',
+      examTip: 'Know that containers share the host kernel (less isolation than VMs), that privileged containers and exposed Docker sockets are dangerous, that image scanning and least privilege apply, and what RBAC and network policies do in Kubernetes.',
+      facts: ['Containers share the host kernel', 'Namespaces isolate, cgroups limit resources', 'Never mount the Docker socket into untrusted containers', 'Scan images with tools like Trivy', 'Kubernetes secrets are base64 unless encrypted at rest', 'Network policies restrict pod traffic', 'RBAC controls API permissions'],
+      tryTip: 'Run docker run --rm alpine id to see you are root by default, then add --user 1000 and compare.'
+    },
+    {
+      id: 'cicd-secrets-iac', title: 'CI/CD, Secrets and Infrastructure as Code Security', tags: ['sec', 'arch'],
+      chain: ['Code is pushed to a repo', 'Pipeline builds and tests it', 'Secrets let it deploy', 'Infrastructure is defined as code', 'Scan and gate every step'],
+      blurb: 'Okay so modern companies ship code through automated pipelines (CI/CD) and describe their servers in files (infrastructure as code). That is awesome for speed and terrifying for security: one leaked token or one bad template can expose everything in seconds.',
+      detail: `<strong>CI/CD</strong>: <strong>continuous integration</strong> builds and tests every change, <strong>continuous delivery or deployment</strong> pushes it to production. The pipeline holds powerful credentials, which makes it a prime target.
+
+<strong>Secrets management</strong>
+• Secrets are API keys, passwords, tokens, certificates. <strong>Never in source code, never in logs, never in images.</strong>
+• Use a vault (HashiCorp Vault, AWS Secrets Manager, Azure Key Vault) and short-lived credentials (OIDC federation instead of static keys).
+• Scan for leaked secrets (gitleaks, trufflehog) in commits and history. If a secret leaked, <strong>rotate it immediately</strong>, deleting the commit is not enough.
+
+<strong>Pipeline attack surface</strong>
+• Malicious pull requests running untrusted code with secrets, compromised third-party actions or plugins, poisoned dependencies (typosquatting, dependency confusion), unprotected main branch.
+• <strong>Defenses</strong>: least-privilege pipeline credentials, protected branches and required reviews, pin dependencies and actions by hash, separate build and deploy permissions, sign artifacts, audit logs.
+
+<strong>Infrastructure as Code (IaC)</strong>: Terraform, CloudFormation, Ansible and Kubernetes manifests define servers, networks and permissions as text. Benefits: repeatable and reviewable. Risks: a single wrong line can open a storage bucket to the world or create an over-permissive role.
+• Scan IaC before deploy (Checkov, tfsec, KICS) for public buckets, open security groups, missing encryption.
+• Review changes like code and keep state files (they can hold secrets) encrypted and access controlled.
+• Watch for <strong>configuration drift</strong> (manual changes that differ from code).
+
+<strong>DevSecOps</strong> means putting security checks into the pipeline: SAST (static code analysis), SCA (dependency scanning), secrets scanning, container and IaC scanning, DAST (dynamic testing of a running app). Fail the build on serious findings, and keep the noise low so developers trust it.
+
+<strong>Practice</strong>: make a throwaway repo, commit a fake key, and watch a secrets scanner catch it. Then rotate it.`,
+      memory: 'The pipeline holds the keys to the kingdom. Keep secrets in a vault, give the pipeline the least power, scan code, dependencies, containers and IaC, and rotate anything that leaks.',
+      examTip: 'Know that secrets belong in a vault not in code, that a leaked secret must be rotated, that IaC should be scanned before deployment, and the difference between SAST, SCA and DAST.',
+      facts: ['Never store secrets in source code', 'Rotate any leaked secret immediately', 'Use short-lived credentials and OIDC where possible', 'IaC includes Terraform, CloudFormation and Ansible', 'Scan IaC for public buckets and open ports', 'SAST scans code, SCA scans dependencies, DAST tests a running app', 'Pin dependencies and protect branches'],
+      tryTip: 'Install gitleaks, commit a file containing a fake AWS-style key to a scratch repo, and run the scanner.'
     }
   ]
 },
@@ -2327,6 +2587,218 @@ Use this section to ask of every system: "If one machine is compromised, how far
       examTip: 'Know offline vs online attacks, dictionary vs brute force, spraying vs stuffing, and that salts defeat rainbow tables. Know bcrypt, scrypt and Argon2 are preferred for password storage and MFA is the best mitigation for stolen passwords.',
       facts: ['John and Hashcat crack hashes offline, Hydra guesses against live logins', 'Salting defeats rainbow tables', 'bcrypt, scrypt and Argon2 are slow by design', 'Fast hashes like MD5 are bad for passwords', 'Password spraying tries a few passwords across many accounts', 'Credential stuffing reuses leaked logins from other sites', 'MFA blunts cracked or stolen passwords'],
       tryTip: 'Play the "Why weak passwords fall" mission in the WHITE HAT game: you crack a toy hash in Python and then add a lockout.'
+    },
+    {
+      id: 'idor-bola-access-control', title: 'Broken Access Control: IDOR and BOLA', tags: ['off', 'sec'],
+      chain: ['App uses an ID in the request', 'Server fetches that object', 'No check that it belongs to you', 'Change the ID, see someone else data', 'Check ownership on every request'],
+      blurb: 'Okay so the number one bug in the real world is boringly simple: the app asks which order you want and never asks whether it is YOUR order. Change 101 to 102 and you are reading a stranger invoice. No clever hacking, just missing a check.',
+      detail: `<strong>The pattern</strong>: a URL or API call contains an object identifier: <code>/orders/101</code>, <code>/api/users/57/profile</code>, <code>?invoice=9912</code>. If the server returns whatever object matches the ID without confirming that the logged-in user may see it, that is an <strong>IDOR</strong> (Insecure Direct Object Reference). In APIs the same flaw is called <strong>BOLA</strong> (Broken Object Level Authorization), the top item on the OWASP API Security list. It lives under <strong>Broken Access Control</strong>, number one on the OWASP Top 10.
+
+<strong>Variations</strong>
+• <strong>Horizontal</strong>: reading another user of the same level (neighbor orders).
+• <strong>Vertical</strong>: reaching admin functions as a normal user (<code>/admin/deleteUser</code>) when only the menu is hidden.
+• <strong>Function level</strong>: using an HTTP method the UI never shows (a normal user can send DELETE).
+• Predictable IDs (1, 2, 3...) make it easy, but <strong>random IDs are not a fix</strong>, they only make guessing harder. The check is the fix.
+
+<strong>Why it happens</strong>: developers authenticate (who are you?) but forget to authorize (may you?) every object. Frontends hide buttons, and hiding is not security.
+
+<strong>How testers verify (authorized only)</strong>: create two test accounts, copy a request from account A, replay it with account B session, and see if B can read or change A data. Proxy tools (Burp, ZAP) make this easy.
+
+<strong>Defenses</strong>
+• Deny by default. On <strong>every request</strong>, verify the user owns or may access that object, on the server.
+• Use the session to find the object (<code>my orders</code>), not an ID the client supplies.
+• Centralize authorization logic, write automated tests with two users.
+• Use unguessable IDs as defense in depth, log and alert on enumeration (many sequential IDs).
+• Rate-limit and monitor.
+
+<strong>Why it matters</strong>: IDOR bugs have exposed millions of records at once (medical, billing, ID documents). They are easy to find, which means attackers find them first.`,
+      memory: 'Authenticated is not authorized. Every object request needs a server-side "is this yours?" check. Random IDs slow guessing, they do not replace the check.',
+      examTip: 'Know IDOR/BOLA means missing object-level authorization, that it is part of Broken Access Control (OWASP Top 10 number one), and that the fix is a server-side ownership check on every request, not hidden buttons or obscure IDs.',
+      facts: ['IDOR means a user can access objects by changing an identifier', 'BOLA is the API version of IDOR', 'Broken Access Control is number one on the OWASP Top 10', 'Authentication is not authorization', 'Hidden UI elements are not access control', 'Random IDs are only defense in depth', 'Test with two accounts'],
+      tryTip: 'Play the "Someone else order" mission in the WHITE HAT game, then try the same idea on OWASP Juice Shop in your own lab.'
+    },
+    {
+      id: 'ssrf-defense', title: 'SSRF: Making the Server Fetch Things for You', tags: ['off', 'sec'],
+      chain: ['App fetches a URL you give it', 'Server sits inside the network', 'You aim it at internal targets', 'Cloud metadata or internal admin answers', 'Allow-lists and network rules stop it'],
+      blurb: 'Okay so some apps have a feature that says "paste a URL and we will fetch it" (previews, imports, webhooks). Plot twist: the server doing the fetching lives inside the company network, so an attacker can borrow its trusted position. That is SSRF, server-side request forgery.',
+      detail: `<strong>How it works</strong>: the app takes a URL from the user and requests it from the <strong>server</strong>. If unchecked, the attacker supplies an internal address instead of a public one: <code>http://127.0.0.1/admin</code>, <code>http://10.0.0.8:8080</code>, or the cloud <strong>metadata service</strong> at <code>169.254.169.254</code>, which can reveal temporary cloud credentials. The server acts as a proxy into places the attacker could not reach.
+
+<strong>Famous impact</strong>: SSRF against cloud metadata endpoints has been involved in major cloud breaches. It also reaches internal dashboards, databases and admin panels that assume "internal means safe".
+
+<strong>Variants</strong>
+• <strong>Basic</strong>: response is shown to the attacker.
+• <strong>Blind</strong>: no response, but side effects or timing reveal results.
+• Bypass tricks target weak filters: different IP encodings, DNS names pointing to internal IPs, redirects from an allowed site to an internal one, odd URL schemes.
+
+<strong>Defenses (layered)</strong>
+• <strong>Allow-list</strong> exactly which hosts or domains the feature may call, not a block-list of bad ones.
+• Resolve DNS yourself, check the final IP is public, and block private ranges (10.x, 172.16-31.x, 192.168.x, 127.x, 169.254.x). Re-check after redirects or disable redirects.
+• Allow only http and https schemes, and fixed ports.
+• Cloud: use <strong>IMDSv2</strong> (token required for metadata), give workloads minimal roles, so stolen credentials do little.
+• Network segmentation and egress filtering so the app server cannot reach sensitive internal services, and run the fetcher in an isolated, low-privilege component.
+• Do not return raw responses to users, log and alert on odd fetches.
+
+<strong>Authorized practice</strong>: intentionally vulnerable labs (PortSwigger Academy SSRF labs, OWASP Juice Shop, WebGoat). Never aim SSRF payloads at a real company without written permission.`,
+      memory: 'The server fetching your URL is a free ride into the internal network. Allow-list destinations, block private ranges, require IMDSv2, and segment so the fetcher cannot reach crown jewels.',
+      examTip: 'Know SSRF means making the server send requests on the attacker behalf, that cloud metadata (169.254.169.254) is a classic target, and that allow-lists, IMDSv2, egress filtering and segmentation are the main defenses.',
+      facts: ['SSRF makes the server issue requests for the attacker', 'Cloud metadata at 169.254.169.254 is a classic target', 'Allow-lists beat block-lists', 'Block private IP ranges after DNS resolution', 'IMDSv2 requires a session token', 'Egress filtering limits internal reach', 'Blind SSRF shows no response but has side effects'],
+      tryTip: 'Draw your app on paper: which internal services could the "fetch a URL" feature reach? Every arrow is a risk to remove.'
+    },
+    {
+      id: 'file-and-command-injection', title: 'File Uploads, Path Traversal and Command Injection', tags: ['off', 'sec'],
+      chain: ['App accepts files or file names', 'Input reaches the file system or shell', 'Attacker escapes the intended folder or command', 'Server runs or reveals something unintended', 'Validate, isolate and avoid the shell'],
+      blurb: 'Okay so these three bugs are cousins: the app lets user input touch the file system or the operating system. Upload a sneaky file, add ../ to a path, or smuggle a command after a semicolon, and "just a feature" becomes a way in.',
+      detail: `<strong>1. Unrestricted file upload</strong>: the app accepts a file and stores it somewhere the web server may <em>execute</em> it. If a script lands in a web-accessible folder, the attacker can run code on the server (a web shell). Weak checks: trusting the file extension, the Content-Type header or the client-side filter.
+• <strong>Defenses</strong>: allow-list extensions and verify the real file type, rename files (random names), store uploads <strong>outside the web root</strong> or in object storage, serve them from a separate domain with no execute rights, limit size, scan for malware, strip image metadata.
+
+<strong>2. Path traversal (directory traversal)</strong>: the app builds a file path from input, for example <code>/download?file=report.pdf</code>. Input like <code>../../etc/passwd</code> climbs out of the folder and reads other files.
+• <strong>Defenses</strong>: never use raw input in paths, map IDs to files, canonicalize the path and confirm it is still inside the allowed directory, run the app with a minimal-permission account.
+
+<strong>3. Command injection</strong>: the app passes input to a shell command (for example a ping tool, an image converter). Characters like <code>;</code>, <code>&&</code>, <code>|</code> end the command and start another. Same root cause as SQL injection: data mixes with code.
+• <strong>Defenses</strong>: do not call a shell. Use library functions, or pass arguments as a list (no shell parsing), strictly validate input against an allow-list, and run with least privilege.
+
+<strong>Common thread</strong>: untrusted input must never decide <em>which file</em> or <em>which command</em> runs. Validate on the server, use safe APIs, and limit what the process can do (sandbox, containers, read-only file systems).
+
+<strong>Related</strong>: local and remote file inclusion (LFI/RFI) load a file chosen by the user as code, and deserialization bugs load attacker-shaped objects. Same family.
+
+<strong>Authorized practice</strong>: DVWA, Juice Shop, PortSwigger labs, in your own isolated lab.`,
+      memory: 'User input must never pick the file or the command. Upload: rename, store outside the web root, no execute. Path: canonicalize and confirm. Command: no shell, pass arguments safely.',
+      examTip: 'Know the fixes: allow-list and verify uploads, store outside the web root, canonicalize paths, avoid shell calls, and run with least privilege. Recognize ../ as path traversal and ; or | as command injection.',
+      facts: ['Uploads should be renamed and stored outside the web root', 'Do not trust file extensions or Content-Type alone', '../ sequences signal path traversal', 'Command injection uses characters like ; && |', 'Avoid calling a shell, use safe library APIs', 'Run applications with least privilege', 'LFI and RFI include files chosen by input'],
+      tryTip: 'In your own DVWA lab, read how the file upload page decides what is allowed, then change the security level and compare.'
+    },
+    {
+      id: 'smuggling-graphql-advanced-web', title: 'Advanced Web Concepts: Request Smuggling and GraphQL', tags: ['off', 'sec'],
+      chain: ['Front end and back end parse HTTP differently', 'A request is split in two ways', 'GraphQL exposes one flexible endpoint', 'Introspection and deep queries cause abuse', 'Consistent parsing and strict limits defend'],
+      blurb: 'Okay so this is the "later, once the basics click" pair. HTTP request smuggling is two servers disagreeing about where a request ends. GraphQL is an API style where the client chooses the shape of the data, which is lovely for developers and a gift for sloppy authorization.',
+      detail: `<strong>HTTP request smuggling (concept level)</strong>
+• Many sites put a <strong>front end</strong> (CDN, proxy, load balancer) before a <strong>back end</strong>. Both must agree where one request ends and the next begins. HTTP has two ways to say it, <code>Content-Length</code> and <code>Transfer-Encoding: chunked</code>.
+• If the two disagree, an attacker can hide a second request inside the first, which the back end then treats as the start of someone else request. Impacts: bypass front-end security rules, poison caches, hijack other users requests.
+• <strong>Defenses</strong>: use HTTP/2 end to end, reject ambiguous requests (both headers), keep front and back end software consistent and patched, normalize requests at the edge. This is an advanced topic, learn it after core web testing.
+
+<strong>GraphQL basics</strong>: one endpoint (often <code>/graphql</code>). The client sends a query describing exactly the fields it wants, and may batch many operations in one call.
+• <strong>Introspection</strong> lets clients ask the API for its entire schema (all types and fields). Great for developers, a map for attackers, so disable it in production unless needed.
+• <strong>Authorization flaws</strong>: the same IDOR/BOLA problems, but per field and per object. Every resolver must check access.
+• <strong>Abuse of flexibility</strong>: deeply nested or huge queries cause denial of service, and batching lets attackers try many passwords or IDs in one request, dodging simple rate limits.
+• <strong>Defenses</strong>: depth and complexity limits, query timeouts, cost analysis, rate limit by operations (not only by requests), authorization in every resolver, disable verbose errors and production introspection, persisted queries.
+
+<strong>Learning path</strong>: master HTTP, sessions, IDOR, injection and XSS first. Then try the PortSwigger Web Security Academy request smuggling and GraphQL labs (authorized, free, safe).`,
+      memory: 'Smuggling: two servers disagree where a request ends, so parse consistently and prefer HTTP/2. GraphQL: one flexible door, so authorize every field and limit depth, batching and introspection.',
+      examTip: 'Recognize that request smuggling comes from front end and back end disagreeing about request boundaries, and that GraphQL needs depth limits, per-resolver authorization and disabled production introspection.',
+      facts: ['Request smuggling exploits disagreement between front end and back end parsing', 'Content-Length and Transfer-Encoding can conflict', 'HTTP/2 end to end reduces smuggling risk', 'GraphQL has one endpoint and flexible queries', 'Introspection reveals the whole schema', 'Query batching can bypass naive rate limits', 'Authorize every resolver'],
+      tryTip: 'Do the free PortSwigger Academy GraphQL labs after you finish the IDOR and SQL injection ones.'
+    },
+    {
+      id: 'web-recon-tools', title: 'Finding Hidden Content: ffuf, Gobuster, Nikto and ZAP', tags: ['off'],
+      chain: ['Pages are linked, but not all pages', 'Wordlists guess hidden paths', 'Scanners check known weak spots', 'Responses are filtered and validated', 'Findings go to the owner with evidence'],
+      blurb: 'Okay so a website shows you the pages it links to, and quietly hides the rest: old backups, admin panels, test folders. Tools like ffuf and Gobuster knock on thousands of guessed doors in seconds. Defenders should know which doors answer before anyone else does.',
+      detail: `<strong>Content discovery</strong> (directory and file brute forcing)
+• <strong>ffuf</strong> and <strong>Gobuster</strong> take a wordlist (common names like <code>admin</code>, <code>backup</code>, <code>.git</code>) and request <code>/word</code> on the target, then show which ones return interesting status codes (200 OK, 301/302 redirects, 403 forbidden). ffuf can also fuzz parameters and subdomains.
+• Wordlists: SecLists is the standard collection. Better lists and smart filtering matter more than raw speed.
+• Read the results by <strong>size and status</strong>: if every miss returns 200 with the same size, filter that size out.
+
+<strong>Nikto</strong>: a classic web server scanner that checks for dangerous files, outdated software and risky configs. It is <strong>noisy</strong> (loud in logs), finds mostly known issues, and has false positives. Good for a first pass in a lab, not a substitute for manual testing.
+
+<strong>OWASP ZAP</strong>: a free proxy and scanner. It can spider a site, passively flag issues (missing headers, cookie flags) while you browse, and actively scan (more intrusive, so only with permission). Great learning tool alongside Burp Community.
+
+<strong>What defenders learn</strong>
+• Hidden is not protected: if a page exists and has no access control, it is reachable by anyone who guesses the name.
+• Remove old backups, <code>.git</code> folders, debug pages, default files from production. Block directory listing.
+• Protect admin areas with real authentication and IP restrictions, not obscurity.
+• Watch your logs: a burst of 404s from one IP is content discovery. Rate limit and alert.
+
+<strong>Rules</strong>: brute forcing paths generates lots of traffic. Do it only against your own lab or systems you have <strong>written authorization</strong> to test, respect rate limits in scope, and avoid hitting fragile production systems.`,
+      memory: 'Wordlist plus guess equals hidden pages. ffuf and Gobuster knock fast, Nikto checks known weak spots, ZAP watches and scans. Hidden is not secure: lock the door, do not just rename it.',
+      examTip: 'Know that directory brute forcing uses wordlists, that bursts of 404s in logs reveal it, and that removing unnecessary files and enforcing authentication beat security through obscurity.',
+      facts: ['ffuf and Gobuster brute force paths with wordlists', 'SecLists is a standard wordlist collection', 'Filter results by status code and response size', 'Nikto is noisy and finds known issues', 'OWASP ZAP is a free proxy and scanner', 'Many 404s from one IP suggests content discovery', 'Obscurity is not access control'],
+      tryTip: 'Against your own local Juice Shop or DVWA only, run ffuf with a small wordlist and compare the 200 and 403 results.'
+    },
+    {
+      id: 'ad-attack-paths-defense', title: 'Active Directory Attack Paths: BloodHound, Impacket, NetExec (Defender View)', tags: ['off', 'sec'],
+      chain: ['Attacker gets a normal domain account', 'Enumerates users, groups and permissions', 'Finds a chain of small privileges', 'Abuses weak settings to reach Domain Admin', 'Tiering, hygiene and monitoring break the chain'],
+      blurb: 'Okay so Active Directory attacks are rarely a single big exploit. They are a treasure map of small permissions: this user can reset that password, that group can edit this object, and three hops later you are Domain Admin. BloodHound draws that map. Defenders should draw it first.',
+      detail: `<strong>The tools (to recognize, use in your own lab only)</strong>
+• <strong>BloodHound</strong>: collects AD relationships (users, groups, sessions, ACLs) and graphs the shortest paths to high-value targets like Domain Admins. Used by attackers and, crucially, by defenders to <em>find and remove</em> those paths.
+• <strong>Impacket</strong>: a Python toolkit that speaks Windows network protocols (SMB, Kerberos, LDAP, RPC). Many attack tools are built on it.
+• <strong>NetExec (formerly CrackMapExec)</strong>: checks credentials and settings across many hosts over SMB, WinRM, LDAP and more. Great for auditing your own estate.
+
+<strong>Common AD weaknesses (what the tools reveal)</strong>
+• <strong>Kerberoasting</strong>: service accounts with weak passwords can have their tickets cracked offline. Fix: long random service-account passwords or Group Managed Service Accounts (gMSA).
+• <strong>AS-REP roasting</strong>: accounts with Kerberos pre-authentication disabled. Fix: do not disable it.
+• <strong>Password reuse and weak policies</strong>, local admin password reuse (fix: LAPS).
+• <strong>Excessive ACLs and group nesting</strong>: someone can edit a group or reset an admin password by accident of design.
+• <strong>Unconstrained and constrained delegation</strong>, misconfigured certificate templates (AD CS), NTLM relay opportunities, unsigned SMB and LDAP.
+• <strong>Credential exposure</strong>: admin sessions on workstations, cached credentials, secrets in scripts and shares.
+
+<strong>Defender playbook</strong>
+• Run BloodHound (Community) against your own domain and <strong>fix the shortest paths to Domain Admin</strong>.
+• <strong>Tiered administration</strong>: Domain Admins never log into workstations or normal servers. Use privileged access workstations.
+• Enforce <strong>SMB and LDAP signing</strong>, disable NTLM where possible, MFA for admins, strong service-account passwords, gMSA.
+• Monitor: Kerberos ticket requests with weak encryption, mass authentication failures, unusual group membership changes, new service principal names, and DCSync-style replication requests from non-DCs.
+• Protect and back up AD, test restores.
+
+<strong>Lab practice</strong>: build a small isolated AD lab (Windows Server evaluation plus clients) or use TryHackMe and HackTheBox AD rooms. Never run these tools against a production or third-party domain without written authorization.`,
+      memory: 'AD compromise is a chain of small permissions. BloodHound draws the chain, so draw it yourself first and cut the links: tier your admins, sign SMB and LDAP, strong service accounts, unique local admin passwords.',
+      examTip: 'Know Kerberoasting targets service-account tickets, LAPS fixes local admin reuse, tiered administration protects admins, and SMB and LDAP signing resist relay attacks. BloodHound maps AD relationships and attack paths.',
+      facts: ['BloodHound graphs AD relationships and attack paths', 'Impacket is a Python toolkit for Windows protocols', 'NetExec audits credentials and shares across many hosts', 'Kerberoasting attacks weak service-account passwords', 'gMSA and long passwords defend service accounts', 'LAPS randomizes local admin passwords', 'Tiered admin keeps privileged accounts off workstations'],
+      tryTip: 'Install BloodHound Community in your own AD lab, collect data, and look at the shortest path to Domain Admins. Then remove one link and re-check.'
+    },
+    {
+      id: 'reverse-engineering-basics', title: 'Reverse Engineering Basics: C, Assembly, Ghidra and GDB', tags: ['off', 'basics'],
+      chain: ['Source code becomes machine code', 'Disassembler shows the instructions', 'Decompiler guesses the original logic', 'Debugger runs it step by step', 'Understand behavior without the source'],
+      blurb: 'Okay so reverse engineering is reading a program when you do not have the source code, like reconstructing a recipe from the cake. It is how malware gets analyzed, how crackme puzzles work, and how vulnerabilities get found in closed software. Slow, puzzle-y and weirdly satisfying.',
+      detail: `<strong>Why start with C</strong>: most compiled programs come from C or C++. If you know how C uses variables, pointers, arrays and functions, assembly stops looking like alien script.
+
+<strong>From code to machine code</strong>: a <strong>compiler</strong> turns source into <strong>machine code</strong> (the binary). A <strong>disassembler</strong> turns it back into <strong>assembly</strong>, a human-readable form of CPU instructions. A <strong>decompiler</strong> goes a step further and guesses C-like code (never perfect).
+
+<strong>Assembly in one breath (x86-64)</strong>
+• <strong>Registers</strong> are tiny fast storage in the CPU: <code>rax</code>, <code>rbx</code>, <code>rcx</code>, <code>rsp</code> (stack pointer), <code>rip</code> (next instruction).
+• Instructions: <code>mov</code> copy, <code>add</code>/<code>sub</code> math, <code>cmp</code> compare, <code>jmp</code>/<code>je</code>/<code>jne</code> jump, <code>call</code>/<code>ret</code> functions, <code>push</code>/<code>pop</code> the stack.
+• A password check often looks like: compare input to a value with <code>cmp</code>, then <code>je</code> or <code>jne</code> to a "success" or "fail" path. Finding that spot is the "crackme" game.
+
+<strong>Tools (lab use)</strong>
+• <strong>Ghidra</strong> (free, from the NSA): disassembler and decompiler, great for beginners. <strong>IDA</strong> (commercial), <strong>radare2/Cutter</strong> (open source).
+• <strong>GDB</strong> (with GEF or pwndbg), <strong>x64dbg</strong> (Windows): debuggers to run step by step, set breakpoints, inspect registers and memory.
+• <strong>strings</strong> (printable text in a file), <strong>file</strong> (identify type), <strong>ltrace/strace</strong> (library and system calls).
+
+<strong>A beginner method</strong>: run <code>file</code> and <code>strings</code> first (you may see the password or hints), open in Ghidra, find <code>main</code>, read the logic, rename things as you understand them, confirm in the debugger.
+
+<strong>Defensive angle</strong>: understanding binaries helps analyze malware and patch-diff vulnerabilities. Developers learn how obfuscation, packing and anti-debugging work, and why secrets hardcoded in binaries are never secret.
+
+<strong>Safety</strong>: only open code you are allowed to analyze. For anything that might be malware, use an isolated VM with no network and snapshots. Start with "crackme" practice binaries made for learning.`,
+      memory: 'Strings first, then disassemble, then follow the compare and the jump. Compiled code is not secret code: any secret in a binary can be found with patience and Ghidra.',
+      examTip: 'Know the difference between compiler, disassembler and decompiler, that debuggers run code step by step, and that hardcoded secrets in binaries are recoverable. Know that malware analysis happens in isolated labs.',
+      facts: ['A disassembler shows assembly, a decompiler guesses higher-level code', 'Registers are small fast CPU storage', 'cmp followed by je or jne is a typical check pattern', 'Ghidra is a free disassembler and decompiler', 'GDB and x64dbg are debuggers', 'strings and file are the first tools to run', 'Analyze suspicious files only in isolated VMs'],
+      tryTip: 'Download a beginner crackme, run strings on it, then open it in Ghidra and find where it compares your input.'
+    },
+    {
+      id: 'malware-analysis-basics', title: 'Malware Analysis Basics: Static, Dynamic, YARA and Memory', tags: ['off', 'sec'],
+      chain: ['Isolated lab with snapshots', 'Static analysis inspects without running', 'Dynamic analysis watches behavior', 'YARA rules describe families', 'Memory forensics finds hidden activity'],
+      blurb: 'Okay so malware analysis is detective work on a suspect file that actively wants to hurt you. You never meet it casually: you use an isolated lab, you look before you run, and you write down everything. The goal is to understand it well enough to detect and stop it.',
+      detail: `<strong>Safety first</strong>: use an <strong>isolated VM</strong> with no shared folders and no real network (or a fake internet simulator), take snapshots, never analyze on your main machine, and never analyze files you are not allowed to handle. Many beginners start with <strong>known-safe samples</strong> and training platforms instead of live malware.
+
+<strong>Static analysis (do not run it)</strong>
+• Hashes (SHA-256) and lookups on reputation services.
+• <code>strings</code>, file type, headers, imports (which Windows APIs it calls: network, file, registry functions are clues).
+• <strong>Packing and obfuscation</strong>: high entropy or few imports suggest the real code is hidden.
+• Disassembly in Ghidra for deeper reading.
+
+<strong>Dynamic analysis (run it in the sandbox and watch)</strong>
+• Monitor processes, files, registry and network (Process Monitor, Process Hacker, Wireshark, Procmon, Sysmon, a sandbox like CAPE or Any.Run).
+• Watch for: persistence (new run keys or tasks), dropped files, outbound connections to command-and-control, attempts to disable defenses.
+• Some malware detects sandboxes and sleeps, so analysts adapt.
+
+<strong>YARA</strong>: a pattern-matching language for describing malware families by strings, byte patterns and conditions. Example idea: "file contains these two strings AND has this import". Defenders run YARA over files and memory to find known families, and write new rules from analysis.
+
+<strong>Memory forensics</strong>: <strong>Volatility</strong> inspects a memory dump to list processes, network connections, injected code and loaded modules, even when files were deleted. Memory holds things disk never shows.
+
+<strong>Output of analysis</strong>: a report with <strong>IOCs</strong> (hashes, domains, mutexes, registry keys), behavior summary (MITRE ATT&CK mapping), detection rules (YARA, Suricata, EDR queries) and recommendations. Share IOCs with the team.
+
+<strong>Learning path</strong>: Practical Malware Analysis (book), the Malware Traffic Analysis site (pcaps), TryHackMe and Blue Team Labs, and the reverse engineering basics card.`,
+      memory: 'Isolate, snapshot, look before you leap. Static reads it, dynamic watches it, YARA names the family, Volatility checks memory. The deliverable is IOCs and detections, not heroics.',
+      examTip: 'Know static vs dynamic analysis, that sandboxes and isolated VMs are required, what YARA is for, and that memory forensics (Volatility) reveals running processes and injected code. IOCs are the output of analysis.',
+      facts: ['Static analysis inspects a file without running it', 'Dynamic analysis observes behavior in a sandbox', 'Packing hides real code and raises entropy', 'YARA rules describe malware by patterns', 'Volatility analyzes memory dumps', 'Always use an isolated VM with snapshots', 'Output includes IOCs and detection rules'],
+      tryTip: 'Start with the Malware Traffic Analysis exercises: they are packet captures, so no live malware ever runs on your machine.'
     }
   ]
 },

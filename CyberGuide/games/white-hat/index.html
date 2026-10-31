@@ -26,13 +26,13 @@ GameKit.start({
   eyebrow: 'AN INTERACTIVE ETHICAL HACKING ADVENTURE',
   tagline: 'TERMINAL, PYTHON, ETHICAL HACKING',
   hook: 'Welcome to the cyber lab, rookie. Zero experience needed. Use a real-feeling terminal, write Python from scratch, read logs, scan a lab network the legal way, and capture a flag. A talkative cat explains everything after you play. Everything here is a safe simulation.',
-  features: ['Ten short missions', 'Terminal + Python', 'Authorized lab only', 'Autosaves in this browser'],
+  features: ['Sixteen short missions', 'Terminal + Python', 'Authorized lab only', 'Autosaves in this browser'],
   narrator: { name: 'NULL', icon: '😼' },
   fx: ['💻', '🔐', '✨', '🐍', '🛡️', '🚩'],
   saveKey: 'white-hat-save-v1',
   home: '../../games.html',
   concepts: '../../index.html',
-  intro: 'You are the new rookie at a security lab. I am Null, the cat who has seen every hack there is, and I will teach you from zero: the terminal, Python and the ethics that make a hacker a white hat. You play first, I spill the tea after. Ten short missions, and every mistake gets explained. Everything here is a safe simulation, and the rule of the lab is simple: permission first, always.',
+  intro: 'You are the new rookie at a security lab. I am Null, the cat who has seen every hack there is, and I will teach you from zero: the terminal, Python and the ethics that make a hacker a white hat. You play first, I spill the tea after. Sixteen short missions, and every mistake gets explained. Everything here is a safe simulation, and the rule of the lab is simple: permission first, always.',
   ending: ' You used the terminal, wrote Python, read logs, scanned with permission, cracked a toy hash, broke and fixed a login, caught an attacker and captured a flag. Remember: only ever test systems you own or have written permission to test.',
   glossary: [
     ['White hat', 'An ethical hacker: tests systems WITH written permission to find and fix weaknesses.'],
@@ -59,6 +59,14 @@ GameKit.start({
     ['Brute force', 'Guessing passwords very fast, one after another.'],
     ['Hash', 'A one-way scrambled fingerprint of a password. Cannot be reversed, but weak passwords can be guessed.'],
     ['SQL injection', 'A bug where typed input rewrites a database query. Fixed with parameterized queries.'],
+    ['Permissions (rwx)', 'Who may read, write or run a file: owner, group, others. r=4, w=2, x=1, so 750 is rwx for the owner, r-x for the group, nothing for others.'],
+    ['chmod / chown', 'Commands that change a file\'s permissions and its owner.'],
+    ['DNS / TCP / TLS', 'The three steps before a web request: turn a name into an IP, open a reliable connection, build an encrypted tunnel.'],
+    ['Banner grabbing', 'Connecting to a service and reading the name and version it announces. Netcat (nc) is the classic tool.'],
+    ['IDOR / BOLA', 'A bug where changing an ID in a request shows someone else\'s data, because the server never checked ownership.'],
+    ['Authentication vs authorization', 'Authentication is who you are. Authorization is what you may touch. Apps often check the first and forget the second.'],
+    ['False positive', 'A scanner or alert reporting a problem that is not real. Validate every finding by hand.'],
+    ['IDS rule', 'A signature that tells a detection system: for this protocol and port, alert if the payload contains this pattern.'],
     ['CTF', 'Capture the flag: a legal hacking game where you find a hidden secret string called a flag.'],
     ['Caesar cipher', 'A simple code that shifts every letter by a fixed number.'],
   ],
@@ -69,8 +77,8 @@ GameKit.start({
     'Capture the flag': { icon: '🚩', eyebrow: 'CHAPTER 4 / CAPTURE THE FLAG', title: 'Last challenge, rookie.', paragraphs: ['A capture the flag contest is a legal hacking sport: puzzles hide a secret flag, and you earn points by finding it. Everyone involved agreed to it.', 'You have the terminal, you have Python, you have the ethics. Find the flag.'], button: 'Hunt the flag' },
   },
   missions: (() => {
-    const ORDER = ['shell', 'logs', 'py1', 'py2', 'py3', 'scope', 'brute', 'sqli', 'detect', 'ctf']
-    const CH = id => (['shell', 'logs'].includes(id) ? 'The terminal' : ['py1', 'py2', 'py3'].includes(id) ? 'Python from zero' : id === 'ctf' ? 'Capture the flag' : 'White hat basics')
+    const ORDER = ['shell', 'logs', 'perms', 'py1', 'py2', 'py3', 'url', 'scope', 'nc', 'brute', 'sqli', 'idor', 'triage', 'detect', 'ids', 'ctf']
+    const CH = id => (['shell', 'logs', 'perms'].includes(id) ? 'The terminal' : ['py1', 'py2', 'py3'].includes(id) ? 'Python from zero' : id === 'ctf' ? 'Capture the flag' : 'White hat basics')
     return ORDER.map((id, i) => { const m = CYBER_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
   })()
 })
