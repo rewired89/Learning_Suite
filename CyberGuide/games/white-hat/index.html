@@ -26,13 +26,13 @@ GameKit.start({
   eyebrow: 'AN INTERACTIVE ETHICAL HACKING ADVENTURE',
   tagline: 'TERMINAL, PYTHON, ETHICAL HACKING',
   hook: 'Welcome to the cyber lab, rookie. Zero experience needed. Use a real-feeling terminal, write Python from scratch, read logs, scan a lab network the legal way, and capture a flag. A talkative cat explains everything after you play. Everything here is a safe simulation.',
-  features: ['Sixteen short missions', 'Terminal + Python', 'Authorized lab only', 'Autosaves in this browser'],
+  features: ['Twenty-seven short missions', 'Terminal + Python', 'Authorized lab only', 'Autosaves in this browser'],
   narrator: { name: 'NULL', icon: '😼' },
   fx: ['💻', '🔐', '✨', '🐍', '🛡️', '🚩'],
   saveKey: 'white-hat-save-v1',
   home: '../../games.html',
   concepts: '../../index.html',
-  intro: 'You are the new rookie at a security lab. I am Null, the cat who has seen every hack there is, and I will teach you from zero: the terminal, Python and the ethics that make a hacker a white hat. You play first, I spill the tea after. Sixteen short missions, and every mistake gets explained. Everything here is a safe simulation, and the rule of the lab is simple: permission first, always.',
+  intro: 'You are the new rookie at a security lab. I am Null, the cat who has seen every hack there is, and I will teach you from zero: the terminal, Python and the ethics that make a hacker a white hat. You play first, I spill the tea after. Twenty-seven short missions, and every mistake gets explained. Everything here is a safe simulation, and the rule of the lab is simple: permission first, always.',
   ending: ' You used the terminal, wrote Python, read logs, scanned with permission, cracked a toy hash, broke and fixed a login, caught an attacker and captured a flag. Remember: only ever test systems you own or have written permission to test.',
   glossary: [
     ['White hat', 'An ethical hacker: tests systems WITH written permission to find and fix weaknesses.'],
@@ -67,6 +67,17 @@ GameKit.start({
     ['Authentication vs authorization', 'Authentication is who you are. Authorization is what you may touch. Apps often check the first and forget the second.'],
     ['False positive', 'A scanner or alert reporting a problem that is not real. Validate every finding by hand.'],
     ['IDS rule', 'A signature that tells a detection system: for this protocol and port, alert if the payload contains this pattern.'],
+    ['Passive recon / OSINT', 'Learning about a target from public sources only, without sending anything to it.'],
+    ['Packet capture / display filter', 'A recording of network traffic, and a filter like dns or ip.addr == 1.2.3.4 that shows only matching packets.'],
+    ['DNS tunneling', 'Hiding data inside DNS queries to sneak it past firewalls. Long random-looking names are the clue.'],
+    ['XSS', 'Cross-site scripting: untrusted text treated as code by the browser. Fixed with output encoding, plus HttpOnly cookies and CSP.'],
+    ['sqlmap', 'An automated SQL injection detection tool. Use only in labs or inside a written scope, and stop at the smallest proof.'],
+    ['Metasploit module', 'A packaged exploit or helper in the Metasploit framework. The workflow is search, use, set, run.'],
+    ['Attack path / chokepoint', 'A chain of small permissions that leads to Domain Admin, and the one link every route needs.'],
+    ['Static analysis', 'Examining a suspicious file without running it, for example by reading its strings.'],
+    ['IOC', 'Indicator of compromise: a hash, domain, registry key or behavior that shows an intrusion.'],
+    ['Assembly (cmp, jne)', 'Low-level CPU instructions. cmp compares two values and jne jumps if they were not equal.'],
+    ['Hex / ASCII', 'Hex is base 16. In ASCII every character has a number, so 0x48 is the letter H.'],
     ['CTF', 'Capture the flag: a legal hacking game where you find a hidden secret string called a flag.'],
     ['Caesar cipher', 'A simple code that shifts every letter by a fixed number.'],
   ],
@@ -74,11 +85,15 @@ GameKit.start({
     'The terminal': { icon: '💻', eyebrow: 'CHAPTER 1 / THE TERMINAL', title: 'Hackers live in a text window.', paragraphs: ['Okay so welcome to the lab, rookie. I am Null, a cat with strong opinions about passwords. Forget the Hollywood hacking: real security work starts in a black window where you type commands.', 'You will walk around a computer, read files, and dig through a server log to catch an attacker. All of it is a safe simulation. I explain after you play.'], button: 'Open the terminal' },
     'Python from zero': { icon: '🐍', eyebrow: 'CHAPTER 2 / PYTHON FROM ZERO', title: 'Teach the computer to do your job.', paragraphs: ['Plot twist: you do not need to be a genius to code. Python reads almost like English, and a ten-line script can do what would take you hours by hand.', 'You will print, store things in variables, loop, decide, and build functions, lists and dictionaries. You type real Python and the game checks your output.'], button: 'Write some Python' },
     'White hat basics': { icon: '🛡️', eyebrow: 'CHAPTER 3 / WHITE HAT BASICS', title: 'Same skills as a criminal. One difference: permission.', paragraphs: ['The only thing separating a security professional from a criminal is written permission. So rule one is: ask first, read the scope, stay inside it.', 'You will scan a lab network the legal way, crack a toy password hash, break and fix a fake login, and script a tool that catches an attacker.'], button: 'Learn the rules' },
+    'Recon and the network': { icon: '🌐', eyebrow: 'CHAPTER 3 / RECON AND THE NETWORK', title: 'Look before you touch.', paragraphs: ['Every good test starts with permission and a map. You will trace how a web page loads, read the rules of engagement, knock on ports and read banners, replay a packet capture, and map a company from public data alone.', 'Rule one never changes: scope first. Everything here is a simulation against fictional lab hosts.'], button: 'Start recon' },
+    'Web and passwords': { icon: '🔑', eyebrow: 'CHAPTER 4 / WEB AND PASSWORDS', title: 'The two doors people leave open.', paragraphs: ['Most real breaches walk through a weak password or a sloppy web app. You will crack weak hashes the way John does, then break and fix a login, a guestbook, a database page and an order API.', 'Every attack comes with its defense, and you will always stop at the smallest proof.'], button: 'Open the doors' },
+    'Break it and fix it': { icon: '🛠️', eyebrow: 'CHAPTER 5 / BREAK IT AND FIX IT', title: 'Findings, frameworks and paths.', paragraphs: ['Now the grown-up part: deciding which scanner results are real, walking an exploitation workflow in a lab console, and drawing the shortest path to Domain Admin so you can cut it.', 'The deliverable is never the exploit. It is the fix.'], button: 'Start fixing' },
+    'Blue team and malware': { icon: '🔍', eyebrow: 'CHAPTER 6 / BLUE TEAM AND MALWARE', title: 'See it, read it, catch it.', paragraphs: ['Switch sides. Peek inside a suspicious (harmless, fake) file, reverse a password check from assembly, parse logs with Python and write detection rules.', 'Defenders who understand attackers write better alerts.'], button: 'Hunt threats' },
     'Capture the flag': { icon: '🚩', eyebrow: 'CHAPTER 4 / CAPTURE THE FLAG', title: 'Last challenge, rookie.', paragraphs: ['A capture the flag contest is a legal hacking sport: puzzles hide a secret flag, and you earn points by finding it. Everyone involved agreed to it.', 'You have the terminal, you have Python, you have the ethics. Find the flag.'], button: 'Hunt the flag' },
   },
   missions: (() => {
-    const ORDER = ['shell', 'logs', 'perms', 'py1', 'py2', 'py3', 'url', 'scope', 'nc', 'brute', 'sqli', 'idor', 'triage', 'detect', 'ids', 'ctf']
-    const CH = id => (['shell', 'logs', 'perms'].includes(id) ? 'The terminal' : ['py1', 'py2', 'py3'].includes(id) ? 'Python from zero' : id === 'ctf' ? 'Capture the flag' : 'White hat basics')
+    const ORDER = ['shell', 'logs', 'perms', 'py1', 'py2', 'py3', 'url', 'scope', 'nc', 'pcap', 'osint', 'brute', 'john', 'sqli', 'xss', 'sqlmap', 'idor', 'triage', 'msf', 'ad', 'strings', 'crackme', 'detect', 'ids', 'report', 'arcade', 'ctf']
+    const CH = id => (['shell', 'logs', 'perms'].includes(id) ? 'The terminal' : ['py1', 'py2', 'py3'].includes(id) ? 'Python from zero' : ['url', 'scope', 'nc', 'pcap', 'osint'].includes(id) ? 'Recon and the network' : ['brute', 'john', 'sqli', 'xss', 'sqlmap', 'idor'].includes(id) ? 'Web and passwords' : ['triage', 'msf', 'ad'].includes(id) ? 'Break it and fix it' : ['strings', 'crackme', 'detect', 'ids'].includes(id) ? 'Blue team and malware' : 'Capture the flag')
     return ORDER.map((id, i) => { const m = CYBER_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
   })()
 })

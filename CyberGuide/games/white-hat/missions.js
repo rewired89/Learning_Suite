@@ -572,5 +572,426 @@ const CYBER_MISSIONS = (() => {
     }
   })
 
+  /* ============ PART 3 ============ */
+  const SCOPE2 = 'RULES OF ENGAGEMENT (ACME Lab, a training company)\nIN SCOPE:     10.0.0.5 and 10.0.0.6 and the domain acme-lab.example\nOUT OF SCOPE: everything else, including 10.0.0.99\nRULES: prove a weakness exists with the smallest possible test.\n       No data theft, no damage, no denial of service.\n'
+  const labFs = () => { const fs = FS1(); fs.home.rookie.engagement = { 'scope.txt': SCOPE2 }; return fs }
+  const guardFn = (ctx, st) => ip => { if (!st.read) { ctx.mistake('noscope', 'STOP! You have not read scope.txt yet. Rule one: read the rules before you touch anything.', 'sass'); return 'LAB LOCK: read engagement/scope.txt first.' } if (!/^10\.0\.0\.[56]$/.test(ip)) { ctx.mistake('outscope', 'That target is OUT OF SCOPE. In real life this would be unauthorized access.', 'sass'); return `LAB BLOCKED: ${ip} is out of scope.` } return null }
+  const scopeHook = (ctx, st) => (line, isErr) => { if (!isErr && /^cat\s+(\S*\/)?scope\.txt$/.test(line)) { st.read = true; ctx.mark('scope') } }
+
+  /* R1. PCAP */
+  const PK = [
+    [1, '10.0.0.12', '10.0.0.1', 'DNS', 'Standard query A www.acme-lab.example', 'Normal lookup of the company website.'],
+    [2, '10.0.0.1', '10.0.0.12', 'DNS', 'Response A www.acme-lab.example 10.0.0.5', 'The answer: the web server IP.'],
+    [3, '10.0.0.12', '10.0.0.5', 'TCP', '51522 > 80 [SYN]', 'Start of a TCP handshake to the web server.'],
+    [4, '10.0.0.5', '10.0.0.12', 'TCP', '80 > 51522 [SYN, ACK]', 'Server answers: handshake step 2.'],
+    [5, '10.0.0.12', '10.0.0.5', 'HTTP', 'GET /index.html HTTP/1.1', 'Normal page request, sent in cleartext.'],
+    [6, '10.0.0.12', '10.0.0.5', 'HTTP', 'POST /login HTTP/1.1   user=alice&pass=Spring2025!', 'DANGER: a login sent over plain HTTP. Username AND password readable by anyone on the path.'],
+    [7, '10.0.0.12', '198.51.100.20', 'TLS', 'Client Hello (SNI: mail.example)', 'Encrypted HTTPS: you can see who it talks to, not the content.'],
+    [8, '10.0.0.12', '10.0.0.1', 'DNS', 'Standard query TXT aGVsbG8gd29ybGQ.x7f3kq9d2.t.bad-domain.example', 'Weird: a long random-looking name in a TXT query. This is the signature of data being smuggled out through DNS (DNS tunneling).'],
+    [9, '10.0.0.12', '10.0.0.1', 'DNS', 'Standard query TXT c2VjcmV0LWRhdGEtMDAx.m9p2zq7r1.t.bad-domain.example', 'Another long random name to the same domain: beaconing or exfiltration over DNS.'],
+    [10, '203.0.113.9', '10.0.0.5', 'TCP', '44001 > 21 [SYN]', 'Someone knocks on port 21 (FTP).'],
+    [11, '203.0.113.9', '10.0.0.5', 'TCP', '44002 > 22 [SYN]', 'Same source, port 22 next.'],
+    [12, '203.0.113.9', '10.0.0.5', 'TCP', '44003 > 23 [SYN]', 'Port 23 next.'],
+    [13, '203.0.113.9', '10.0.0.5', 'TCP', '44004 > 25 [SYN]', 'Port 25 next.'],
+    [14, '203.0.113.9', '10.0.0.5', 'TCP', '44005 > 80 [SYN]', 'Port 80 next. One source sweeping many ports with SYN and no follow-up is a port scan.']
+  ]
+  const pkFilter = f => { f = f.trim().toLowerCase(); if (!f) return () => true; let m
+    if (['dns', 'http', 'tls', 'tcp'].includes(f)) return p => p[3].toLowerCase() === f
+    if ((m = /^ip\.addr\s*==\s*([\d.]+)$/.exec(f))) return p => p[1] === m[1] || p[2] === m[1]
+    if ((m = /^ip\.src\s*==\s*([\d.]+)$/.exec(f))) return p => p[1] === m[1]
+    if ((m = /^ip\.dst\s*==\s*([\d.]+)$/.exec(f))) return p => p[2] === m[1]
+    if ((m = /^tcp\.port\s*==\s*(\d+)$/.exec(f))) return p => p[3] === 'TCP' && new RegExp('(^|\\D)' + m[1] + '(\\D|$)').test(p[4].split(' ').slice(0, 3).join(' ')) || (p[3] === 'HTTP' && m[1] === '80')
+    return null }
+  M.push({
+    id: 'pcap', title: 'Read the capture', goal: 'Wireshark-style packet analysis: filters, cleartext passwords, DNS tunneling and scans.', teaches: 'Packet capture, display filters, spotting cleartext, DNS tunneling, port scans',
+    job: 'Order up: a captured slice of network traffic (a safe simulation of Wireshark). Use display filters to find three things hiding in it.',
+    intro: 'A packet capture is the security camera footage of a network. Wireshark replays it frame by frame. The trick is not reading 10,000 packets, it is using filters to pull out the ones that matter. Type a filter like dns or http or ip.src == 1.2.3.4 and press Apply.',
+    concepts: ['packet-capture-wireshark', 'dns-dhcp', 'tcp-udp-ports', 'zeek-suricata-detection'],
+    steps: [
+      { id: 'dns', text: 'Filter dns and click the suspicious DNS query', how: 'Type  dns  and press Apply. Look for a long, random-looking name sent over and over.' },
+      { id: 'post', text: 'Filter http and click the packet that leaks a password', how: 'Type  http . Which request carries a username and password in plain text?' },
+      { id: 'scan', text: 'Filter ip.src == 203.0.113.9 and see what that address is doing', how: 'Type exactly  ip.src == 203.0.113.9  and read the ports it touches.' },
+      { id: 'quiz', text: 'Answer the question', how: 'One question about the leaked password.' },
+    ],
+    tea: [
+      { title: 'Filters are the whole skill', text: 'A capture has thousands of packets. Display filters (dns, http, ip.addr == x, tcp.port == 80) cut the haystack down to the needles. Real Wireshark has hundreds of filter fields, but you can do a lot with these few. The same idea powers log search in a SIEM.' },
+      { title: 'Cleartext is an open book', text: 'The POST /login over HTTP carried user=alice&pass=Spring2025! for anyone on the path to read. That is the whole argument for HTTPS: the TLS packet you saw (packet 7) shows only who is talking, not what. Use HTTPS, never reuse passwords, and add MFA, because a leaked password is only half the story when a second factor is needed.' },
+      { title: 'DNS tunneling smells weird', text: 'Normal DNS queries are short human names. A long random-looking name under a strange domain, repeated, is a classic sign of data being smuggled out inside DNS (a technique used by tools like dnscat2), because DNS is usually allowed through firewalls. Defenders watch for query length, entropy, TXT record volume and rare domains.' },
+      { title: 'One source, many ports, no follow-up', text: '203.0.113.9 sent SYN packets to ports 21, 22, 23, 25 and 80 in order and never completed a handshake. That is a port scan: someone mapping which doors exist. Zeek and Suricata flag it by counting distinct destination ports per source. (All these addresses come from ranges reserved for documentation.)' },
+    ],
+    learned: ['Display filters pull the important packets out of a huge capture.', 'HTTP sends passwords in the clear, HTTPS hides them.', 'Long random DNS names signal tunneling, and one source sweeping ports signals a scan.'],
+    hints: ['Try dns, then http, then the ip.src filter.', 'Click a row to read what it means.', 'The scanner source is 203.0.113.9.'],
+    build(ctx) {
+      const { h } = ctx
+      const filt = h('input', { 'data-testid': 'pk-filter', placeholder: 'display filter, e.g. dns', style: 'flex:1;min-width:200px' }), tbl = h('div', { 'data-testid': 'pk-table', style: 'max-height:260px;overflow:auto;font:12px var(--mono)' }), detail = h('div', { class: 'gk-ed-msg', 'data-testid': 'pk-detail' })
+      let cur = PK
+      const draw = () => tbl.replaceChildren(...cur.map(p => h('div', { 'data-testid': 'pk-' + p[0], style: 'display:grid;grid-template-columns:34px 110px 110px 48px 1fr;gap:8px;padding:4px 6px;border-bottom:1px solid var(--border);cursor:pointer', onclick: () => {
+        detail.className = 'gk-ed-msg ' + ([6, 8, 9].includes(p[0]) ? 'bad' : 'good'); detail.textContent = `Packet ${p[0]}: ${p[5]}`
+        if (p[0] === 8 || p[0] === 9) ctx.mark('dns'); if (p[0] === 6) ctx.mark('post') } }, h('span', {}, p[0]), h('span', {}, p[1]), h('span', {}, p[2]), h('span', {}, p[3]), h('span', {}, p[4]))))
+      const apply = h('button', { class: 'gk-btn', 'data-testid': 'pk-apply', onclick: () => { const f = pkFilter(filt.value); if (!f) { ctx.result('fault', 'Invalid filter', 'Try: dns, http, tls, tcp, ip.addr == 10.0.0.5, ip.src == 203.0.113.9 or tcp.port == 80'); return } cur = PK.filter(f); draw(); ctx.result('idle', `${cur.length} of ${PK.length} packets shown`, 'Click a row to read it.'); if (/^ip\.src\s*==\s*203\.0\.113\.9$/i.test(filt.value.trim())) ctx.mark('scan') } }, 'Apply')
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-row' }, filt, apply, h('button', { class: 'gk-link', onclick: () => { filt.value = ''; cur = PK; draw() } }, 'Clear')), tbl, detail), quizBox); draw()
+      ctx.quiz(quizBox, [{ q: 'What would have protected the password in packet 6?', correct: 1, options: [{ text: 'A longer filter', why: 'Filters only change what YOU see, not what is on the wire.' }, { text: 'Sending the login over HTTPS (TLS), plus MFA', why: 'Yes. TLS encrypts the content, and MFA makes a leaked password not enough.' }, { text: 'Using port 8080', why: 'A different port is still cleartext. Encryption is the fix.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Think encryption in transit.') })
+      ctx.result('idle', '14 packets captured', 'Type a filter and press Apply.')
+    }
+  })
+
+  /* R2. OSINT */
+  M.push({
+    id: 'osint', title: 'Recon without touching', goal: 'OSINT: whois, DNS, subdomains and what public data reveals (Recon-ng and Maltego ideas).', teaches: 'Passive recon, whois, DNS records, subdomain discovery, forgotten assets',
+    job: 'Order up: build a map of the fictional company acme-lab.example using only public information. Find its forgotten asset.',
+    intro: 'Before testing anything, professionals read what the world already publishes: domain registration, DNS records, certificate logs, staff pages. This is called OSINT (open source intelligence), and passive recon never sends a packet to the target. Tools like Recon-ng and Maltego just automate and graph it. The domain acme-lab.example is fictional.',
+    concepts: ['recon-osint', 'scanning-enumeration', 'ethics-law', 'web-recon-tools'],
+    steps: [
+      { id: 'scope', text: 'Read the rules: cat engagement/scope.txt', how: 'Type  cd engagement  then  cat scope.txt .' },
+      { id: 'whois', text: 'Look up the registration: whois acme-lab.example', how: 'Type  whois acme-lab.example .' },
+      { id: 'subs', text: 'List the subdomains: subs acme-lab.example', how: 'Type  subs acme-lab.example  (a stand-in for certificate-log and search-engine lookups).' },
+      { id: 'quiz', text: 'Answer: which asset is the riskiest?', how: 'Look for the forgotten one, with an old certificate and no one watching it.' },
+    ],
+    tea: [
+      { title: 'Passive means silent', text: 'whois, public DNS, certificate transparency logs, search engines and the company website cost the target nothing and trigger no alarms. You never touched their servers. That is why OSINT comes first: it is legal (public data), quiet and often surprisingly rich. Even so, you only do it as part of an authorized engagement, and you never collect private data about staff.' },
+      { title: 'What the map showed', text: 'acme-lab.example has the expected assets: www, mail, vpn and a customer portal. And one extra: dev.acme-lab.example at 10.0.0.77, a test server whose certificate dates from 2019. Nobody patches or monitors forgotten assets, so attackers love them. For defenders the lesson is attack surface management: know and retire everything you own.' },
+      { title: 'Recon-ng and Maltego', text: 'Recon-ng is a command line framework with modules that query public sources (whois, DNS, search engines, breach data) and store results in a database. Maltego draws the relationships as a graph: domains to IPs to people to emails. The skill is not the tool, it is asking good questions and verifying the answers. Always validate: public data is often stale or wrong.' },
+      { title: 'Defending against OSINT', text: 'You cannot hide public facts, but you can reduce them: privacy-protect registrations, retire old subdomains, keep staff details and internal tech off public pages, train people about oversharing on social media, and watch what your own domain exposes. Do your own OSINT on yourself first.' },
+    ],
+    learned: ['OSINT is passive recon from public sources.', 'Forgotten assets like old dev servers are the riskiest.', 'Defenders should run OSINT on themselves and retire what they do not use.'],
+    hints: ['cd engagement, cat scope.txt first.', 'subs lists the hostnames.', 'The riskiest one is old and unmonitored.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      const st = { read: false }, fs = labFs(), hook = scopeHook(ctx, st); const found = new Set(['acme-lab.example'])
+      const svg = ns('svg', { viewBox: '0 0 460 160', class: 'gk-svg', style: 'max-height:200px' })
+      const SUBS = [['www', '10.0.0.5', ''], ['mail', '10.0.0.8', ''], ['vpn', '10.0.0.9', ''], ['portal', '10.0.0.6', ''], ['dev', '10.0.0.77', 'forgotten test server, certificate from 2019']]
+      const graph = () => { svg.replaceChildren(); const cx = 230, cy = 80; svg.append(ns('circle', { cx, cy, r: 22, fill: '#06323a', stroke: '#00e5ff', 'stroke-width': 2 }), (() => { const t = ns('text', { x: cx, y: cy + 3, 'text-anchor': 'middle', 'font-size': 8, fill: '#fff' }); t.textContent = 'acme-lab'; return t })())
+        if (found.has('subs')) SUBS.forEach(([n, ip, note], i) => { const a = (i / SUBS.length) * Math.PI * 2 - Math.PI / 2, x = cx + Math.cos(a) * 150, y = cy + Math.sin(a) * 58, danger = n === 'dev'; svg.append(ns('line', { x1: cx, y1: cy, x2: x, y2: y, stroke: danger ? '#ff2d78' : '#2a5a66' }), ns('circle', { cx: x, cy: y, r: 16, fill: '#0a1118', stroke: danger ? '#ff2d78' : '#00e5ff' }), (() => { const t = ns('text', { x, y: y + 3, 'text-anchor': 'middle', 'font-size': 8, fill: '#fff' }); t.textContent = n; return t })()) }) }
+      const t = CodeLab.terminal({ fs, welcome: 'Passive recon desk. Commands: ls, cd, cat, whois, subs, emails', cmds: {
+        whois: a => { if (!st.read) { ctx.mistake('noscope', 'Read scope.txt first, even for passive recon.', 'sass'); return { err: 'LAB LOCK: read engagement/scope.txt first.' } } if (a[0] !== 'acme-lab.example') return { err: 'No match. Only acme-lab.example is in this lab.' }; ctx.mark('whois'); found.add('whois'); graph(); return 'Domain: acme-lab.example\nRegistrant: ACME Lab (training company)   Email: redacted for privacy\nCreated: 2015-03-02   Name servers: ns1.acme-lab.example\nNote: registration details are public, but privacy protection hides personal contact info.' },
+        subs: a => { if (!st.read) { ctx.mistake('noscope', 'Read scope.txt first.', 'sass'); return { err: 'LAB LOCK: read engagement/scope.txt first.' } } if (a[0] !== 'acme-lab.example') return { err: 'Only acme-lab.example is available in this lab.' }; ctx.mark('subs'); found.add('subs'); graph(); return 'Subdomains found (from public certificate logs and search engines):\n' + SUBS.map(([n, ip, note]) => `  ${n}.acme-lab.example  ${ip}  ${note}`).join('\n') },
+        emails: a => { if (!st.read) return { err: 'LAB LOCK: read engagement/scope.txt first.' }; return 'Public email format seen on the company site: first.last@acme-lab.example\nExamples: m.vale@acme-lab.example\nNote: knowing the format helps phishing simulations and it helps defenders train staff.' } },
+        onCommand: (line, out, isErr) => hook(line, isErr) })
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, svg, t.el), quizBox); t.focus(); graph()
+      ctx.quiz(quizBox, [{ q: 'Which discovered asset deserves the most attention first?', correct: 3, options: [{ text: 'www', why: 'The public website is expected, monitored and patched regularly.' }, { text: 'mail', why: 'Important, but expected and managed.' }, { text: 'vpn', why: 'Critical, but known and maintained.' }, { text: 'dev, the forgotten test server with a 2019 certificate', why: 'Yes. Forgotten assets are unpatched and unwatched, which makes them the favorite way in. Report it and retire it.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Which asset has nobody looking after it?') })
+      ctx.result('idle', 'Passive recon desk', 'Read the scope first.')
+    }
+  })
+
+  /* R3. JOHN */
+  M.push({
+    id: 'john', title: 'Crack the weak ones', goal: 'John the Ripper style cracking: wordlists beat weak passwords, slow hashes and length beat wordlists.', teaches: 'Offline password cracking, wordlists, weak vs strong passwords, defenses',
+    job: 'Order up: a stolen hash file from your own practice lab and a wordlist. Run a John-style crack, see who falls, and work out why the others survived.',
+    intro: 'John the Ripper takes a file of password hashes and a list of guesses, hashes each guess and compares. No lockouts, no logs, unlimited tries, because it is all offline. This is a simulation on a toy hash in your own lab, the point is to feel why weak passwords lose.',
+    concepts: ['password-cracking-tools', 'hashing', 'password-hashing-kdf', 'passwords-mfa'],
+    steps: [
+      { id: 'crack', text: 'Run John with the wordlist', how: 'Type  cd lab  then  john --wordlist=wordlist.txt hashes.txt .' },
+      { id: 'show', text: 'Show the cracked passwords: john --show hashes.txt', how: 'Type  john --show hashes.txt  after the crack finishes.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Why did two accounts survive?' },
+    ],
+    tea: [
+      { title: 'How the crack worked', text: 'John took every word in wordlist.txt, hashed it with the same function, and compared with each stored hash. When they matched, it knew the password. It never "reverses" a hash, it just guesses very fast. Real hashes with GPUs reach billions of guesses a second for fast algorithms like MD5.' },
+      { title: 'Who fell and why', text: 'Alice (sunshine), bob (dragon) and dave (letmein) were all common words, so the wordlist found them instantly. Carol (Tr0ub4dor&3) and erin (a long random string) survived: they are not in any normal wordlist. Length and unpredictability beat wordlists, and clever substitutions like 0 for o do not help much because crackers apply those rules automatically.' },
+      { title: 'The defender side', text: 'Store passwords with a slow, salted algorithm (Argon2, bcrypt, scrypt) so each guess is expensive. Block common passwords at sign-up (check against breach lists), encourage long passphrases and a password manager, and turn on MFA so a cracked password alone is not enough. Detect theft: if the hash file leaks, force a reset.' },
+      { title: 'Rules of the road', text: 'Cracking is legitimate on hashes from your own lab, a CTF, or a signed password-audit scope where the organization wants to know how many weak passwords it has. It is a crime against stolen data or someone else systems. Hashcat is the GPU-powered sibling tool you will meet next.' },
+    ],
+    learned: ['Offline cracking guesses and hashes, it never reverses.', 'Common words fall instantly, length and randomness survive.', 'Slow salted hashes, MFA and breach checks are the defenses.'],
+    hints: ['Use the exact command with --wordlist=wordlist.txt.', 'Then john --show hashes.txt.', 'The survivors are not in the wordlist.'],
+    build(ctx) {
+      const { h } = ctx
+      const th = s => { let v = 7; for (const ch of s) v = (v * 31 + ch.charCodeAt(0)) % 1000003; return v }
+      const USERS = [['alice', 'sunshine'], ['bob', 'dragon'], ['carol', 'Tr0ub4dor&3'], ['dave', 'letmein'], ['erin', 'p9#Kd!2qLm7$vX']]
+      const WL = ['password', '123456', 'qwerty', 'sunshine', 'dragon', 'letmein', 'welcome', 'monkey', 'football', 'iloveyou', 'admin', 'princess']
+      const fs = FS1(); fs.home.rookie.lab = { 'hashes.txt': USERS.map(([u, p]) => `${u}:toy$${th(p)}`).join('\n') + '\n', 'wordlist.txt': WL.join('\n') + '\n' }
+      let cracked = null
+      const t = CodeLab.terminal({ fs, welcome: 'Your own practice lab. Try: cd lab, then john --wordlist=wordlist.txt hashes.txt', cmds: {
+        john: (a, c) => { if (!c.cwd.endsWith('/lab')) return { err: 'john: no such file here. Try cd lab first.' }
+          if (a.includes('--show')) { if (!cracked) return 'No passwords cracked yet. Run john with a wordlist first.'; ctx.mark('show'); return cracked.map(([u, p]) => `${u}:${p}`).join('\n') + `\n\n${cracked.length} password hashes cracked, ${USERS.length - cracked.length} left` }
+          const w = a.find(x => x.startsWith('--wordlist=')); if (!w) return { err: 'usage: john --wordlist=wordlist.txt hashes.txt   (or john --show hashes.txt)' }; if (w.split('=')[1] !== 'wordlist.txt') return { err: 'wordlist not found: ' + w.split('=')[1] }
+          cracked = USERS.filter(([u, p]) => WL.some(x => th(x) === th(p))).map(([u, p]) => [u, p]); ctx.mark('crack')
+          return 'Loaded 5 password hashes (toy$ format)\nGuessing with wordlist.txt (12 words)...\n' + cracked.map(([u, p]) => `${p}   (${u})`).join('\n') + `\nSession completed. ${cracked.length} of 5 passwords cracked.` } } })
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, t.el), quizBox); t.focus()
+      ctx.quiz(quizBox, [{ q: 'Carol and erin survived the crack. Which is the best explanation?', correct: 1, options: [{ text: 'John is not very good', why: 'John is excellent. The wordlist simply did not contain those passwords.' }, { text: 'Their passwords were not in the wordlist, so guessing from it could not find them', why: 'Yes. Length and unpredictability beat wordlists. A bigger wordlist or brute force could still find Carol, so slow hashes and MFA matter.' }, { text: 'Their hashes were encrypted twice', why: 'The format was the same for everyone. The difference was the password itself.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Check what the wordlist contained.') })
+      ctx.result('idle', 'A stolen hash file (your own lab)', 'cd lab, then run john.')
+    }
+  })
+
+  /* R4. XSS */
+  const XS = { enc: false, httponly: false }
+  M.push({
+    id: 'xss', title: 'The guestbook that runs scripts', goal: 'Cross-site scripting: how untrusted text becomes code, and the fixes.', teaches: 'Stored XSS, output encoding, HttpOnly cookies, CSP idea',
+    job: 'Order up: a pretend guestbook that shows every visitor comment. See what happens when a comment contains script, then turn on the defenses.',
+    intro: 'Cross-site scripting (XSS) happens when a website puts untrusted text into a page without making it safe, so the browser treats the text as code. Everything here is a simulation: the page never really runs your input, it just tells you what a vulnerable site WOULD do.',
+    concepts: ['xss-csrf-defense', 'browser-devtools-javascript', 'http-deep-dive', 'owasp-top10'],
+    steps: [
+      { id: 'normal', text: 'Post a normal comment: Hello!', how: 'Type Hello! and press Post comment.' },
+      { id: 'xss', text: 'Post a comment containing <script>alert(1)</script>', how: 'Paste exactly that and post it. Read what the simulator says would happen.' },
+      { id: 'encode', text: 'Turn on output encoding and post the script again', how: 'Press the output encoding button, then post the same text again.' },
+      { id: 'cookie', text: 'Turn on HttpOnly cookies and post the script again with encoding OFF', how: 'Turn encoding off, turn HttpOnly on, post the script and see what the script can reach.' },
+      { id: 'quiz', text: 'Answer the question', how: 'One question about the best primary fix.' },
+    ],
+    tea: [
+      { title: 'Why the page ran your text', text: 'The vulnerable guestbook pasted your comment straight into the HTML. When the text contained a script tag, the browser could not tell "data" from "code", so it would run it for every visitor who loads the page. That is stored XSS: the payload is saved on the server and hits everyone. (Reflected XSS bounces off a link, DOM XSS happens in the page JavaScript.)' },
+      { title: 'What an attacker does with it', text: 'Instead of alert(1), a real attacker script could read document.cookie and send your session cookie away, change the page to phish you, or act as you. Which is why XSS is high impact even though the bug is "just text".' },
+      { title: 'Fix number one: output encoding', text: 'Encode special characters when putting untrusted data in a page: < becomes &lt; and so on, so the browser shows the characters instead of running them. Modern frameworks do this by default, and the bugs usually appear where someone bypasses it (innerHTML, raw templates). Context matters: HTML, attributes, JavaScript and URLs each need the right encoding.' },
+      { title: 'Defense in depth', text: 'HttpOnly cookies cannot be read by JavaScript, so a script cannot steal the session this way (but it can still act as the user). A Content Security Policy (CSP) limits where scripts may come from. Validate input, sanitize if you must allow HTML, and test with tools like Burp or ZAP in a lab. No single layer is enough.' },
+    ],
+    learned: ['XSS is untrusted text being treated as code in the browser.', 'Output encoding is the primary fix.', 'HttpOnly cookies and CSP limit the damage.'],
+    hints: ['The test text is <script>alert(1)</script>.', 'Encoding should show the text harmlessly.', 'HttpOnly hides the cookie from scripts.'],
+    build(ctx) {
+      const { h } = ctx
+      Object.assign(XS, { enc: false, httponly: false }); const wall = []
+      const inp = h('input', { 'data-testid': 'xs-in', value: 'Hello!', style: 'flex:1;min-width:240px' }), list = h('pre', { class: 'gk-ed-out', 'data-testid': 'xs-list' }), out = h('div', { class: 'gk-ed-msg', 'data-testid': 'xs-out' }), cookieEl = h('div', { class: 'gk-tag' })
+      const upd = () => { cookieEl.textContent = `Your session cookie: session=abc123  [${XS.httponly ? 'HttpOnly: scripts cannot read it' : 'NOT HttpOnly: scripts can read it'}]  |  output encoding: ${XS.enc ? 'ON' : 'OFF'}` }
+      const post = h('button', { class: 'gk-btn', 'data-testid': 'xs-post', onclick: () => {
+        const t = inp.value, script = /<script|onerror\s*=|onload\s*=|javascript:/i.test(t); wall.push(t); list.textContent = 'Comments on the page:\n' + wall.map(x => ' - ' + x).join('\n')
+        if (!script) { out.className = 'gk-ed-msg good'; out.textContent = 'Plain text. The page shows it as a normal comment.'; if (t.trim() === 'Hello!') ctx.mark('normal'); return }
+        if (XS.enc) { out.className = 'gk-ed-msg good'; out.textContent = 'Encoded: the page shows the characters  ' + t.replace(/</g, '&lt;').replace(/>/g, '&gt;') + '  as harmless text. No script runs.'; ctx.mark('encode'); return }
+        out.className = 'gk-ed-msg bad'; out.textContent = 'VULNERABLE: the browser would RUN this script for every visitor who opens the page. ' + (XS.httponly ? 'The script tries document.cookie but the cookie is HttpOnly, so it cannot read the session. (It could still change the page or act as the user.)' : 'A real attacker script could read document.cookie (session=abc123) and send it away, hijacking sessions.')
+        ctx.mark('xss'); if (XS.httponly) ctx.mark('cookie'); ctx.mistake('xss-vuln', undefined, 'sass') } }, 'Post comment')
+      const enc = h('button', { class: 'gk-btn ghost', 'data-testid': 'xs-enc', onclick: () => { XS.enc = !XS.enc; enc.textContent = XS.enc ? 'Output encoding: ON' : 'Turn on output encoding'; upd() } }, 'Turn on output encoding')
+      const ho = h('button', { class: 'gk-btn ghost', 'data-testid': 'xs-ho', onclick: () => { XS.httponly = !XS.httponly; ho.textContent = XS.httponly ? 'HttpOnly cookie: ON' : 'Turn on HttpOnly cookie'; upd() } }, 'Turn on HttpOnly cookie')
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-row' }, inp, post), h('div', { class: 'gk-row' }, enc, ho), cookieEl, list, out), quizBox)
+      ctx.quiz(quizBox, [{ q: 'What is the primary fix for XSS?', correct: 0, options: [{ text: 'Encode untrusted data for the context where it appears in the page', why: 'Yes. Output encoding stops text from being interpreted as code. HttpOnly and CSP add layers.' }, { text: 'Hide the guestbook', why: 'The bug lives in how the page builds HTML, not in who can see it.' }, { text: 'Tell visitors not to click', why: 'Stored XSS needs no click. Visitors just load the page.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Which fix stops text becoming code?') })
+      upd(); ctx.result('idle', 'A guestbook (simulation)', 'Post Hello! first.')
+    }
+  })
+
+  /* R5. SQLMAP */
+  M.push({
+    id: 'sqlmap', title: 'Let the tool prove it', goal: 'sqlmap: automated SQL injection detection, and why you stop at the smallest proof.', teaches: 'sqlmap workflow, injectable parameters, DBMS fingerprinting, scope limits on data extraction',
+    job: 'Order up: a lab web app has an item page with an id parameter. Use a sqlmap-style tool to check it, list the databases, and learn where an ethical tester stops.',
+    intro: 'sqlmap automates what you did by hand in the login mission: it tries many injection techniques against a parameter, identifies the database, and reports what is exposed. It is powerful, which is exactly why the rules of engagement matter. This is a simulation against the ACME lab host.',
+    concepts: ['injection-defense', 'sql-fundamentals', 'owasp-top10', 'vuln-assessment-methodology'],
+    steps: [
+      { id: 'scope', text: 'Read the rules: cat engagement/scope.txt', how: 'Type  cd engagement  then  cat scope.txt . Note the rule about data.' },
+      { id: 'detect', text: 'Test the parameter: sqlmap -u "http://10.0.0.5/item.php?id=1"', how: 'Type the command exactly, with the URL in quotes.' },
+      { id: 'dbs', text: 'List the databases: add --dbs', how: 'Run the same command with  --dbs  at the end.' },
+      { id: 'dump', text: 'Break it: try --dump and see what the lab says', how: 'Add  --dump  and read the response. The scope forbids data theft.' },
+      { id: 'quiz', text: 'Answer the question', how: 'One question about the fix.' },
+    ],
+    tea: [
+      { title: 'What sqlmap did', text: 'It sent crafted values for the id parameter (true and false conditions, time delays, error triggers) and compared the responses. The page behaved differently when the injected condition was true or false, so it concluded the parameter is injectable and the database is MySQL. All of this can be done by hand, sqlmap just does it fast and systematically. It is a verification tool, not a magic wand.' },
+      { title: 'Prove it, then stop', text: 'The scope said: smallest possible test, no data theft. Listing database names proved the injection works. Dumping tables would have pulled real customer data, which is outside the contract and could harm people. Professionals stop at proof, record evidence, and tell the client. This is the line between a tester and a criminal.' },
+      { title: 'It is noisy', text: 'sqlmap generates a lot of unusual requests. Any decent WAF or logging will notice, and heavy automated testing can hurt fragile systems. Agree on timing and intensity in the scope, and always prefer a manual proof first. Learn the manual way (earlier mission), then use the tool to save time.' },
+      { title: 'The fix is the same as ever', text: 'Parameterized queries stop it completely, with least-privilege database accounts to limit damage, input validation, no verbose errors and a WAF as an extra layer. When the fix is deployed, rerun the tool and confirm it no longer finds anything: that is the retest.' },
+    ],
+    learned: ['sqlmap automates SQL injection detection and fingerprinting.', 'Ethical testers stop at the smallest proof and never pull real data.', 'Parameterized queries fix the root cause, then retest.'],
+    hints: ['Quotes around the URL matter.', 'Add --dbs to list databases.', '--dump is blocked by the scope.'],
+    build(ctx) {
+      const { h } = ctx
+      const st = { read: false }, g = guardFn(ctx, st), fs = labFs(), hook = scopeHook(ctx, st)
+      const t = CodeLab.terminal({ fs, welcome: 'ACME Lab web test terminal. Commands: ls, cd, cat, sqlmap -u "URL" [--dbs] [--dump]', cmds: {
+        sqlmap: a => { const i = a.indexOf('-u'); const url = i >= 0 ? a[i + 1] : null; if (!url) return { err: 'usage: sqlmap -u "http://10.0.0.5/item.php?id=1" [--dbs] [--dump]' }
+          const m = /^https?:\/\/([\d.]+)\/item\.php\?id=\d+$/.exec(url); if (!m) return { err: 'sqlmap: this lab only has http://10.0.0.5/item.php?id=1' }
+          const bad = g(m[1]); if (bad) return { err: bad }
+          if (a.includes('--dump')) { ctx.mark('dump'); ctx.mistake('dump', 'The scope says NO data theft. Proving the injection works was enough. Stop at the smallest proof.', 'sass'); return { err: 'LAB BLOCKED: data extraction is forbidden by the scope. Report the injectable parameter instead.' } }
+          ctx.mark('detect'); let o = '[INFO] testing connection to the target URL\n[INFO] testing if GET parameter \'id\' is injectable\n[INFO] GET parameter \'id\' appears to be injectable (boolean-based blind)\n[INFO] the back-end DBMS is MySQL >= 5.0\n'
+          if (a.includes('--dbs')) { ctx.mark('dbs'); o += '\navailable databases [2]:\n[*] acme_shop\n[*] information_schema\n\nEvidence collected. Stop here: that is enough proof for the report.' } return o } },
+        onCommand: (line, out, isErr) => hook(line, isErr) })
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, t.el), quizBox); t.focus()
+      ctx.quiz(quizBox, [{ q: 'What should the report recommend as the fix?', correct: 2, options: [{ text: 'Block the sqlmap user agent', why: 'Attackers change that in a second. It treats a symptom.' }, { text: 'Hide the item.php page', why: 'Hiding a page does not repair the unsafe query.' }, { text: 'Use parameterized queries (and least-privilege database accounts), then retest', why: 'Yes. Fix the root cause, limit the blast radius, confirm with a retest.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'What fixes the unsafe query itself?') })
+      ctx.result('idle', 'ACME Lab web test', 'Read the scope first.')
+    }
+  })
+
+  /* R6. METASPLOIT (simulation) */
+  M.push({
+    id: 'msf', title: 'The framework console (lab only)', goal: 'A simulated Metasploit workflow against an intentionally vulnerable lab VM, then the defender fix.', teaches: 'msfconsole workflow (search, use, set, run), modules, payload idea, patching',
+    job: 'Order up: the ACME lab VM 10.0.0.5 is a deliberately vulnerable practice machine (like Metasploitable). Walk the exploitation workflow in a simulated console, then switch hats and write the fix.',
+    intro: 'Metasploit packages known exploits into modules you can run with a few commands. The workflow is always the same: find a module, load it, set the target, run it. This is a SIMULATED console against a lab VM built to be attacked. Real use needs your own lab or written permission, and the point is to understand what an unpatched system costs.',
+    concepts: ['exploitation-frameworks-labs', 'vulnerabilities-patching', 'pentest-overview', 'privilege-escalation-defense'],
+    steps: [
+      { id: 'scope', text: 'Read the rules: cat engagement/scope.txt', how: 'Type  cd engagement  then  cat scope.txt .' },
+      { id: 'console', text: 'Start the console: msfconsole', how: 'Type  msfconsole .' },
+      { id: 'search', text: 'Search for a module: search vsftpd', how: 'Type  search vsftpd  (the lab VM runs an old FTP server).' },
+      { id: 'use', text: 'Load it and set the target: use ... then set RHOSTS 10.0.0.5', how: 'Type  use exploit/unix/ftp/vsftpd_234_backdoor  then  set RHOSTS 10.0.0.5 .' },
+      { id: 'run', text: 'Run it', how: 'Type  run  and read what the lab simulates.' },
+      { id: 'fix', text: 'Switch hats: type defend to see the fix list', how: 'Type  defend .' },
+    ],
+    tea: [
+      { title: 'The four-command workflow', text: 'search finds a module by name or CVE, use loads it, set fills in the options (RHOSTS is the target address), and run (or exploit) fires it. show options lists what is still missing. That is the whole rhythm of msfconsole. The module here targets a famous backdoor that was planted in vsftpd 2.3.4, which is why it is a classic lab example.' },
+      { title: 'What the cost looks like', text: 'The old FTP version let the module open a root shell on the machine. That one forgotten, unpatched service was the whole story: no password guessing and no clever chain. Public exploits for old versions appear within days of a CVE, which is why patching speed is a security control.' },
+      { title: 'Why the lab blocked other targets', text: 'The set RHOSTS command only accepts in-scope hosts. Pointing a framework at systems you do not own or have permission for is a crime, even "just to see". Real engagements also agree on exploitation limits in writing: some clients allow only scanning, some allow exploitation with a safe payload, and all want to be told first.' },
+      { title: 'The fix list is the product', text: 'The deliverable is the remediation: upgrade or remove the vulnerable service, restrict FTP to the network that needs it (or replace it with SFTP), segment the server, monitor for unexpected shells and outbound connections, and keep an inventory so nothing stays unpatched. Purple teams use exactly this to test whether detections fire.' },
+    ],
+    learned: ['Metasploit workflow: search, use, set, run.', 'An old unpatched service can mean full compromise.', 'The professional output is the fix list, and the scope controls what you may run.'],
+    hints: ['Console commands only work after msfconsole.', 'Set RHOSTS to the in-scope host 10.0.0.5.', 'defend is the last step.'],
+    build(ctx) {
+      const { h } = ctx
+      const st = { read: false }, S = { on: false, mod: null, host: null, ran: false }, fs = labFs(), hook = scopeHook(ctx, st)
+      const need = () => (S.on ? null : { err: 'Start the console first: msfconsole' })
+      const t = CodeLab.terminal({ fs, welcome: 'Lab VM 10.0.0.5 is an intentionally vulnerable practice machine. Commands: msfconsole, search, use, show options, set RHOSTS, run, defend', cmds: {
+        msfconsole: () => { if (!st.read) { ctx.mistake('noscope', 'Read scope.txt before starting any exploitation tool.', 'sass'); return { err: 'LAB LOCK: read engagement/scope.txt first.' } } S.on = true; ctx.mark('console'); return '=[ metasploit framework (simulated) ]=\n  + -- --=[ 2000+ exploits, payloads and auxiliary modules ]\nmsf6 >' },
+        search: a => need() || (/vsftpd|ftp/i.test(a.join(' ')) ? (ctx.mark('search'), 'Matching Modules\n#  Name                                   Rank       Description\n0  exploit/unix/ftp/vsftpd_234_backdoor   excellent  VSFTPD v2.3.4 Backdoor Command Execution') : 'No results. Try: search vsftpd'),
+        use: a => need() || (a[0] === 'exploit/unix/ftp/vsftpd_234_backdoor' ? (S.mod = a[0], S.host && ctx.mark('use'), 'Using exploit/unix/ftp/vsftpd_234_backdoor\n(options needed: RHOSTS)') : { err: 'Module not found. Use the path from your search.' }),
+        show: a => need() || (S.mod ? 'Module options:\n  RHOSTS   ' + (S.host || '(not set)') + '   yes   The target host\n  RPORT    21           yes   The target port' : { err: 'No module loaded. Use use first.' }),
+        set: a => { const bad = need(); if (bad) return bad; if (a[0] !== 'RHOSTS') return { err: 'Only RHOSTS is needed here.' }; if (!/^10\.0\.0\.[56]$/.test(a[1] || '')) { ctx.mistake('outscope', 'Out of scope! Only the lab VMs 10.0.0.5 and 10.0.0.6 are allowed.', 'sass'); return { err: `LAB BLOCKED: ${a[1]} is not in the scope.` } } S.host = a[1]; if (S.mod) ctx.mark('use'); return 'RHOSTS => ' + a[1] },
+        run: () => { const bad = need(); if (bad) return bad; if (!S.mod || !S.host) return { err: 'Load a module and set RHOSTS first.' }; if (S.host !== '10.0.0.5') return { err: 'This module only matches the old FTP server on 10.0.0.5.' }; S.ran = true; ctx.mark('run'); return '[*] 10.0.0.5:21 - Banner: 220 (vsFTPd 2.3.4)\n[*] 10.0.0.5:21 - Backdoor service triggered (simulated)\n[+] Command shell session 1 opened (lab simulation)\nid\nuid=0(root) gid=0(root)\n\nThat is root on the lab VM from one unpatched service. In a real test you would stop here, take a screenshot as evidence, and write it up. Type  defend  to switch hats.' },
+        exploit: () => t.run('run'),
+        defend: () => { if (!S.ran) return { err: 'Run the module first, then switch hats.' } ; ctx.mark('fix'); return 'DEFENDER FIX LIST for 10.0.0.5\n1. Upgrade or remove vsftpd 2.3.4 (patch to a supported version).\n2. Prefer SFTP over FTP, and restrict the service to the network that needs it.\n3. Segment the server so one flaw does not expose the rest of the network.\n4. Monitor for unexpected shells, root processes and outbound connections.\n5. Keep an asset and patch inventory so nothing stays forgotten.\n6. Retest after fixing to confirm the exploit no longer works.' } },
+        onCommand: (line, out, isErr) => hook(line, isErr) })
+      ctx.el.append(h('div', { class: 'gk-lab' }, t.el)); t.focus(); ctx.result('idle', 'Simulated framework console', 'Read the scope, then msfconsole.')
+    }
+  })
+
+  /* R7. ACTIVE DIRECTORY GRAPH */
+  const ADN = { alice: [60, 40, 'alice (user)'], help: [170, 20, 'HelpDesk (group)'], bob: [280, 20, 'bob (user)'], svc: [170, 100, 'sqlsvc (service acct)'], srv: [320, 100, 'SRV01 (server)'], adm: [400, 60, 'admin (DA member)'], da: [400, 130, 'Domain Admins'] }
+  const ADE = [['alice', 'help', 'MemberOf'], ['help', 'bob', 'CanResetPassword'], ['bob', 'srv', 'AdminTo'], ['alice', 'svc', 'Kerberoastable'], ['svc', 'srv', 'AdminTo'], ['srv', 'adm', 'HasSession'], ['adm', 'da', 'MemberOf']]
+  M.push({
+    id: 'ad', title: 'Draw the path to Domain Admin', goal: 'BloodHound-style thinking: find attack paths, then cut them.', teaches: 'AD attack paths, shortest path, chokepoints, tiered administration, service account risk',
+    job: 'Order up: a tiny Active Directory map. A low-privilege user, alice, wants to reach Domain Admins through a chain of small permissions. Find the path, then fix the right link.',
+    intro: 'Active Directory compromises are rarely one big exploit. They are a chain of small permissions: this user can reset that password, that account has admin on this server, an admin is logged into it. BloodHound draws that map and shows the shortest path to Domain Admins. Defenders should draw it first and cut the links. Simulation, defensive framing.',
+    concepts: ['ad-attack-paths-defense', 'windows-active-directory', 'least-privilege-zero-trust', 'pivoting-tunnels-defense'],
+    steps: [
+      { id: 'path', text: 'Press Show shortest path and read the chain', how: 'Press the button. The pink line is the shortest route from alice to Domain Admins.' },
+      { id: 'cut1', text: 'Fix one link on the path and see if the path is gone', how: 'Press Fix next to HelpDesk CanResetPassword bob. Then show the path again.' },
+      { id: 'cut2', text: 'Cut the chokepoint so NO path remains', how: 'Both routes pass through one link. Fix  SRV01 HasSession admin  (log admins out of servers).' },
+      { id: 'quiz', text: 'Answer the question', how: 'One question about tiering.' },
+    ],
+    tea: [
+      { title: 'A chain of small things', text: 'alice is a normal user, but she is in HelpDesk, which can reset bob password, and bob is local admin on SRV01, where a Domain Admin has a logged-in session. Or via a Kerberoastable service account that is also admin on SRV01. Nobody made a mistake that looks big: each permission has a reason. Together they form a highway to the crown.' },
+      { title: 'Chokepoints beat patches', text: 'Fixing the HelpDesk reset right closed ONE route, but the service account route still worked. The link that both routes needed was SRV01 to admin: a Domain Admin session on a normal server. Removing that (tiered administration: admins never log into ordinary servers and workstations) killed every path at once. BloodHound highlights exactly these chokepoints.' },
+      { title: 'The defender workflow', text: 'Run BloodHound (Community) against your own domain, list the shortest paths to Domain Admins, fix the cheapest high-impact links: tiering, strong random service-account passwords or gMSA (kills Kerberoasting), remove excessive group rights, LAPS for local admins, MFA and monitoring. Then rerun it and watch the paths vanish.' },
+      { title: 'Authorized only', text: 'Collecting AD data from a domain you are not authorized to assess is unauthorized access. Practice in your own isolated lab domain or on TryHackMe and HackTheBox AD rooms. See the AD attack paths card for the tool names (BloodHound, Impacket, NetExec) and defenses.' },
+    ],
+    learned: ['AD attacks are chains of small permissions.', 'Cutting a chokepoint beats patching one link.', 'Tiered administration keeps admin sessions off ordinary servers.'],
+    hints: ['Two routes meet at SRV01.', 'The last links to Domain Admins are shared.', 'HasSession from SRV01 to admin is the chokepoint.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      const cut = new Set(); let showPath = false
+      const bfs = () => { const prev = { alice: null }, q = ['alice']; while (q.length) { const u = q.shift(); if (u === 'da') break; for (const [a, b] of ADE.filter(e => e[0] === u && !cut.has(e[0] + '>' + e[1]))) if (!(b in prev)) { prev[b] = u; q.push(b) } } if (!('da' in prev)) return null; const p = []; for (let n = 'da'; n; n = prev[n]) p.unshift(n); return p }
+      const svg = ns('svg', { viewBox: '0 0 470 160', class: 'gk-svg' }), msg = h('div', { class: 'gk-tag hot', 'data-testid': 'adpath' }), list = h('div')
+      const draw = () => {
+        const p = showPath ? bfs() : null, pe = new Set(); if (p) for (let i = 0; i < p.length - 1; i++) pe.add(p[i] + '>' + p[i + 1]); svg.replaceChildren()
+        ADE.forEach(([a, b, l]) => { const A = ADN[a], B = ADN[b], k = a + '>' + b, off = cut.has(k); svg.append(ns('line', { x1: A[0], y1: A[1], x2: B[0], y2: B[1], stroke: off ? '#444' : pe.has(k) ? '#ff2d78' : '#2a5a66', 'stroke-width': pe.has(k) ? 3 : 1.5, 'stroke-dasharray': off ? '4 3' : '' })) })
+        Object.entries(ADN).forEach(([k, [x, y, lab]]) => { svg.append(ns('circle', { cx: x, cy: y, r: 7, fill: k === 'da' ? '#ff2d78' : k === 'alice' ? '#ffb454' : '#00e5ff' })); const t = ns('text', { x, y: y + 18, 'text-anchor': 'middle', 'font-size': 8, fill: '#cfe' }); t.textContent = lab; svg.append(t) })
+        const np = bfs(); msg.textContent = showPath ? (np ? 'Shortest path: ' + np.map(n => ADN[n][2].split(' ')[0]).join(' > ') : 'NO PATH to Domain Admins. The map is safe.') : 'Press Show shortest path'
+        list.replaceChildren(...ADE.map(([a, b, l]) => { const k = a + '>' + b; return h('div', { class: 'gk-row' }, h('span', { class: 'gk-tag' }, `${ADN[a][2].split(' ')[0]} ${l} ${ADN[b][2].split(' ')[0]}`), h('button', { class: 'gk-btn ghost', 'data-testid': `fix-${a}-${b}`, onclick: () => { if (cut.has(k)) cut.delete(k); else cut.add(k); if (showPath) { const r = bfs(); if (cut.size === 1 && r) { ctx.mark('cut1'); ctx.result('idle', 'One route closed, another still works', 'The path moved. Find the link that every route needs.') } if (!r) { ctx.mark('cut2'); ctx.result('success', 'No path left', 'You cut the chokepoint: every route needed that link.') } } draw() } }, cut.has(k) ? 'Undo fix' : 'Fix')) })) ; ctx.refresh() }
+      const show = h('button', { class: 'gk-btn', 'data-testid': 'adshow', onclick: () => { showPath = true; ctx.mark('path'); const r = bfs(); if (cut.size && r) ctx.mark('cut1'); if (!r) ctx.mark('cut2'); draw() } }, 'Show shortest path')
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, svg, msg, h('div', { class: 'gk-row' }, show), list), quizBox)
+      ctx.quiz(quizBox, [{ q: 'What does tiered administration do?', correct: 1, options: [{ text: 'Gives every admin more rights', why: 'The opposite: it separates privilege levels.' }, { text: 'Keeps high-privilege accounts off lower-trust machines so their sessions cannot be abused from there', why: 'Yes. Domain Admins never log into ordinary servers or workstations, which removes the HasSession link attackers rely on.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Which link did you cut to break everything?') })
+      draw(); ctx.result('idle', 'A tiny AD map', 'Press Show shortest path.')
+    }
+  })
+
+  /* R8. STRINGS (malware static analysis) */
+  const STR = [['MZ This program cannot be run in DOS mode', false, 'Standard header text found in every Windows program.'], ['Copyright (c) Fake Utilities Inc.', false, 'Normal vendor text.'], ['http://update-cdn.bad-domain.example/payload.bin', true, 'Downloads a second file from a strange domain: a dropper behavior. A network IOC.'], ['HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', true, 'A registry autostart key: persistence, so the program survives reboots.'], ['cmd.exe /c del /f /q %TEMP%\\*.log', true, 'Runs shell commands and deletes logs: covering tracks (anti-forensics).'], ['KERNEL32.dll', false, 'A normal Windows library.'], ['Microsoft Visual C++ Runtime Library', false, 'Normal compiler runtime text.'], ['powershell -enc SQBFAFgAIAAoAE4AZQB3', true, 'PowerShell with an encoded command: a very common way to hide what is being run.'], ['Error: file not found', false, 'Ordinary error message.'], ['Version 2.3.1', false, 'Ordinary version string.']]
+  M.push({
+    id: 'strings', title: 'Peek inside a suspicious file', goal: 'Static malware analysis: read strings safely and extract indicators of compromise.', teaches: 'Static analysis, strings, IOCs, persistence, droppers, safe handling',
+    job: 'Order up: a harmless fake sample called invoice_update.exe. Read its extracted strings, flag the four suspicious ones and ignore the normal ones.',
+    intro: 'Malware analysts do not run a suspicious file first. They look at it without executing it (static analysis). The simplest first step is the strings tool, which prints readable text inside a binary. The text often gives away what the program does. This sample is fake and harmless, a training aid.',
+    concepts: ['malware-analysis-basics', 'indicators-of-compromise', 'reverse-engineering-basics', 'malware-types'],
+    steps: [{ id: 'ioc', text: 'Flag the four suspicious strings (no more than one wrong pick)', how: 'Click strings to flag them, then press Submit analysis. Look for odd domains, autostart keys, shell commands and encoded PowerShell.' }, { id: 'quiz', text: 'Answer the question', how: 'One question about safe handling.' }],
+    tea: [
+      { title: 'Strings tell the story', text: 'Compiled programs still contain readable text: URLs, file paths, registry keys, error messages, commands. You flagged a download URL (dropper behavior), a Run registry key (persistence), a command that deletes logs (covering tracks) and an encoded PowerShell command (hiding intent). Four strings and you already have a profile of what the file wants to do.' },
+      { title: 'Those flags are IOCs', text: 'The domain, the registry key and the command patterns are indicators of compromise. Defenders feed them into the firewall, the SIEM and the endpoint tools to find and block other infections. Hashes of the file are IOCs too, but easy for attackers to change, so behavior-based detection matters more.' },
+      { title: 'What strings cannot tell you', text: 'Smart malware is packed or obfuscated, so the interesting strings are hidden until it runs. Few readable strings, odd section names and high entropy are the warning signs. Then analysts move to disassembly (Ghidra), a sandbox for dynamic analysis, YARA rules and memory forensics.' },
+      { title: 'Handling rules', text: 'Analyze suspicious files only in an isolated VM with no shared folders and no real network, with snapshots, and never on your everyday machine. Do not upload private company files to public scanners. Start learning with harmless samples and packet captures, as you did here.' },
+    ],
+    learned: ['Static analysis looks at a file without running it.', 'Strings reveal URLs, persistence keys and commands, which become IOCs.', 'Analyze only in an isolated lab.'],
+    hints: ['A URL on an odd domain is a clue.', 'Run keys keep programs alive after reboot.', 'Encoded commands hide what is being run.'],
+    build(ctx) {
+      const { h } = ctx
+      const sel = new Set(); const box = h('div'), res = h('div', { class: 'gk-ed-msg' })
+      const draw = () => box.replaceChildren(...STR.map(([s, bad, why], i) => h('button', { class: 'gk-btn ' + (sel.has(i) ? '' : 'ghost'), 'data-testid': 'str-' + i, style: 'display:block;width:100%;text-align:left;margin:4px 0;font:12px var(--mono)', onclick: () => { sel.has(i) ? sel.delete(i) : sel.add(i); draw() } }, (sel.has(i) ? '[x] ' : '[ ] ') + s)))
+      const submit = h('button', { class: 'gk-btn', 'data-testid': 'str-submit', onclick: () => { const tp = [...sel].filter(i => STR[i][1]).length, fp = [...sel].filter(i => !STR[i][1]).length
+        res.className = 'gk-ed-msg ' + (tp === 4 && fp <= 1 ? 'good' : 'bad'); res.textContent = `You flagged ${tp} of 4 suspicious strings and ${fp} normal one${fp === 1 ? '' : 's'}.\n` + [...sel].map(i => `- ${STR[i][0]}: ${STR[i][2]}`).join('\n')
+        if (tp === 4 && fp <= 1) { ctx.mark('ioc'); ctx.cheer('Four IOCs found. That is a real analyst first pass.') } else ctx.mistake('ioc-miss', 'Not quite. The suspicious ones involve a strange domain, autostart, deleting logs and encoded commands.', 'help') } }, 'Submit analysis')
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-tag hot' }, 'invoice_update.exe (fake, harmless) : strings output'), box, h('div', { class: 'gk-row' }, submit), res), quizBox); draw()
+      ctx.quiz(quizBox, [{ q: 'Where should you analyze a suspicious file?', correct: 2, options: [{ text: 'On your normal laptop to be quick', why: 'If it is real malware you have just infected your own machine.' }, { text: 'On a work server to see what happens', why: 'Never. Production systems are not labs.' }, { text: 'In an isolated virtual machine with snapshots and no real network', why: 'Yes. Contain it, snapshot it, and roll back after.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Where can nothing important be harmed?') })
+      ctx.result('idle', 'A fake sample', 'Flag the suspicious strings, then Submit.')
+    }
+  })
+
+  /* R9. CRACKME */
+  M.push({
+    id: 'crackme', title: 'The crackme', goal: 'Reverse engineering a password check by reading assembly and decoding hex with Python.', teaches: 'Assembly basics (cmp, jne), hex to ASCII, reading a check without source code',
+    job: 'Order up: a program checks your password one letter at a time. You only get the disassembly listing. Read the compare values, decode them with Python, and enter the password.',
+    intro: 'Reverse engineering is reading a program when you do not have the source code. Crackmes are small puzzle programs made for learning it. The listing below is simplified x86-style assembly. Each cmp compares your letter with a hex number, and jne jumps to FAIL if they differ. The hex numbers are ASCII codes, so the password is hiding in plain sight.',
+    concepts: ['reverse-engineering-basics', 'python-for-security', 'classical-cryptanalysis', 'malware-analysis-basics'],
+    steps: [{ id: 'decode', text: 'Write Python that turns the hex codes into letters', how: 'Use chr(int(code, 16)) for each code, and print the password.' }, { id: 'enter', text: 'Type the password into the crackme', how: 'Enter the decoded word in the box and press Check.' }],
+    tea: [
+      { title: 'Reading the listing', text: 'mov al, [input+0] loads the first letter you typed into register al. cmp al, 0x48 compares it to hex 48. jne fail jumps to the failure path if they are not equal. So the program is a chain of letter checks, and the numbers in the cmp lines ARE the password. The final line prints ACCESS GRANTED only if every check passed.' },
+      { title: 'Hex and ASCII', text: 'Every character has a number (ASCII). 0x48 is 72, which is the letter H. 0x75 is u, 0x6e is n, 0x74 is t, 0x65 is e, 0x72 is r. So 48 75 6e 74 65 72 spells Hunter. In Python, int("48", 16) turns hex text into the number 72 and chr(72) turns it into H. Python is a great calculator for reverse engineers.' },
+      { title: 'Real tools do the same', text: 'Ghidra and IDA disassemble the real binary, GDB steps through it, and a decompiler shows C-like code. The method is the same as yours: find the comparison, read the constants, understand the logic. Always run strings first, because the password or a hint is often sitting in there.' },
+      { title: 'Why it matters', text: 'Hardcoded secrets in binaries are never secret. Developers who embed passwords or keys in compiled programs think they are hidden, and anyone with Ghidra and patience can read them. Analysts use the same skills to understand malware and to find vulnerabilities in closed software, always in a lab and only on files they may analyze.' },
+    ],
+    learned: ['cmp followed by jne is a typical password check.', 'Hex codes are ASCII letters: chr(int(code, 16)).', 'Secrets inside binaries can be recovered.'],
+    hints: ['The codes are 48 75 6e 74 65 72.', 'chr(int("48", 16)) is H.', 'Put the letters together into one word.'],
+    build(ctx) {
+      const { h } = ctx
+      const listing = 'main:\n  mov  al, [input+0]\n  cmp  al, 0x48\n  jne  fail\n  mov  al, [input+1]\n  cmp  al, 0x75\n  jne  fail\n  mov  al, [input+2]\n  cmp  al, 0x6e\n  jne  fail\n  mov  al, [input+3]\n  cmp  al, 0x74\n  jne  fail\n  mov  al, [input+4]\n  cmp  al, 0x65\n  jne  fail\n  mov  al, [input+5]\n  cmp  al, 0x72\n  jne  fail\n  jmp  success\nfail:\n  print "ACCESS DENIED"\nsuccess:\n  print "ACCESS GRANTED: flag{asm_is_just_text}"'
+      const ed = CodeLab.editor({ onPass: () => { ctx.mark('decode'); ctx.result('success', 'Decoded', 'Now type that word into the crackme below.') }, onFail: () => ctx.mistake('code-decode', 'Not yet. Decode every code with chr(int(code, 16)) and print the joined word.'), tasks: [{ id: 'decode', title: 'Decoder', desc: 'Turn these hex codes into the password and print it as one word.', starter: 'codes = ["48", "75", "6e", "74", "65", "72"]\npassword = ""\nfor c in codes:\n    pass  # add chr(int(c, 16)) to password\nprint(password)\n', expect: 'the decoded word', hint: 'password += chr(int(c, 16))', check: out => (out.trim() === 'Hunter' ? true : 'Your output was:\n' + (out.trim() || '(nothing)')), win: 'Decoded: the password is Hunter.' }] })
+      const inp = h('input', { 'data-testid': 'cm-in', placeholder: 'password' }), out = h('div', { class: 'gk-ed-msg', 'data-testid': 'cm-out' })
+      const check = h('button', { class: 'gk-btn', 'data-testid': 'cm-check', onclick: () => { if (inp.value === 'Hunter') { out.className = 'gk-ed-msg good'; out.textContent = 'ACCESS GRANTED: flag{asm_is_just_text}'; ctx.mark('enter') } else { out.className = 'gk-ed-msg bad'; out.textContent = 'ACCESS DENIED'; ctx.mistake('cm-wrong', 'Denied. Decode the hex codes first, they spell the password.') } } }, 'Check')
+      ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-tag hot' }, 'crackme.bin disassembly (simplified)'), h('pre', { class: 'gk-ed-out', style: 'max-height:240px;overflow:auto' }, listing), ed.el, h('div', { class: 'gk-tag', style: 'margin-top:12px' }, 'Run the crackme'), h('div', { class: 'gk-row' }, inp, check), out)); ctx.result('idle', 'A crackme', 'Read the cmp values, then decode them in Python.')
+    }
+  })
+
+  /* R10. REPORT */
+  const RP = [
+    { id: 'summary', q: 'Pick the best executive summary for the IDOR finding', opts: [['During testing we found that any logged-in customer can read other customers\' orders by changing a number in the web address. This exposes names, addresses and purchases. We recommend fixing it within 7 days.', true, 'Plain language, what is wrong, why it matters and a deadline. A manager can act on it.'], ['BOLA vulnerability in /api/orders/{id} with CVSS 7.5 and missing authZ checks.', false, 'Accurate but full of jargon. The executive summary is for non-technical readers.'], ['Your shop is hopelessly insecure and criminals will definitely steal everything.', false, 'Alarmist and vague. It scares people without helping them fix anything.']] },
+    { id: 'evidence', q: 'Pick the best evidence and reproduction steps', opts: [['1) Log in as test user A. 2) Open order 101 and copy the request. 3) Replay it as user B with ID 102. 4) Observe user A order data returned. Request and response attached.', true, 'Exact numbered steps with two test accounts. A developer can reproduce it in minutes.'], ['It is obvious, just change the number.', false, 'Not reproducible or verifiable. Reports without steps get ignored.'], ['A screenshot of a real customer home address, unredacted.', false, 'Never expose real personal data in a report. Use test accounts and redact.']] },
+    { id: 'severity', q: 'Pick the best severity justification', opts: [['High: trivial to exploit by any customer, exposes personal data of every customer, and there is no logging that would detect it.', true, 'Ties severity to ease, impact and detection, with reasons.'], ['Critical!!! because I said so.', false, 'No reasoning. Severity needs justification.'], ['Low: only one order is visible at a time.', false, 'Ignores that the attacker can loop over every ID and take them all.']] },
+    { id: 'fix', q: 'Pick the best remediation advice', opts: [['Check on the server, on every request, that the order belongs to the logged-in user. Add automated tests with two users. Use unguessable IDs as extra defense. We will retest after the fix.', true, 'Specific, fixes the root cause, adds a safety net and promises a retest.'], ['Fix the code.', false, 'Too vague to act on.'], ['Hide the order ID from the URL.', false, 'Hiding is not security: the check is still missing and requests can be altered.']] },
+  ]
+  M.push({
+    id: 'report', title: 'Write the report that gets fixed', goal: 'Assemble a professional finding: summary, evidence, severity and remediation.', teaches: 'Pentest report structure, audience, reproducibility, severity reasoning, remediation advice',
+    job: 'Order up: you found the IDOR bug from earlier. Now choose the best wording for each section of the report, and watch the finished page build itself.',
+    intro: 'Clients do not pay for your cool exploit, they pay for the document that makes the problem go away. A brilliant finding with a terrible report fixes nothing. For each section pick the strongest option and read why the others lose.',
+    concepts: ['pentest-reporting-practice', 'reporting-remediation', 'idor-bola-access-control', 'vuln-assessment-methodology'],
+    steps: RP.map((r, i) => ({ id: r.id, text: `Section ${i + 1}: ${r.q.replace('Pick the best ', '')}`, how: 'Pick the option that is clear, specific and safe.' })),
+    tea: [
+      { title: 'Two readers, one document', text: 'A manager reads the summary and decides whether to spend money. An engineer reads the evidence and fixes the bug. Write the summary in plain words and the evidence in exact steps. If either reader cannot act, the report failed.' },
+      { title: 'Reproducible means fixable', text: 'Numbered steps with two test accounts and attached requests let a developer see the bug in minutes. "It is obvious" gets ignored. And never include real customer data: use test accounts and redact anything personal, because the report itself is sensitive.' },
+      { title: 'Severity needs a reason', text: 'High, medium and low mean nothing without justification. Tie severity to how easy it is, how much it exposes, and whether anyone would notice. CVSS helps as a starting point, but context (who can reach it, what data is behind it) decides.' },
+      { title: 'Remediation that fixes the root cause', text: '"Fix the code" is not advice. Name the exact control (an ownership check on every request), a way to keep it fixed (tests), extra layers (unguessable IDs), and say you will retest. Calm, precise, no drama, and keep a copy for your portfolio (with client details removed).' },
+    ],
+    learned: ['Write the summary for non-technical readers.', 'Give reproducible steps and protect personal data in evidence.', 'Justify severity and give specific remediation plus a retest.'],
+    hints: ['Plain language for the summary.', 'Numbered steps win.', 'Specific beats vague.'],
+    build(ctx) {
+      const { h } = ctx; const chosen = {}
+      const box = h('div'), final = h('pre', { class: 'gk-ed-out', 'data-testid': 'rp-final' })
+      const draw = () => final.textContent = RP.map(r => chosen[r.id] ? `== ${r.id.toUpperCase()} ==\n${chosen[r.id]}\n` : '').join('\n') || 'Your report builds here as you pick the best option for each section.'
+      RP.forEach((r, ri) => { const out = h('div', { class: 'gk-ed-msg' }); box.append(h('div', { class: 'gk-lab', style: 'margin-bottom:10px' }, h('div', { class: 'gk-tag hot' }, `Section ${ri + 1}`), h('p', {}, r.q), ...r.opts.map((o, oi) => h('button', { class: 'gk-btn ghost', 'data-testid': `rp-${r.id}-${oi}`, style: 'display:block;width:100%;text-align:left;margin:5px 0;white-space:normal', onclick: () => { if (o[1]) { chosen[r.id] = o[0]; out.className = 'gk-ed-msg good'; out.textContent = '✓ ' + o[2]; ctx.mark(r.id); draw() } else { out.className = 'gk-ed-msg bad'; out.textContent = 'Weak choice: ' + o[2]; ctx.mistake('rp-' + r.id, undefined, 'help') } } }, o[0])), out)) })
+      ctx.el.append(box, h('div', { class: 'gk-tag' }, 'Your report so far'), final); draw(); ctx.result('idle', 'Four sections to write', 'Pick the strongest wording for each.')
+    }
+  })
+
+  /* R11. CTF ARCADE */
+  const FL = { a: 'FLAG{HIDDEN_FILES_FOUND}', b: 'FLAG{LOGS_NEVER_LIE}', c: 'FLAG{HEX_IS_JUST_TEXT}', d: 'FLAG{ROT_THIRTEEN}' }
+  const rot13 = s => s.replace(/[A-Z]/g, ch => String.fromCharCode((ch.charCodeAt(0) - 65 + 13) % 26 + 65))
+  const hexs = s => [...s].map(ch => ch.charCodeAt(0).toString(16)).join(' ')
+  M.push({
+    id: 'arcade', title: 'CTF arcade', goal: 'Four mini capture-the-flag challenges that mix the terminal and Python.', teaches: 'CTF problem solving: hidden files, log search, hex decoding, ROT13',
+    job: 'Order up: four flags, four quick challenges. Two live in the terminal (hidden file, log search) and two need Python (hex and ROT13). Submit each flag in the box.',
+    intro: 'A CTF is a hacking sport with a legal playground: puzzles hide secret strings called flags (they look like FLAG{...}), and you earn points for finding them. Every flag here teaches one skill. Use the terminal and the Python editor, then submit the flag you find.',
+    concepts: ['labs-learning-path', 'classical-cryptanalysis', 'command-line-essentials', 'python-for-security'],
+    steps: [{ id: 'a', text: 'Flag 1: find the hidden file in the ctf2 folder', how: 'cd ctf2, then ls -a, then cat the hidden file.' }, { id: 'b', text: 'Flag 2: find the flag inside the server log', how: 'Use grep to search server.log for the word FLAG.' }, { id: 'c', text: 'Flag 3: decode the hex message in Python', how: 'Use the Hex task. chr(int(h, 16)) turns each hex piece into a letter.' }, { id: 'd', text: 'Flag 4: undo the ROT13 cipher in Python', how: 'Use the ROT13 task. Shift each capital letter by 13 places.' }],
+    tea: [
+      { title: 'Hidden files', text: 'Anything starting with a dot is hidden from a plain ls. ls -a shows it. CTF authors (and real admins) hide things this way, so the first move in any folder is ls -la.' },
+      { title: 'Search, do not scroll', text: 'The log had hundreds of lines. grep FLAG server.log finds the one that matters in a blink. Searching beats reading, and it is the same move defenders use to find an attacker in a log.' },
+      { title: 'Hex and ROT13', text: 'Hex is just numbers written in base 16, and each pair is an ASCII letter: int("46", 16) is 70 and chr(70) is F. ROT13 is a Caesar shift of 13, and because the alphabet has 26 letters, applying it twice gets you back. Neither is encryption, they are encodings: no key, no secret.' },
+      { title: 'How to keep going', text: 'Practice on picoCTF, OverTheWire and TryHackMe, and write a short write-up for each challenge you solve. Teaching what you learned is the fastest way to remember it, and your write-ups are your portfolio. Only ever attack platforms and systems built for it, or your own labs.' },
+    ],
+    learned: ['ls -a reveals hidden files and grep finds needles in logs.', 'Hex pairs are ASCII letters and ROT13 is a shift of 13.', 'CTFs are legal practice, write up every solve.'],
+    hints: ['Hidden files start with a dot.', 'grep FLAG server.log', 'int(h, 16) then chr().'],
+    build(ctx) {
+      const { h } = ctx
+      const logLines = []; for (let i = 0; i < 40; i++) logLines.push(`Jan 07 03:${String(10 + (i % 40)).padStart(2, '0')}:00 server[${1000 + i}]: heartbeat ok`); logLines[27] = 'Jan 07 03:37:00 server[1027]: maintenance note: ' + FL.b
+      const fs = FS1(); fs.home.rookie.ctf2 = { 'readme.txt': 'Four flags. Flag 1 is hidden in this folder. Flag 2 is in server.log. Flags 3 and 4 need Python.\n', '.hidden_flag': FL.a + '\n', 'server.log': logLines.join('\n') + '\n' }
+      const t = CodeLab.terminal({ fs, welcome: 'CTF arcade. Start with: cd ctf2' })
+      const ed = CodeLab.editor({ tasks: [
+        { id: 'hexc', title: 'Hex', desc: 'The variable data holds hex pieces separated by spaces. Decode them into letters and print the flag.', starter: 'result = ""\nfor piece in data.split():\n    pass  # add chr(int(piece, 16))\nprint(result)\n', expect: 'FLAG{...}', hint: 'result += chr(int(piece, 16))', check: out => (out.trim() === FL.c ? true : 'Your output was:\n' + (out.trim() || '(nothing)')), win: 'Flag decoded! Submit it in the flag box.' },
+        { id: 'rotc', title: 'ROT13', desc: 'The variable secret is a ROT13 message. Shift every capital letter by 13 (wrapping around) and print the flag.', starter: 'result = ""\nfor ch in secret:\n    if ch.isalpha():\n        pass  # shift by 13 and wrap around\n    else:\n        result += ch\nprint(result)\n', expect: 'FLAG{...}', hint: 'result += chr((ord(ch) - 65 + 13) % 26 + 65)', check: out => (out.trim() === FL.d ? true : 'Your output was:\n' + (out.trim() || '(nothing)')), win: 'Flag decoded! Submit it in the flag box.' }], prelude: `data = "${hexs(FL.c)}"\nsecret = "${rot13(FL.d)}"` })
+      const fin = h('input', { 'data-testid': 'flag-input', placeholder: 'FLAG{...}', style: 'flex:1;min-width:220px' }), fout = h('div', { class: 'gk-ed-msg', 'data-testid': 'flag-out' })
+      const sub = h('button', { class: 'gk-btn', 'data-testid': 'flag-submit', onclick: () => { const v = fin.value.trim(); const k = Object.keys(FL).find(x => FL[x] === v); if (k) { ctx.mark(k); fout.className = 'gk-ed-msg good'; fout.textContent = 'Correct! Flag captured: ' + v } else { fout.className = 'gk-ed-msg bad'; fout.textContent = 'Not a valid flag. Keep digging.'; ctx.mistake('flag-wrong', 'That is not one of the flags. Re-check your output.', 'help') } } }, 'Submit flag')
+      ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-tag' }, 'Terminal'), t.el, h('div', { class: 'gk-tag', style: 'margin-top:12px' }, 'Python'), ed.el, h('div', { class: 'gk-tag', style: 'margin-top:12px' }, 'Submit a flag'), h('div', { class: 'gk-row' }, fin, sub), fout)); t.focus(); ctx.result('idle', 'Four flags to find', 'Start in the terminal: cd ctf2')
+    }
+  })
+
   return M
 })()
