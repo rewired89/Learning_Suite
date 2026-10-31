@@ -92,8 +92,8 @@ GameKit.start({
     'Capture the flag': { icon: '🚩', eyebrow: 'CHAPTER 4 / CAPTURE THE FLAG', title: 'Last challenge, rookie.', paragraphs: ['A capture the flag contest is a legal hacking sport: puzzles hide a secret flag, and you earn points by finding it. Everyone involved agreed to it.', 'You have the terminal, you have Python, you have the ethics. Find the flag.'], button: 'Hunt the flag' },
   },
   missions: (() => {
-    const ORDER = ['shell', 'logs', 'perms', 'py1', 'py2', 'py3', 'url', 'scope', 'nc', 'pcap', 'osint', 'brute', 'john', 'sqli', 'xss', 'sqlmap', 'idor', 'triage', 'msf', 'ad', 'strings', 'crackme', 'detect', 'ids', 'report', 'arcade', 'ctf']
-    const CH = id => (['shell', 'logs', 'perms'].includes(id) ? 'The terminal' : ['py1', 'py2', 'py3'].includes(id) ? 'Python from zero' : ['url', 'scope', 'nc', 'pcap', 'osint'].includes(id) ? 'Recon and the network' : ['brute', 'john', 'sqli', 'xss', 'sqlmap', 'idor'].includes(id) ? 'Web and passwords' : ['triage', 'msf', 'ad'].includes(id) ? 'Break it and fix it' : ['strings', 'crackme', 'detect', 'ids'].includes(id) ? 'Blue team and malware' : 'Capture the flag')
+    const ORDER = ['shell', 'logs', 'perms', 'py1', 'py2', 'py3', 'url', 'scope', 'nc', 'pcap', 'osint', 'ffuf', 'brute', 'john', 'sqli', 'xss', 'sqlmap', 'idor', 'graphql', 'smuggle', 'triage', 'msf', 'ad', 'cloud', 'strings', 'crackme', 'detect', 'wevents', 'ids', 'report', 'arcade', 'ctf']
+    const CH = id => (['shell', 'logs', 'perms'].includes(id) ? 'The terminal' : ['py1', 'py2', 'py3'].includes(id) ? 'Python from zero' : ['url', 'scope', 'nc', 'pcap', 'osint', 'ffuf'].includes(id) ? 'Recon and the network' : ['brute', 'john', 'sqli', 'xss', 'sqlmap', 'idor', 'graphql', 'smuggle'].includes(id) ? 'Web and passwords' : ['triage', 'msf', 'ad', 'cloud'].includes(id) ? 'Break it and fix it' : ['strings', 'crackme', 'detect', 'wevents', 'ids'].includes(id) ? 'Blue team and malware' : 'Capture the flag')
     return ORDER.map((id, i) => { const m = CYBER_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
   })()
 })

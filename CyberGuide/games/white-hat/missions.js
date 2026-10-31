@@ -993,5 +993,203 @@ const CYBER_MISSIONS = (() => {
     }
   })
 
+  /* ============ PART 4 ============ */
+  /* S1. FFUF */
+  const FZ = [['admin', 403, 287], ['backup', 200, 4096], ['login', 200, 1822], ['images', 301, 312], ['.git', 200, 2210], ['robots.txt', 200, 68], ['test', 200, 1234], ['old', 200, 1234], ['api', 200, 1234], ['css', 200, 1234], ['js', 200, 1234], ['secret', 200, 1234]]
+  M.push({
+    id: 'ffuf', title: 'Knock on thousands of doors', goal: 'Content discovery with ffuf: wordlists, noise filtering and what exposed paths mean.', teaches: 'ffuf, wordlists, status codes, response size filtering, exposed backups and .git',
+    job: 'Order up: a lab web server hides files and folders that are not linked anywhere. Use an ffuf-style tool to guess them, filter the noise, and find the two dangerous exposures.',
+    intro: 'A website shows you the pages it links to and quietly hides the rest: old backups, admin panels, test folders. Tools like ffuf and Gobuster knock on thousands of guessed doors in seconds. Defenders need to know which doors answer before anyone else does. Simulation against the ACME lab host, scope first.',
+    concepts: ['web-recon-tools', 'vuln-assessment-methodology', 'owasp-top10', 'http-deep-dive'],
+    steps: [
+      { id: 'scope', text: 'Read the rules: cat engagement/scope.txt', how: 'Type  cd engagement  then  cat scope.txt . Note the rule about rate and harm.' },
+      { id: 'run', text: 'Run ffuf with the wordlist', how: 'From your home folder: ffuf -w wordlist.txt -u http://10.0.0.5/FUZZ  (FUZZ is replaced by each word).' },
+      { id: 'filter', text: 'Filter the noise: add -fs 1234', how: 'Every missing page answered 200 with size 1234 (a soft 404). Add  -fs 1234  to hide those.' },
+      { id: 'quiz', text: 'Answer: which two hits are the real exposures?', how: 'Think: a database dump and the source code history.' },
+    ],
+    tea: [
+      { title: 'Guess, record, filter', text: 'ffuf replaced FUZZ with each word from the list and recorded the status code and response size. A normal server answers 404 for unknown paths. This one answered 200 with the same size for everything it did not know (a soft 404), which flooded the output. Filtering by that size (-fs 1234) or by status code (-fc) shows only the pages that behave differently. Reading status codes and sizes is the real skill.' },
+      { title: 'What the interesting hits mean', text: '/admin returned 403 (forbidden): the page exists but access is blocked, worth noting but protected. /login is expected. /robots.txt is a public file, often listing paths the owner hopes nobody visits. But /backup (4 KB listing of files) and /.git (a code repository folder) are real exposures: backups can contain database dumps and credentials, and an exposed .git folder lets anyone rebuild the source code and its history, secrets included.' },
+      { title: 'Hidden is not protected', text: 'These paths were never linked, and the owners probably felt safe. But anything reachable without authentication will be found by a wordlist. Remove old backups and developer folders from production, block directory listing, put admin areas behind real authentication and IP restrictions, and watch your logs: a burst of 404s from one IP is content discovery.' },
+      { title: 'Be a polite scanner', text: 'Fuzzing sends a lot of requests. Keep to the rate agreed in the scope, avoid hammering fragile production systems, and only test hosts you are authorized to test. Pair it with a proxy (Burp or ZAP) and read results by size and status, not just by name.' },
+    ],
+    learned: ['ffuf guesses paths from a wordlist and records status and size.', 'Filter noise by response size or status code.', 'Exposed backups and .git folders are serious, and hidden is not secure.'],
+    hints: ['FUZZ marks where each word goes.', 'The noise has size 1234.', 'Backups and .git are the big ones.'],
+    build(ctx) {
+      const { h } = ctx
+      const st = { read: false }, g = guardFn(ctx, st), fs = labFs(), hook = scopeHook(ctx, st); fs.home.rookie['wordlist.txt'] = FZ.map(f => f[0]).join('\n') + '\n'
+      const t = CodeLab.terminal({ fs, welcome: 'Web recon terminal. Commands: ls, cd, cat, ffuf -w FILE -u URL [-fs SIZE] [-fc CODE]', cmds: {
+        ffuf: a => { const wi = a.indexOf('-w'), ui = a.indexOf('-u'); if (wi < 0 || ui < 0) return { err: 'usage: ffuf -w wordlist.txt -u http://10.0.0.5/FUZZ [-fs 1234]' }
+          if (a[wi + 1] !== 'wordlist.txt') return { err: 'wordlist not found: ' + a[wi + 1] }; const m = /^https?:\/\/([\d.]+)\/FUZZ$/.exec(a[ui + 1] || ''); if (!m) return { err: 'The URL must look like http://10.0.0.5/FUZZ' }
+          const bad = g(m[1]); if (bad) return { err: bad }
+          const fs1 = a.indexOf('-fs') >= 0 ? +a[a.indexOf('-fs') + 1] : null, fc = a.indexOf('-fc') >= 0 ? +a[a.indexOf('-fc') + 1] : null; ctx.mark('run')
+          let rows = FZ.filter(f => (fs1 == null || f[2] !== fs1) && (fc == null || f[1] !== fc)); if (fs1 === 1234) ctx.mark('filter')
+          return rows.map(f => `${f[0].padEnd(12)} [Status: ${f[1]}, Size: ${f[2]}]`).join('\n') + `\n\n${rows.length} results shown.` + (rows.length === FZ.length ? '\nTip: many results have the same size. Filter them with -fs.' : '') } },
+        onCommand: (line, out, isErr) => hook(line, isErr) })
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, t.el), quizBox); t.focus()
+      ctx.quiz(quizBox, [{ q: 'Which two filtered results are the serious exposures?', correct: 1, options: [{ text: '/login and /robots.txt', why: 'Both are normal. A login page is expected and robots.txt is a public file.' }, { text: '/backup and /.git', why: 'Yes. Backups can hold database dumps and credentials, and an exposed .git folder gives away the source code and its history.' }, { text: '/admin and /images', why: '/admin returned 403 (blocked) and /images is a normal redirect. Worth noting, but not the big exposures.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Which paths leak data or source code?') })
+      ctx.result('idle', 'Web recon terminal', 'Read the scope first.')
+    }
+  })
+
+  /* S2. GRAPHQL */
+  const GQ = { auth: false, limit: false, schema: false, leaked: false }
+  const GQUSERS = { 1: { name: 'alice', email: 'alice@acme.example' }, 2: { name: 'bob', email: 'bob@acme.example', ssn: '***-**-1234' }, 3: { name: 'carol', email: 'carol@acme.example', role: 'admin' } }
+  M.push({
+    id: 'graphql', title: 'One endpoint, many questions', goal: 'GraphQL security: introspection, missing authorization and expensive queries.', teaches: 'GraphQL basics, introspection, BOLA in resolvers, query depth limits',
+    job: 'Order up: a pretend shop API built on GraphQL. See what a flexible API reveals, find the broken authorization, and add the limits that protect it.',
+    intro: 'GraphQL is an API style with one endpoint where the client describes exactly what data it wants. That flexibility is great for developers and a gift for sloppy security. Use the sample query buttons, or type your own. This is a simulation, practice real GraphQL only on your own lab or intentionally vulnerable apps.',
+    concepts: ['smuggling-graphql-advanced-web', 'idor-bola-access-control', 'apis-sessions-tokens', 'owasp-top10'],
+    steps: [
+      { id: 'schema', text: 'Run the introspection query and read the schema', how: 'Press the Introspection button, then Run query.' },
+      { id: 'bola', text: 'Ask for another user: user(id: 2)', how: 'Press the Other user button and Run. You are logged in as alice (user 1).' },
+      { id: 'auth', text: 'Turn on per-resolver authorization and ask again', how: 'Press the authorization toggle, then run the Other user query again.' },
+      { id: 'deep', text: 'Send the deeply nested query, then turn on the depth limit', how: 'Run the Deep query (it would take a long time), then turn on the depth limit and run it again.' },
+    ],
+    tea: [
+      { title: 'Introspection is a free map', text: 'The introspection query asked the API to describe itself, and it listed every type: User, Order and an internal AuditLog the app never links to. In development that is handy. In production it hands attackers a map of everything to try. Disable introspection in production unless you really need it, and never rely on "they will not guess the field name".' },
+      { title: 'BOLA again, now per field', text: 'user(id: 2) returned bob, including a masked SSN, because the resolver never checked that alice may see bob. It is the same bug as the IDOR mission, but in GraphQL every field and object can have the flaw, so authorization must live in every resolver (or a central policy layer), not just at the front door. Authentication is not authorization.' },
+      { title: 'Flexible means expensive', text: 'Clients choose their own query, so a deeply nested query (friends of friends of friends...) can make the server work for a very long time, a cheap denial of service. Batching also lets attackers try many passwords or IDs in one request, dodging simple per-request rate limits. Defend with query depth and complexity limits, timeouts, cost analysis, rate limits by operation, persisted queries and no verbose errors.' },
+      { title: 'Your practice path', text: 'PortSwigger Web Security Academy has free GraphQL labs. Learn the manual steps first (introspection, object authorization, batching), then use tools like Burp and InQL. Remember the rule: practice only on apps you own or that are built for it.' },
+    ],
+    learned: ['Introspection exposes the whole schema, so disable it in production.', 'Every resolver must check authorization.', 'Depth and complexity limits stop expensive queries.'],
+    hints: ['The sample buttons fill in the queries.', 'Authorization must live in each resolver.', 'Depth limits block the deep query.'],
+    build(ctx) {
+      const { h } = ctx
+      Object.assign(GQ, { auth: false, limit: false })
+      const Q = { me: '{ me { name email } }', schema: '{ __schema { types { name } } }', other: '{ user(id: 2) { name email ssn } }', deep: '{ user(id: 1) { friends { friends { friends { friends { friends { name } } } } } } }' }
+      const ta = h('textarea', { 'data-testid': 'gq-in', rows: 3, class: 'gk-ed-code', style: 'min-height:70px' }, Q.me), out = h('pre', { class: 'gk-ed-out', 'data-testid': 'gq-out' }), tag = h('div', { class: 'gk-tag hot' })
+      const upd = () => { tag.textContent = `Logged in as alice (user 1)  |  per-resolver authorization: ${GQ.auth ? 'ON' : 'OFF'}  |  depth limit: ${GQ.limit ? 'ON' : 'OFF'}` }
+      const run = h('button', { class: 'gk-btn', 'data-testid': 'gq-run', onclick: () => {
+        const q = ta.value, depth = Math.max(0, ...[...q].reduce((acc, ch) => { acc.cur += ch === '{' ? 1 : ch === '}' ? -1 : 0; acc.max = Math.max(acc.max, acc.cur); return acc }, { cur: 0, max: 0 }).max ? [[...q].reduce((acc, ch) => { acc.cur += ch === '{' ? 1 : ch === '}' ? -1 : 0; acc.max = Math.max(acc.max, acc.cur); return acc }, { cur: 0, max: 0 }).max] : [0])
+        let m
+        if (/__schema/.test(q)) { out.textContent = '{ "data": { "__schema": { "types": [ "Query", "User", "Order", "InternalAuditLog" ] } } }\n\nIntrospection is ON: the whole schema is visible, including InternalAuditLog.'; ctx.mark('schema'); return }
+        if (depth > 6) { if (GQ.limit) { out.textContent = '{ "errors": [ "query too deep: maximum depth is 5" ] }'; ctx.mark('deep'); ctx.result('success', 'Blocked', 'A depth limit stopped the expensive query before it ran.'); return } out.textContent = '(the server works on this nested query for 31 seconds...)\n\nOne cheap request just burned a lot of server time. A few of these is a denial of service.'; ctx.result('fault', 'Expensive query', 'Turn on the depth limit and try again.'); ctx.mistake('gq-deep', undefined, 'sass'); return }
+        if ((m = /user\(\s*id:\s*(\d+)\s*\)/.exec(q))) { const id = +m[1], u = GQUSERS[id]; if (!u) { out.textContent = '{ "data": { "user": null } }'; return }
+          if (GQ.auth && id !== 1) { out.textContent = '{ "errors": [ "not authorized to view this user" ] }'; if (id === 2) ctx.mark('auth'); return }
+          out.textContent = JSON.stringify({ data: { user: u } }, null, 2); if (id !== 1) { ctx.mark('bola'); ctx.mistake('gq-bola', 'alice just read bob data, including a masked SSN. The resolver never checked who is asking.', 'sass') } return }
+        if (/\bme\b/.test(q)) { out.textContent = JSON.stringify({ data: { me: GQUSERS[1] } }, null, 2); return }
+        out.textContent = '{ "errors": [ "unknown query. Try the sample buttons." ] }' } }, 'Run query')
+      const fill = (k, label) => h('button', { class: 'gk-btn ghost', 'data-testid': 'gq-' + k, onclick: () => { ta.value = Q[k] } }, label)
+      const tg = (key, label, id) => { const b = h('button', { class: 'gk-btn ghost', 'data-testid': id, onclick: () => { GQ[key] = !GQ[key]; b.textContent = `${label}: ${GQ[key] ? 'ON' : 'OFF'}`; upd() } }, `${label}: OFF`); return b }
+      ctx.el.append(h('div', { class: 'gk-lab' }, tag, h('div', { class: 'gk-row' }, fill('me', 'My profile'), fill('schema', 'Introspection'), fill('other', 'Other user'), fill('deep', 'Deep query')), ta, h('div', { class: 'gk-row' }, run, tg('auth', 'Per-resolver authorization', 'gq-auth'), tg('limit', 'Depth limit', 'gq-limit')), out)); upd(); ctx.result('idle', 'A GraphQL endpoint (simulation)', 'Start with the introspection query.')
+    }
+  })
+
+  /* S3. SMUGGLING */
+  M.push({
+    id: 'smuggle', title: 'Two servers, two opinions', goal: 'HTTP request smuggling: what happens when a front end and a back end disagree about where a request ends.', teaches: 'Content-Length vs Transfer-Encoding, desync, ambiguous requests, HTTP/2',
+    job: 'Order up: a request travels through a front-end proxy and then a back-end server. Pick how each one measures the request and see when a hidden second request sneaks through.',
+    intro: 'Many sites put a front end (a CDN, proxy or load balancer) in front of a back end. Both must agree where one request ends and the next begins. HTTP has two ways to say it, Content-Length and Transfer-Encoding: chunked. When the two servers disagree, a request can hide inside another. This is an advanced concept, so it is a simplified simulation, never a recipe.',
+    concepts: ['smuggling-graphql-advanced-web', 'http-deep-dive', 'url-journey', 'defense-in-depth'],
+    steps: [{ id: 'agree', text: 'Make both servers use the SAME rule and send the request', how: 'Set front and back to the same option, then press Send request.' }, { id: 'desync', text: 'Make them DISAGREE and send it again', how: 'Set front to Content-Length and back to Transfer-Encoding, then send.' }, { id: 'fix', text: 'Turn on strict parsing (reject ambiguous requests) and send again', how: 'Press the strict toggle and send. The server should reject the odd request.' }, { id: 'quiz', text: 'Answer the question', how: 'One question about the long-term fix.' }],
+    tea: [
+      { title: 'Where the boundary goes', text: 'Our test request carried BOTH headers, which a well-behaved client never does. When front end and back end use the same rule they see one request and everything is fine. When they use different rules, the front end thinks the request ended while the back end thinks there is more: the leftover bytes become the start of a second request, which the back end happily processes on the same connection. That mismatch is a desync.' },
+      { title: 'Why it hurts', text: 'The hidden request is processed with the identity and trust of the connection, so it can slip past front-end security rules, poison caches, or get glued onto another user real request. It is subtle and powerful, and a classic advanced web finding (researchers have earned major bug bounties with it).' },
+      { title: 'The fixes', text: 'Use HTTP/2 end to end where possible (it frames requests without this ambiguity), make the front and back end use the same parsing rules, reject any request that carries conflicting length headers, normalize requests at the edge, and keep proxy and server software patched. Strict parsing on the front end is what you turned on.' },
+      { title: 'How to learn more', text: 'Study it conceptually first, then do the free PortSwigger Web Security Academy request smuggling labs in their sandbox. Never test live sites: desync attacks can disrupt other real users, so they are especially dangerous outside a lab.' },
+    ],
+    learned: ['Front and back end must agree where a request ends.', 'Disagreement lets a hidden request ride along (request smuggling).', 'HTTP/2 end to end and strict parsing prevent it.'],
+    hints: ['Same rule on both sides is safe.', 'Different rules cause a desync.', 'Strict parsing rejects requests with both headers.'],
+    build(ctx) {
+      const { h } = ctx; const S = { strict: false }
+      const mk = id => h('select', { 'data-testid': id, style: 'padding:8px;background:#02060a;color:#eafcff;border:1px solid var(--border);border-radius:8px' }, h('option', { value: 'cl' }, 'Content-Length'), h('option', { value: 'te' }, 'Transfer-Encoding'))
+      const front = mk('sm-front'), back = mk('sm-back'), out = h('pre', { class: 'gk-ed-out', 'data-testid': 'sm-out' })
+      const req = 'POST /search HTTP/1.1\nHost: shop.example\nContent-Length: 11\nTransfer-Encoding: chunked\n\n0\n\nGET /admin HTTP/1.1   <- leftover bytes'
+      const send = h('button', { class: 'gk-btn', 'data-testid': 'sm-send', onclick: () => {
+        if (S.strict) { out.textContent = 'FRONT END: 400 Bad Request. The request has both Content-Length and Transfer-Encoding, which is ambiguous, so it is rejected before reaching the back end.'; ctx.mark('fix'); ctx.result('success', 'Rejected', 'Strict parsing blocks ambiguous requests.'); return }
+        if (front.value === back.value) { out.textContent = `FRONT END (uses ${front.value === 'cl' ? 'Content-Length' : 'Transfer-Encoding'}): 1 request.\nBACK END (same rule): 1 request.\nBoth agree. Nothing is hidden.`; ctx.mark('agree'); ctx.result('success', 'Both agree', 'One request in, one request processed.'); return }
+        out.textContent = `FRONT END (uses ${front.value === 'cl' ? 'Content-Length' : 'Transfer-Encoding'}): sees 1 request and forwards it.\nBACK END (uses ${back.value === 'cl' ? 'Content-Length' : 'Transfer-Encoding'}): sees the first request END early, and treats the leftover bytes as a SECOND request:\n  GET /admin HTTP/1.1\nThat second request never passed the front-end security rules. DESYNC (simulated).`; ctx.mark('desync'); ctx.result('fault', 'Desync', 'The servers disagreed, so a hidden request slipped through.'); ctx.mistake('smuggle', undefined, 'sass') } }, 'Send request')
+      const strict = h('button', { class: 'gk-btn ghost', 'data-testid': 'sm-strict', onclick: () => { S.strict = !S.strict; strict.textContent = `Strict parsing: ${S.strict ? 'ON' : 'OFF'}` } }, 'Strict parsing: OFF')
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-tag' }, 'The (simplified) request, with both headers'), h('pre', { class: 'gk-ed-out' }, req), h('div', { class: 'gk-row' }, h('span', { class: 'gk-tag' }, 'Front end uses'), front, h('span', { class: 'gk-tag' }, 'Back end uses'), back, send, strict), out), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Which is the best long-term defense against request smuggling?', correct: 1, options: [{ text: 'Blocking the word admin', why: 'The hidden request could target anything. This is whack-a-mole.' }, { text: 'Using HTTP/2 end to end and rejecting ambiguous requests', why: 'Yes. Remove the ambiguity instead of chasing individual payloads.' }, { text: 'Hiding the server version', why: 'The flaw is in how requests are measured, not in the version string.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Which fix removes the disagreement?') })
+      ctx.result('idle', 'Front end and back end', 'Pick the same rule on both, then send.')
+    }
+  })
+
+  /* S4. CLOUD */
+  M.push({
+    id: 'cloud', title: 'Audit the cloud account', goal: 'Cloud misconfigurations: public storage, over-permissive IAM, open firewalls and missing MFA.', teaches: 'Shared responsibility, public buckets, least-privilege IAM, security groups, MFA',
+    job: 'Order up: a tiny pretend cloud account with four classic mistakes. Find them, fix them with one click each, and avoid breaking what is meant to be public.',
+    intro: 'Most cloud breaches are not clever hacks, they are misconfigurations: a storage bucket left public, a role that can do everything, a firewall open to the whole internet. The cloud provider secures the platform, you secure how you configure it (the shared responsibility model). Here is a simulated account. Fix what is wrong, leave what is right.',
+    concepts: ['cloud-security-shared', 'cloud-security-architecture', 'least-privilege-zero-trust', 'cicd-secrets-iac'],
+    steps: [{ id: 'bucket', text: 'Make the customer exports bucket private', how: 'In Storage, press Make private next to acme-customer-exports.' }, { id: 'iam', text: 'Replace the role that can do everything with least privilege', how: 'In IAM, press Apply least privilege on app-server-role.' }, { id: 'sg', text: 'Stop SSH and the database being open to the whole internet', how: 'In Network, restrict ports 22 and 3306 to the company range. Leave 443 open.' }, { id: 'mfa', text: 'Turn on MFA for the root account', how: 'Press Enable MFA for root.' }, { id: 'quiz', text: 'Answer the question', how: 'Who is responsible for the configuration?' }],
+    tea: [
+      { title: 'The mistakes that cause breaches', text: 'A public customer-exports bucket means anyone with the name can download customer data. A role with the action * can do anything in the account, so one stolen credential is a total loss. A security group allowing SSH and a database port from 0.0.0.0/0 invites the whole internet to knock. A root account without MFA is one phished password from disaster. None of these needs an exploit, just a misconfiguration that nobody reviewed.' },
+      { title: 'The trap', text: 'The public website bucket SHOULD be public: it serves the site. Making it private would have broken the site. Good auditing means knowing the intent of each resource, not blindly locking everything. Same for 443: the web port is open to the world on purpose.' },
+      { title: 'Shared responsibility', text: 'The provider secures the data centers, hardware and the platform. YOU secure identities, data, network rules and configuration. That is why cloud security is mostly identity and configuration management: least-privilege IAM, MFA everywhere, private storage by default, restricted network rules, logging on (CloudTrail and similar), and encryption.' },
+      { title: 'Catch it automatically', text: 'Do not rely on eyes. Cloud security posture management (CSPM) tools, infrastructure-as-code scanners (Checkov, tfsec), and guardrail policies flag public buckets and open ports before or right after they appear. Treat configuration as code that gets reviewed and scanned, and rehearse for the day a key leaks by rotating credentials quickly.' },
+    ],
+    learned: ['Cloud breaches are mostly misconfigurations.', 'Least privilege and MFA are the core controls.', 'You are responsible for configuration, the provider for the platform.'],
+    hints: ['The website bucket is meant to be public.', 'Port 443 stays open, 22 and 3306 do not.', 'Root needs MFA.'],
+    build(ctx) {
+      const { h } = ctx; const S = { exports: 'public', site: 'public', iam: 'wild', ssh: 'world', db: 'world', mfa: false }
+      const box = h('div'); const chk = () => { if (S.exports === 'private') ctx.mark('bucket'); if (S.iam === 'least') ctx.mark('iam'); if (S.ssh === 'internal' && S.db === 'internal' && S.web !== 'internal') ctx.mark('sg'); if (S.mfa) ctx.mark('mfa') }
+      S.web = 'world'
+      const row = (label, state, btn) => h('div', { class: 'gk-row' }, h('span', { class: 'gk-tag ' + (state.bad ? 'hot' : '') }, label), state.bad ? h('span', { class: 'gk-tag', style: 'color:#ff6b8f' }, 'RISK') : h('span', { class: 'gk-tag', style: 'color:#2ee6a6' }, 'ok'), btn)
+      const draw = () => { box.replaceChildren(
+        h('div', { class: 'gk-lab', style: 'margin-bottom:8px' }, h('div', { class: 'gk-tag hot' }, 'Storage'),
+          row('acme-public-site: public read (website files)', { bad: false }, h('button', { class: 'gk-btn ghost', 'data-testid': 'cl-site', onclick: () => { S.site = 'private'; ctx.mistake('site', 'Oops: that bucket serves the public website. Making it private takes the site down. Audit with intent, not reflex.', 'sass'); ctx.result('fault', 'Site down', 'That bucket is meant to be public. Undo and leave it.'); S.site = 'public' } }, 'Make private')),
+          row(`acme-customer-exports: ${S.exports} read (customer data)`, { bad: S.exports === 'public' }, h('button', { class: 'gk-btn ghost', 'data-testid': 'cl-exports', onclick: () => { S.exports = 'private'; chk(); draw() } }, 'Make private'))),
+        h('div', { class: 'gk-lab', style: 'margin-bottom:8px' }, h('div', { class: 'gk-tag hot' }, 'IAM'), row(`app-server-role: ${S.iam === 'wild' ? 'Action "*" on Resource "*" (can do anything)' : 'only s3:GetObject on one bucket'}`, { bad: S.iam === 'wild' }, h('button', { class: 'gk-btn ghost', 'data-testid': 'cl-iam', onclick: () => { S.iam = 'least'; chk(); draw() } }, 'Apply least privilege'))),
+        h('div', { class: 'gk-lab', style: 'margin-bottom:8px' }, h('div', { class: 'gk-tag hot' }, 'Network (security group)'),
+          row(`Port 22 (SSH): from ${S.ssh === 'world' ? '0.0.0.0/0 (whole internet)' : '10.0.0.0/24 (company)'}`, { bad: S.ssh === 'world' }, h('button', { class: 'gk-btn ghost', 'data-testid': 'cl-ssh', onclick: () => { S.ssh = 'internal'; chk(); draw() } }, 'Restrict')),
+          row(`Port 3306 (database): from ${S.db === 'world' ? '0.0.0.0/0 (whole internet)' : '10.0.0.0/24 (company)'}`, { bad: S.db === 'world' }, h('button', { class: 'gk-btn ghost', 'data-testid': 'cl-db', onclick: () => { S.db = 'internal'; chk(); draw() } }, 'Restrict')),
+          row(`Port 443 (HTTPS website): from ${S.web === 'world' ? '0.0.0.0/0 (public on purpose)' : '10.0.0.0/24 (site now unreachable!)'}`, { bad: false }, h('button', { class: 'gk-btn ghost', 'data-testid': 'cl-web', onclick: () => { S.web = 'internal'; ctx.mistake('web', 'That closes the website to customers. Port 443 is public on purpose.', 'sass'); ctx.result('fault', 'Site unreachable', 'Undo: HTTPS is meant to be open.'); S.web = 'world'; draw() } }, 'Restrict'))),
+        h('div', { class: 'gk-lab' }, h('div', { class: 'gk-tag hot' }, 'Root account'), row(`MFA: ${S.mfa ? 'enabled' : 'DISABLED'}`, { bad: !S.mfa }, h('button', { class: 'gk-btn ghost', 'data-testid': 'cl-mfa', onclick: () => { S.mfa = true; chk(); draw() } }, 'Enable MFA for root')))); ctx.refresh() }
+      const quizBox = h('div'); ctx.el.append(box, quizBox); draw()
+      ctx.quiz(quizBox, [{ q: 'A public bucket leaks customer data. Whose responsibility is that under the shared responsibility model?', correct: 0, options: [{ text: 'The customer: configuration of the account is yours', why: 'Yes. The provider secures the platform, you secure identities, data and configuration.' }, { text: 'The cloud provider, they run the servers', why: 'They secure the infrastructure. Your settings are your job.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Who chose the bucket setting?') })
+      ctx.result('idle', 'A pretend cloud account', 'Fix the four risks, leave the intentional public parts.')
+    }
+  })
+
+  /* S5. WINDOWS EVENTS */
+  const WE = [
+    ['03:10:01', 4624, 'alice', '192.0.2.10', 'Logon success (type 2, interactive)', 'Normal morning logon.'],
+    ['03:12:40', 4625, 'administrator', '203.0.113.9', 'Failed logon (bad password)', 'Failed logon for the built-in administrator from an outside address.'],
+    ['03:12:41', 4625, 'administrator', '203.0.113.9', 'Failed logon (bad password)', 'Again, one second later.'],
+    ['03:12:42', 4625, 'administrator', '203.0.113.9', 'Failed logon (bad password)', 'Three failures in three seconds: guessing.'],
+    ['03:12:43', 4625, 'administrator', '203.0.113.9', 'Failed logon (bad password)', 'Same source again.'],
+    ['03:12:44', 4625, 'administrator', '203.0.113.9', 'Failed logon (bad password)', 'Five failures from one IP in seconds: brute force.'],
+    ['03:12:46', 4624, 'administrator', '203.0.113.9', 'Logon success (type 10, remote desktop)', 'DANGER: after the failures, the SAME IP logs in successfully over remote desktop. The password was guessed.'],
+    ['03:14:05', 4688, 'administrator', '-', 'Process created: cmd.exe', 'A command prompt launched right after the remote logon.'],
+    ['03:15:30', 4720, 'administrator', '-', 'A user account was created: svc_backup2', 'DANGER: a new account appears minutes after the break-in. Classic persistence.'],
+    ['03:15:41', 4732, 'administrator', '-', 'Member added to Administrators: svc_backup2', 'DANGER: the new account is made an administrator.'],
+    ['03:17:02', 4672, 'svc_backup2', '-', 'Special privileges assigned to new logon', 'The new account now logs in with admin rights.'],
+    ['03:20:15', 1102, 'svc_backup2', '-', 'The audit log was cleared', 'DANGER: someone cleared the security log to cover their tracks. Real systems forward logs elsewhere so this cannot erase the evidence.'],
+    ['04:01:00', 4624, 'bob', '192.0.2.33', 'Logon success (type 2)', 'Normal logon.']
+  ]
+  M.push({
+    id: 'wevents', title: 'Read the Windows security log', goal: 'Windows event IDs: spot a brute force, a new admin account and a cleared log.', teaches: 'Windows Security log, event IDs 4624 4625 4688 4720 4732 4672 1102, attack timeline',
+    job: 'Order up: a slice of a Windows security log tells a story of a break-in. Filter by event ID, click the dangerous rows, and rebuild the timeline.',
+    intro: 'Windows records security events with numbers. A few IDs tell most stories: 4625 failed logon, 4624 successful logon, 4688 a process started, 4720 a user was created, 4732 someone was added to a group, 1102 the log was cleared. Defenders who know them can read an attack like a diary. Type an event ID in the filter box to focus on it.',
+    concepts: ['windows-active-directory', 'monitoring-siem', 'incident-response', 'indicators-of-compromise'],
+    steps: [{ id: 'fail', text: 'Filter 4625 and spot the brute force', how: 'Type  4625  and press Apply. Many failures from one IP in seconds.' }, { id: 'success', text: 'Click the successful logon from the attacker IP', how: 'Clear the filter, then click the 4624 row from 203.0.113.9 (remote desktop).' }, { id: 'admin', text: 'Click the event that makes a new account an administrator', how: 'Find event 4732.' }, { id: 'clear', text: 'Click the event that clears the log', how: 'Find event 1102.' }, { id: 'quiz', text: 'Answer the question', how: 'What is the first response step?' }],
+    tea: [
+      { title: 'A story in event IDs', text: 'Five 4625 failures from 203.0.113.9 in five seconds is a brute force. Then a 4624 type 10 success from the same IP means the password was guessed and the attacker logged in over remote desktop. A cmd.exe (4688) launches. Minutes later 4720 creates svc_backup2, 4732 adds it to Administrators, and 4672 shows it logging in with special privileges. Finally 1102 clears the log. That is a full intrusion: access, persistence, privilege and cover-up.' },
+      { title: 'The signals to alert on', text: 'Many 4625 from one source followed by a 4624 success, remote logons (type 10) from the internet, new accounts and group changes (4720, 4732) outside change windows, and above all log clearing (1102 or 104). Each of these deserves a SIEM alert. Good names are a tell too: svc_backup2 looks routine on purpose.' },
+      { title: 'Why logs must leave the box', text: 'The attacker cleared the local log, but a copy forwarded to a central SIEM or log server would still hold the story. Forward logs off the machine, protect them, and alert on the clearing itself. Also: do not expose RDP to the internet, use MFA, lockout policies and strong passwords, so the first step fails.' },
+      { title: 'What you do next', text: 'Contain first: isolate the host and block the source IP. Then preserve evidence (copy logs, take a memory capture), reset the compromised credentials, remove the rogue account, and hunt for other hosts the attacker touched (that is where IOCs help). Then fix the root cause, which was a guessable password exposed to the internet, and write the report.' },
+    ],
+    learned: ['4625 is failed logon, 4624 success, 4720 new user, 4732 group add, 1102 log cleared.', 'Failures then a success from one IP means a guessed password.', 'Forward logs off the machine and alert on log clearing.'],
+    hints: ['Filter by event ID.', 'The attacker IP is 203.0.113.9.', 'DANGER rows are labeled after you click them.'],
+    build(ctx) {
+      const { h } = ctx
+      const filt = h('input', { 'data-testid': 'we-filter', placeholder: 'event ID, e.g. 4625', style: 'width:180px' }), tbl = h('div', { 'data-testid': 'we-table', style: 'max-height:280px;overflow:auto;font:12px var(--mono)' }), detail = h('div', { class: 'gk-ed-msg', 'data-testid': 'we-detail' })
+      let cur = WE
+      const draw = () => tbl.replaceChildren(...cur.map((e, i) => h('div', { 'data-testid': 'we-' + i, style: 'display:grid;grid-template-columns:70px 50px 130px 100px 1fr;gap:8px;padding:4px 6px;border-bottom:1px solid var(--border);cursor:pointer', onclick: () => {
+        detail.className = 'gk-ed-msg ' + (/DANGER/.test(e[5]) ? 'bad' : 'good'); detail.textContent = `Event ${e[1]} at ${e[0]}: ${e[5]}`
+        if (e[1] === 4624 && e[3] === '203.0.113.9') ctx.mark('success'); if (e[1] === 4732) ctx.mark('admin'); if (e[1] === 1102) ctx.mark('clear') } }, h('span', {}, e[0]), h('span', {}, e[1]), h('span', {}, e[2]), h('span', {}, e[3]), h('span', {}, e[4]))))
+      const apply = h('button', { class: 'gk-btn', 'data-testid': 'we-apply', onclick: () => { const v = filt.value.trim(); cur = v ? WE.filter(e => String(e[1]) === v) : WE; draw(); if (v === '4625') { ctx.mark('fail'); ctx.result('idle', `${cur.length} failed logons`, 'Five failures from 203.0.113.9 in five seconds. That is a brute force.') } else ctx.result('idle', `${cur.length} events shown`, 'Click a row to read it.') } }, 'Apply')
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-row' }, filt, apply, h('button', { class: 'gk-link', onclick: () => { filt.value = ''; cur = WE; draw() } }, 'Clear')), tbl, detail), quizBox); draw()
+      ctx.quiz(quizBox, [{ q: 'You have confirmed the break-in. What is the best FIRST response step?', correct: 1, options: [{ text: 'Delete the new account and carry on', why: 'You lose evidence and miss the other places the attacker may be. Contain and preserve first.' }, { text: 'Isolate the affected host and block the source IP, while preserving the logs and evidence', why: 'Yes. Contain, preserve, then investigate, remediate and report.' }, { text: 'Reinstall the server immediately', why: 'Wiping destroys evidence. Collect it before rebuilding.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Contain first, but do not destroy the evidence.') })
+      ctx.result('idle', '13 Windows events', 'Filter 4625 first.')
+    }
+  })
+
   return M
 })()
