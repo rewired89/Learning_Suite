@@ -25,6 +25,12 @@ const GAMES = [
       { id: 'mu', no: 13, title: 'Imagine a movement', goal: 'Mu rhythm, ERD and left versus right control.', concepts: ['mu-beta-rhythm', 'ten-twenty-system', 'band-power-features'] },
       { id: 'artifacts', no: 14, title: 'Spot the impostors', goal: 'Blinks, jaw, mains hum and electrode pops.', concepts: ['eeg-artifacts', 'electrodes-contact', 'artifact-removal'] },
       { id: 'tentwenty', no: 15, title: 'Place the electrodes', goal: 'The 10-20 system and where each site sits.', concepts: ['ten-twenty-system', 'electrodes-contact', 'mu-beta-rhythm'] },
+      { id: 'sampling', no: 16, title: 'Sample a wave, meet aliasing', goal: 'Sampling rate, Nyquist and aliasing.', concepts: ['sampling-nyquist', 'time-vs-frequency', 'adc-resolution'] },
+      { id: 'fourier', no: 17, title: 'Unmix a signal with Fourier', goal: 'Spectrum, band power and frequency resolution.', concepts: ['time-vs-frequency', 'fft-psd', 'frequency-bands'] },
+      { id: 'spectro', no: 18, title: 'Watch frequency change over time', goal: 'Spectrograms and the window length trade-off.', concepts: ['spectrogram', 'windowing-leakage', 'time-vs-frequency'] },
+      { id: 'dfilter', no: 19, title: 'Clean it with digital filters', goal: 'Low-pass, high-pass, band-pass and notch.', concepts: ['digital-filters', 'passive-filters', 'artifact-removal'] },
+      { id: 'epoch', no: 20, title: 'Average out the noise', goal: 'Epochs and averaging, noise falls as square root of N.', concepts: ['epoching-averaging', 'noise-snr', 'band-power-features'] },
+      { id: 'classify', no: 21, title: 'Teach a computer left from right', goal: 'Features, classifiers and honest testing.', concepts: ['classification', 'band-power-features', 'motor-imagery'] },
     ],
   },
 ]

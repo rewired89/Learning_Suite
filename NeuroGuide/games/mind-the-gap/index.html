@@ -25,7 +25,7 @@ GameKit.start({
   eyebrow: 'AN INTERACTIVE NEUROSCIENCE ADVENTURE',
   tagline: 'NEURONS, SYNAPSES, BRAINS, BCI',
   hook: 'Welcome to the brain lab, intern. Zero neuroscience needed. Build a neuron, fire a spike, cross a synapse, and finish by moving a cursor with simulated brain signals. A talkative axon explains everything after you play.',
-  features: ['Fifteen short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
+  features: ['Twenty-one short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
   narrator: { name: 'AXEL', icon: '⚡' },
   fx: ['⚡', '🧠', '✨', '💙', '🔬', '🔌'],
   saveKey: 'mind-the-gap-save-v1',
@@ -33,7 +33,7 @@ GameKit.start({
   home: '../../games.html',
   concepts: '../../index.html',
   intro: 'You are the new intern at a brain lab, and your mission is to learn how neurons talk well enough to build a brain-computer interface. I am Axel, the talkative axon, and I will teach you from zero. You play first, I spill the tea after. Nine short missions, and every mistake gets explained.',
-  ending: ' You built a neuron, fired a spike, crossed a synapse and decoded a mind, then you tuned brainwave bands, grew alpha, imagined a hand movement and placed electrodes. Remember: these are simulations of the ideas, not lab results.',
+  ending: ' You built a neuron, fired a spike, crossed a synapse and decoded a mind, then you tuned brainwave bands, grew alpha, imagined a hand movement and placed electrodes, then you sampled, filtered, averaged and classified a brain signal. Remember: these are simulations of the ideas, not lab results.',
   glossary: [
     ['Ion', 'An atom with a charge, because it lost or gained electrons. Positive ions lost electrons, negative ones gained them.'],
     ['Na+ (sodium)', 'The salt ion. Positive. A neuron keeps lots of it outside and lets it rush in to make a spike.'],
@@ -67,16 +67,27 @@ GameKit.start({
     ['Artifact', 'A signal in the recording that is not from the brain, like a blink, jaw clench, mains hum or a loose electrode.'],
     ['10-20 system', 'The standard map for electrode places. Letters give the lobe, odd numbers are left, even numbers are right, z is the middle.'],
     ['Baseline', 'The reference recording you compare against, for example eyes-open power before you close your eyes.'],
+    ['Sampling rate (fs)', 'How many snapshots per second a computer takes of a signal. EEG boards use 250 Hz or more.'],
+    ['Nyquist limit', 'Half the sampling rate. Waves faster than this fold back as fake slow waves (aliasing).'],
+    ['Aliasing', 'A fast wave that, sampled too slowly, looks like a slower wave that is not really there.'],
+    ['Fourier transform / FFT', 'A math trick that splits a messy signal into the pure sine waves inside it. FFT is the fast way to compute it.'],
+    ['Spectrum / PSD', 'A bar chart of how much of each frequency is in a signal. PSD is the power version of it.'],
+    ['Spectrogram', 'A picture of how the spectrum changes over time. Time goes across, frequency goes up, brightness is power.'],
+    ['Filter, cutoff', 'A filter keeps some frequencies and blocks others. The cutoff is where it starts to block. Types: low-pass, high-pass, band-pass, notch.'],
+    ['Epoch, ERP', 'An epoch is a slice of recording around an event. Averaging many epochs shows the event-related potential (ERP).'],
+    ['Feature, classifier', 'A feature is a number computed from a signal, like band power. A classifier turns features into a decision like left or right.'],
+    ['Overfitting', 'When a model memorizes its training data, looks perfect there, and fails on new data.'],
   ],
   chapters: {
     'Meet the neuron': { icon: '🧠', eyebrow: 'CHAPTER 1 / THE NEURON', title: 'One cell, one battery, one shout.', paragraphs: ['Okay so welcome to the lab, intern. I am Axel, an axon with opinions. Everything your brain does starts with one kind of cell, the neuron, and it works like a tiny gossip with a battery.', 'You will find its parts, meet the ions it runs on, charge its battery, and make it fire a spike. No homework, only clicking. I explain after you play.'], button: 'Meet the neuron' },
     'Neurons talk': { icon: '💬', eyebrow: 'CHAPTER 2 / NEURONS TALK', title: 'They never actually touch.', paragraphs: ['Plot twist: neurons do not touch each other. There is a tiny gap between them, and the message has to cross it as a chemical.', 'You will cross that gap, count yes and no votes, and watch a connection get stronger with practice. That last one is literally how you learn.'], button: 'Mind the gap' },
     'Brains and BCI': { icon: '🔌', eyebrow: 'CHAPTER 3 / BRAINS AND BCI', title: 'Now read the shouting.', paragraphs: ['You know the neuron, the spike and the synapse. Now zoom out: where things live in the brain, and how people have started reading those signals to control computers.', 'Finale: a baby brain-computer interface, and what happens when the implant gets old.'], button: 'Zoom out' },
     'Brainwaves and EEG': { icon: '〰️', eyebrow: 'CHAPTER 4 / BRAINWAVES AND EEG', title: 'Listening through the skull.', paragraphs: ['Plot twist: you do not need surgery to eavesdrop on the brain. Stick electrodes on the scalp and you can read crowds of neurons ticking in rhythm. It is blurry, but it is cheap, safe and fast.', 'You will see why EEG needs a crowd, tune the five brainwave bands, close your eyes to grow alpha, imagine a hand movement, spot the impostor signals, and learn where electrodes go.'], button: 'Put the cap on' },
+    'Signal processing': { icon: '📈', eyebrow: 'CHAPTER 5 / SIGNAL PROCESSING', title: 'From squiggles to decisions.', paragraphs: ['Plot twist: the raw EEG is basically unreadable. The magic is the math you put in between. Slice it, filter it, average it and turn it into numbers a computer can decide with.', 'You will sample a wave and meet aliasing, unmix a signal with Fourier, watch frequency change over time, clean it with filters, average out noise, and teach a computer left from right.'], button: 'Open the math lab' },
   },
   missions: (() => {
-    const ORDER = ['neuron', 'ions', 'rest', 'spike', 'synapse', 'sum', 'plasticity', 'regions', 'bci', 'eegwhat', 'bands', 'alpha', 'mu', 'artifacts', 'tentwenty']
-    const CH = id => (['neuron', 'ions', 'rest', 'spike'].includes(id) ? 'Meet the neuron' : ['synapse', 'sum', 'plasticity'].includes(id) ? 'Neurons talk' : ['eegwhat', 'bands', 'alpha', 'mu', 'artifacts', 'tentwenty'].includes(id) ? 'Brainwaves and EEG' : 'Brains and BCI')
+    const ORDER = ['neuron', 'ions', 'rest', 'spike', 'synapse', 'sum', 'plasticity', 'regions', 'bci', 'eegwhat', 'bands', 'alpha', 'mu', 'artifacts', 'tentwenty', 'sampling', 'fourier', 'spectro', 'dfilter', 'epoch', 'classify']
+    const CH = id => (['neuron', 'ions', 'rest', 'spike'].includes(id) ? 'Meet the neuron' : ['synapse', 'sum', 'plasticity'].includes(id) ? 'Neurons talk' : ['eegwhat', 'bands', 'alpha', 'mu', 'artifacts', 'tentwenty'].includes(id) ? 'Brainwaves and EEG' : ['sampling', 'fourier', 'spectro', 'dfilter', 'epoch', 'classify'].includes(id) ? 'Signal processing' : 'Brains and BCI')
     return ORDER.map((id, i) => { const m = NEURO_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
   })()
 })

@@ -107,5 +107,47 @@ const GAME_QUIZ = (() => {
       Q('What does the z in Cz mean?', ['Zero, the midline', 'The last electrode', 'Zoom'], 0, 'The middle line of the head.'),
       Q('Why measure positions as percentages of head size?', ['So all heads get electrodes in the same relative places', 'To save gel', 'To count electrodes'], 0, 'Studies become comparable.'),
     ],
+    sampling: [
+      Q('A sampling rate of 250 Hz means the computer takes...', ['250 snapshots every second', '250 snapshots per minute', 'One snapshot every 250 seconds'], 0, 'Hertz means per second.'),
+      Q('The Nyquist limit of a 100 Hz sampling rate is...', ['50 Hz', '100 Hz', '200 Hz'], 0, 'Half the sampling rate.'),
+      Q('Aliasing is...', ['A fast wave showing up as a fake slower wave after sampling too slowly', 'A type of filter', 'A kind of noise from the wall'], 0, 'Like a wagon wheel that seems to spin backwards.'),
+      Q('When must you remove frequencies above the Nyquist limit?', ['Before sampling, with an analog anti-aliasing filter', 'After sampling, with software', 'Never'], 0, 'Aliases look like real signals and cannot be undone.'),
+      Q('To record EEG up to 40 Hz you need a sampling rate of...', ['More than 80 Hz, in practice 250 Hz', 'Exactly 40 Hz', '20 Hz'], 0, 'More than twice the top frequency.'),
+    ],
+    fourier: [
+      Q('The Fourier transform tells you...', ['Which pure sine waves are inside a messy signal', 'The battery level', 'Where the electrodes are'], 0, 'Time view in, frequency view out.'),
+      Q('In a spectrum, the height of a bar at 10 Hz shows...', ['How strong the 10 Hz rhythm is', 'How long the recording was', 'The sampling rate'], 0, 'That is band power.'),
+      Q('To separate two close frequencies like 10 and 11 Hz you need...', ['A longer recording', 'A shorter recording', 'More electrodes'], 0, 'Resolution is 1 over the record length.'),
+      Q('A 4 second recording gives frequency detail of about...', ['0.25 Hz', '4 Hz', '1 Hz'], 0, '1 divided by 4.'),
+      Q('FFT stands for...', ['Fast Fourier Transform', 'Filtered Frequency Test', 'Final Frequency Table'], 0, 'The quick way to compute the transform.'),
+    ],
+    spectro: [
+      Q('A spectrogram shows...', ['How the spectrum changes over time', 'Only the biggest frequency', 'The electrode positions'], 0, 'A film of spectra.'),
+      Q('A short analysis window gives...', ['Good time detail, blurry frequency', 'Good frequency detail, blurry time', 'Perfect detail in both'], 0, 'Short slices follow fast changes.'),
+      Q('A long analysis window gives...', ['Sharp frequencies, smeared timing', 'Sharp timing, smeared frequencies', 'No information'], 0, 'The trade-off again.'),
+      Q('Spectral leakage is caused by...', ['The sharp edges when you cut the signal into slices', 'A loose electrode', 'The skull'], 0, 'A Hann window fades the edges.'),
+      Q('The trade-off between time and frequency detail is related to...', ['The uncertainty principle idea from physics', 'Battery size', 'Electrode gel'], 0, 'You cannot be sharp in both at once.'),
+    ],
+    dfilter: [
+      Q('Which filter removes very slow drift?', ['High-pass', 'Low-pass', 'Notch at 50 Hz'], 0, 'Block the slow end.'),
+      Q('Which filter removes mains hum at exactly 50 Hz?', ['A notch filter', 'A high-pass at 1 Hz', 'A low-pass at 100 Hz'], 0, 'A notch cuts one frequency.'),
+      Q('A band-pass of 8 to 13 Hz keeps mostly...', ['Alpha', 'Delta', 'Gamma'], 0, 'Only that slice.'),
+      Q('If you low-pass at 5 Hz you will...', ['Also remove the alpha rhythm', 'Keep all the brain waves', 'Only remove the hum'], 0, 'A filter only knows frequencies.'),
+      Q('IIR filters, compared with FIR, are...', ['Cheap and sharp but shift timing differently per frequency', 'Always stable and linear in phase', 'Unable to filter EEG'], 0, 'FIR trades computing for perfect phase.'),
+    ],
+    epoch: [
+      Q('An epoch is...', ['A slice of recording around an event', 'A type of electrode', 'A filter'], 0, 'For example 0.2 s before to 0.8 s after a beep.'),
+      Q('Averaging works because the response is...', ['The same every time while the noise is random', 'Random while noise is constant', 'Always larger than the noise'], 0, 'Signal adds, noise cancels.'),
+      Q('Averaging 100 trials instead of 1 reduces random noise by about...', ['10 times', '100 times', '2 times'], 0, 'The square root of 100.'),
+      Q('What do you need to line up epochs?', ['Event markers (timestamps)', 'More electrodes', 'A faster computer'], 0, 'Triggers tell you when the stimulus happened.'),
+      Q('The P300 is...', ['A response about 300 ms after an important stimulus', 'A 300 Hz brain wave', 'A type of amplifier'], 0, 'Used in speller BCIs.'),
+    ],
+    classify: [
+      Q('A feature in a BCI is...', ['A number computed from the signal, like band power at C3', 'The color of the electrode', 'The sampling rate'], 0, 'Features feed the classifier.'),
+      Q('Accuracy of 50 percent on a two-class problem means...', ['Guessing', 'Perfect', 'Very good'], 0, 'Chance level.'),
+      Q('Overfitting is...', ['Memorizing the training data and failing on new data', 'Using too few electrodes', 'Filtering too much'], 0, 'Looks perfect on training, worse on test.'),
+      Q('The honest accuracy is measured on...', ['Data the classifier never saw during training', 'The training data', 'Whichever looks best'], 0, 'The test set.'),
+      Q('Imagining a right hand movement lowers mu at...', ['C3', 'C4', 'Oz'], 0, 'Left brain controls right hand.'),
+    ],
   }
 })()
