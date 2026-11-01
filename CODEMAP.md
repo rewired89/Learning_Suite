@@ -28,7 +28,6 @@
 - Routing: hash. `#today`, `#graph`, `#s/<sectionId>`, `#c/<conceptId>`. `route()`, `go()`.
 
 | `counts.js`, `tools/build-counts.js` | Generated per-course concept totals so the hub works from file:// without fetch. |
-| `LearnSuite.bat` | Windows launcher, opens the hub as a standalone Chrome or Edge app window. |
 | `CircuitGuide/games.html`, `games-data.js` | Games page for the course, lists games with the concepts they teach (links to concept cards) and mission progress. |
 | `CircuitGuide/games/dead-signal/` | Built DEAD SIGNAL game (generated, do not edit). |
 | `games-src/dead-signal/` | DEAD SIGNAL source (Vite + React + Phaser). `src/game/lessons.ts` content, `lessonlogic.ts` rules, `src/components/Lessons.tsx` mission UI. |
@@ -49,4 +48,4 @@
 | `CyberGuide/games.html`, `games-data.js`, `games/white-hat/` | CyberGuide games page and WHITE HAT (42 lessons in 7 levels (locked order, ORDER in index.html), quiz banks `quizbank1-3.js`, magenta theme `gk-magenta`, binary rain title art, narrator Null). |
 | `TradeGuide/games.html`, `games-data.js`, `games/paper-trader/` | TradeGuide games page and PAPER TRADER (10 beginner trading and risk missions in `missions.js` on the shared kit, gold theme `gk-gold`, candlestick title art, narrator Bear, permanent not-financial-advice disclaimer). |
 | `index.html` (hub) `GAMES` | Games grid under the courses: one card per game with a direct link and mission progress read from each game's save key. Keep totals in sync with `games-data.js`. |
-| `desktop-main.js`, `package.json`, `Build-Desktop.bat`, `.github/workflows/desktop.yml` | Electron desktop wrapper: window loads `index.html`, builder config packs the course folders and `games-shared` into a portable `LearnSuite.exe`. |
+| `desktop-main.js`, `package.json`, `build-desktop.sh`, `.github/workflows/desktop.yml` | Electron desktop wrapper: window loads `index.html`, builder config packs the course folders and `games-shared` into a Linux `LearnSuite.AppImage`. |

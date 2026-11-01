@@ -1,11 +1,11 @@
-name: Build LearnSuite desktop app
+name: Build LearnSuite desktop app (Linux AppImage)
 on:
   workflow_dispatch:
   push:
     tags: ['v*']
 jobs:
-  win:
-    runs-on: windows-latest
+  linux:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -13,4 +13,4 @@ jobs:
       - run: npm install
       - run: npm run dist
       - uses: actions/upload-artifact@v4
-        with: { name: LearnSuite-windows, path: dist/LearnSuite.exe }
+        with: { name: LearnSuite-linux, path: dist/LearnSuite.AppImage }

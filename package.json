@@ -3,11 +3,11 @@
   "version": "1.0.0",
   "description": "LearnSuite: offline gossip-style courses and games",
   "main": "desktop-main.js",
-  "author": "rewired89",
+  "author": "rewired89 <sanchezleal1989@gmail.com>",
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable --publish never"
+    "dist": "electron-builder --linux AppImage --publish never"
   },
   "devDependencies": {
     "electron": "33.2.1",
@@ -16,13 +16,32 @@
   "build": {
     "appId": "com.rewired89.learnsuite",
     "productName": "LearnSuite",
-    "directories": { "output": "dist" },
+    "directories": {
+      "output": "dist"
+    },
     "files": [
-      "desktop-main.js", "index.html", "counts.js", "package.json",
-      "BioChemGuide/**", "NeuroGuide/**", "PhysicsGuide/**", "MathGuide/**", "CircuitGuide/**", "CyberGuide/**", "TradeGuide/**", "games-shared/**",
-      "!**/node_modules/**", "!games-src/**", "!.github/**", "!tools/**"
+      "desktop-main.js",
+      "index.html",
+      "counts.js",
+      "package.json",
+      "BioChemGuide/**",
+      "NeuroGuide/**",
+      "PhysicsGuide/**",
+      "MathGuide/**",
+      "CircuitGuide/**",
+      "CyberGuide/**",
+      "TradeGuide/**",
+      "games-shared/**",
+      "!**/node_modules/**",
+      "!games-src/**",
+      "!.github/**",
+      "!tools/**"
     ],
-    "win": { "target": "portable" },
-    "portable": { "artifactName": "LearnSuite.exe" }
+    "linux": {
+      "target": "AppImage",
+      "category": "Education",
+      "artifactName": "LearnSuite.AppImage",
+      "executableName": "learnsuite"
+    }
   }
 }
