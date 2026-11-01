@@ -15,6 +15,7 @@
 <script src="missions.js"></script>
 <script src="missions-more.js"></script>
 <script src="missions-micro.js"></script>
+<script src="quizbank.js"></script>
 <script>
 GameKit.start({
   root: document.getElementById('app'),
@@ -33,6 +34,7 @@ GameKit.start({
   },
   narrator: { name: 'BACILLUS', icon: '🦠' },
   saveKey: 'bit-in-a-bug-save-v1',
+  checks: { bank: GAME_QUIZ, every: 6, size: 25 },
   home: '../../games.html',
   concepts: '../../index.html',
   intro: 'You are the new intern at the Acheron lab, and your mission is to store a 0 or a 1 in a living bacterium. But first you need the basics of chemistry and biology, so I am Bacillus, the talkative lab rat, and I will teach you from zero. You play first, I spill the tea after. Twenty short missions, and every mistake gets explained.',

@@ -13,6 +13,7 @@
 <div id="app"></div>
 <script src="../../../games-shared/kit.js"></script>
 <script src="missions.js"></script>
+<script src="quizbank.js"></script>
 <script>
 GameKit.start({
   root: document.getElementById('app'),
@@ -28,6 +29,7 @@ GameKit.start({
   narrator: { name: 'AXEL', icon: '⚡' },
   fx: ['⚡', '🧠', '✨', '💙', '🔬', '🔌'],
   saveKey: 'mind-the-gap-save-v1',
+  checks: { bank: GAME_QUIZ, every: 6, size: 25 },
   home: '../../games.html',
   concepts: '../../index.html',
   intro: 'You are the new intern at a brain lab, and your mission is to learn how neurons talk well enough to build a brain-computer interface. I am Axel, the talkative axon, and I will teach you from zero. You play first, I spill the tea after. Nine short missions, and every mistake gets explained.',

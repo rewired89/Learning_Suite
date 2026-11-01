@@ -463,7 +463,7 @@ const GameKit = (() => {
     }
     function examView(n) {
       const pool = S.lessonsDone.flatMap(lessonQs), qs = shuffle(pool).slice(0, CK.size)
-      main.append(h('div', { class: 'gk-mhead' }, h('span', { class: 'gk-no' }, '📝'), h('div', { style: 'flex:1' }, h('h2', {}, `Checkpoint exam ${n}`), h('p', {}, `${qs.length} random questions from the ${S.lessonsDone.length} lessons you passed. Pass mark: 70%. Terminal and code questions are in the mix.`))))
+      main.append(h('div', { class: 'gk-mhead' }, h('span', { class: 'gk-no' }, '📝'), h('div', { style: 'flex:1' }, h('h2', {}, `Checkpoint exam ${n}`), h('p', {}, `${qs.length} random questions from the ${S.lessonsDone.length} lessons you passed. Pass mark: 70%.${pool.some(q => q.t) ? ' Terminal and code questions are in the mix.' : ''}`))))
       runSet(`Exam ${n}`, qs, 70, (r, t, pass) => { const o = S.exams[n] || {}; S.exams[n] = { best: Math.max(o.best || 0, r), total: t, last: r, pass: pass || !!o.pass }; save() }, () => go({ name: 'exam', n }))
     }
     function openHelp() {
