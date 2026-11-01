@@ -1090,5 +1090,358 @@ const NEURO_MISSIONS = (() => {
     }
   })
 
+  /* ============ CHAPTER 6: ELECTRONICS FOR BCI ============ */
+  const fmtR = r => (r >= 1e6 ? (r / 1e6).toFixed(r >= 1e7 ? 0 : 1) + ' MΩ' : r >= 1e3 ? (r / 1e3).toFixed(r >= 1e4 ? 0 : 1) + ' kΩ' : r.toFixed(0) + ' Ω')
+  const fmtC = c => (c >= 1e-6 ? (c * 1e6).toFixed(2) + ' µF' : c >= 1e-9 ? (c * 1e9).toFixed(0) + ' nF' : (c * 1e12).toFixed(0) + ' pF')
+  const E10 = e => Math.pow(10, e)
+
+  /* 22. OHM */
+  const OH = { v: 5, e: 2.5 }
+  M.push({
+    id: 'ohm', title: 'Light an LED without burning it', goal: 'Voltage, current, resistance and Ohm\'s law.', teaches: 'Voltage (V), current (A), resistance (Ω), Ohm\'s law I = V / R, power',
+    job: 'Order up: power an LED from a battery. Pick the voltage and the resistor so the current is right. Too little is dim, too much is a small funeral.',
+    intro: `Okay so electricity has three characters. Voltage (volts, V) is the push, like water pressure. Current (amps, A) is the flow, like liters per second. Resistance (ohms, Ω) is how hard the path squeezes, like a narrow pipe. Ohm's law ties them: current = voltage divided by resistance. An LED wants about 10 to 20 milliamps (mA, a thousandth of an amp) and no more than 30.`,
+    concepts: ['voltage-current-resistance', 'voltage-divider', 'battery-safety'],
+    steps: [
+      { id: 'ok', text: 'Make the LED glow safely: current between 5 and 25 mA', how: 'Try 5 V and about 330 Ω. Read the current number.' },
+      { id: 'ten', text: 'Hit 10 mA (give or take 1), the classic microcontroller pin level', how: 'Try 3.3 V and about 330 Ω.' },
+      { id: 'pop', text: 'Break it: push the current above 40 mA and watch the LED die', how: 'Lower the resistor a lot, or raise the voltage.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Current = voltage divided by resistance.' },
+    ],
+    tea: [
+      { title: 'I = V / R', text: `With 5 V and 330 Ω the current is about 15 mA (5 divided by 330). Double the voltage and the current doubles. Double the resistance and it halves. The resistor in series with the LED is not a decoration, it is the thing that sets the current, because an LED on its own has almost no resistance once it lights.` },
+      { title: 'Power turns into heat', text: `Power is voltage times current, in watts. The resistor soaked up most of the 5 V and turned it into a little heat. When you pushed the current past 40 mA the LED got more power than it can shed, and it burned out. Parts have maximum currents for exactly this reason.` },
+      { title: 'Why EEG people care', text: `Everything in a BCI amplifier is this same law at tiny scales: microvolts and microamps. And the safety rule is also Ohm's law: the current through the body is the voltage divided by the body's resistance, so you keep voltages low and limit current. You will see this in the last lesson of the chapter.` },
+      { title: 'Next up', text: `One resistor sets a current. Two resistors in a row split a voltage. That is the voltage divider, and it explains a huge thing about electrodes.` },
+    ],
+    learned: ['Ohm\'s law: current = voltage / resistance.', 'A series resistor sets the LED current.', 'Too much current means too much power and a dead part.'],
+    hints: ['5 divided by 330 is about 0.015 A, 15 mA.', '3.3 divided by 330 is 10 mA.', 'Small resistor plus high voltage burns it.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(OH, { v: 1, e: 4 })
+      const svg = ns('svg', { viewBox: '0 0 460 170', class: 'gk-svg' }), g = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'oh-tag' })
+      svg.append(g)
+      const draw = () => {
+        const R = E10(OH.e), I = OH.v / R, mA = I * 1000, P = OH.v * I, burnt = mA > 40, br = Math.max(.12, Math.min(1, mA / 20))
+        g.replaceChildren(ns('rect', { x: 20, y: 30, width: 420, height: 110, rx: 10, fill: 'none', stroke: '#3a4c70', 'stroke-width': 3 }), ns('rect', { x: 30, y: 15, width: 50, height: 32, rx: 6, fill: '#101828', stroke: GOLD, 'stroke-width': 2 }), txt(ns, 36, 35, OH.v.toFixed(1) + ' V', { fill: GOLD, 'font-size': 13 }),
+          ns('rect', { x: 170, y: 20, width: 90, height: 22, rx: 4, fill: '#1c2a4a', stroke: CYAN, 'stroke-width': 2 }), txt(ns, 178, 36, fmtR(R), { fill: CYAN, 'font-size': 12 }),
+          ns('circle', { cx: 370, cy: 135, r: 20, fill: burnt ? '#333' : `rgba(255,90,90,${br})`, stroke: burnt ? '#666' : '#ff5a5a', 'stroke-width': 3, filter: '' }), txt(ns, 340, 168, burnt ? 'LED dead' : 'LED', { 'font-size': 12 }))
+        if (!burnt) for (let i = 0; i < 6; i++) g.append(ns('line', { x1: 370 + Math.cos(i * 1.05) * 26, y1: 135 + Math.sin(i * 1.05) * 26, x2: 370 + Math.cos(i * 1.05) * (26 + 14 * br), y2: 135 + Math.sin(i * 1.05) * (26 + 14 * br), stroke: '#ff9a9a', 'stroke-width': 2 }))
+        tag.textContent = `${OH.v.toFixed(1)} V across ${fmtR(R)} gives ${mA.toFixed(1)} mA | power ${(P * 1000).toFixed(0)} mW | ${burnt ? 'TOO MUCH, LED burnt' : mA < 5 ? 'dim' : mA > 25 ? 'hot, risky' : 'happy'}`
+        if (mA >= 5 && mA <= 25) ctx.mark('ok'); if (mA >= 9 && mA <= 11) ctx.mark('ten'); if (burnt) { ctx.mark('pop'); ctx.result('fault', 'Pop', 'More than 40 mA fried the LED. Increase the resistor or lower the voltage.') } ctx.refresh()
+      }
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Battery voltage (V)'), slider(h, 'oh-v', 1, 12, .1, OH.v, v => { OH.v = v; draw() })), h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Resistor (100 Ω to 100 kΩ)'), slider(h, 'oh-r', 2, 5, .05, OH.e, v => { OH.e = v; draw() })))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'A 5 V supply pushes through a 1 kΩ resistor (1000 Ω). What is the current?', correct: 1, options: [{ text: '50 mA', why: 'That would be 5 volts over 100 ohms.' }, { text: '5 mA', why: 'Yes. 5 divided by 1000 is 0.005 A, which is 5 mA.' }, { text: '0.5 mA', why: 'That would be 5 volts over 10 kΩ.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'I = V / R, and 1 kΩ is 1000 Ω.') })
+      draw(); ctx.result('idle', '5 V and 316 Ω', 'Slide the voltage and the resistor.')
+    }
+  })
+
+  /* 23. DIVIDER AND ELECTRODE IMPEDANCE */
+  const DV = { e1: 3, e2: 3, rin: 4 }
+  M.push({
+    id: 'divider', title: 'Split a voltage, lose a signal', goal: 'The voltage divider, and why the amplifier input must have high resistance.', teaches: 'Voltage divider, loading, electrode impedance, input impedance',
+    job: 'Order up: build a divider to get exactly the voltage you want, then see how the same maths silently eats an EEG signal at the electrode.',
+    intro: `Okay so put two resistors in a row across a battery and the voltage in the middle is a slice of the total: Vout = Vin x R2 / (R1 + R2). The bigger R2 is compared with R1, the bigger the slice. This same maths decides how much of your brain signal survives the trip from the skin to the amplifier.`,
+    concepts: ['voltage-divider', 'voltage-current-resistance', 'electrodes-contact'],
+    steps: [
+      { id: 'half', text: 'Make Vout exactly half of 3.3 V (1.65 V, within 0.05)', how: 'Make R1 and R2 the same value.' },
+      { id: 'one', text: 'Make Vout about 1.0 V (within 0.05)', how: 'R2 about 0.43 times R1 gives 1 V from 3.3 V.' },
+      { id: 'load', text: 'Connect the EEG amplifier with a LOW input resistance (10 kΩ) and see most of the signal vanish', how: 'Press the 10 kΩ button.' },
+      { id: 'fix', text: 'Switch to a very HIGH input resistance (100 MΩ or more) and recover the signal', how: 'Press the 100 MΩ button.' },
+      { id: 'quiz', text: 'Answer the question', how: 'High or low input resistance for EEG?' },
+    ],
+    tea: [
+      { title: 'A slice of the voltage', text: `With R1 = R2, half of the 3.3 V appears in the middle. Make R2 smaller and the slice shrinks. This little circuit shows up everywhere: reading a battery level with a microcontroller, setting a bias voltage, and converting a sensor into a voltage a chip can read.` },
+      { title: 'The skin is a resistor', text: `A dry electrode on skin has a resistance (really impedance) of around 100 kΩ, sometimes much more. That is R1 in a divider! The amplifier's input resistance is R2. If the amplifier input is only 10 kΩ, then only about 10 divided by 110, 9 percent, of the brain signal arrives. The rest is lost on the way.` },
+      { title: 'Why EEG chips have huge input resistance', text: `A 100 MΩ input leaves 99.9 percent of the signal. That is why EEG amplifiers are designed with input impedance of tens or hundreds of megaohms. It is also why a bad electrode with very high contact resistance is a problem even with a good amp, and why gel (which lowers the skin resistance) helps so much.` },
+      { title: 'Loading, the general idea', text: `Any time you connect something to a circuit, it draws a little current and changes the voltage you were measuring. That effect is called loading. Divider math lets you predict it. Next: what happens when the resistor is joined by a capacitor?` },
+    ],
+    learned: ['Vout = Vin x R2 / (R1 + R2).', 'Skin contact acts as the top resistor of a divider with the amplifier input.', 'EEG amplifiers need very high input resistance so they do not load the signal.'],
+    hints: ['Equal resistors give half.', 'Vout 1.0 needs R2 / (R1 + R2) = 0.3.', 'Signal kept = Rin / (Rin + Rskin).'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(DV, { e1: 3, e2: 2, rin: 0 })
+      const svg = ns('svg', { viewBox: '0 0 460 120', class: 'gk-svg', style: 'max-height:150px' }), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'dv-tag' }), tag2 = h('span', { class: 'gk-tag', 'data-testid': 'dv-tag2' }), bar = h('div', { style: 'height:14px;background:#0a101c;border:1px solid var(--border);border-radius:8px;overflow:hidden' }, h('div', { 'data-testid': 'dv-bar', style: 'height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#4d9bff)' }))
+      const gnd = svg
+      const draw = () => {
+        const R1 = E10(DV.e1), R2 = E10(DV.e2), Vo = 3.3 * R2 / (R1 + R2)
+        svg.replaceChildren(ns('rect', { x: 20, y: 20, width: 90, height: 28, rx: 5, fill: '#1c2a4a', stroke: CYAN }), txt(ns, 30, 39, 'R1 ' + fmtR(R1), { fill: CYAN, 'font-size': 12 }), ns('rect', { x: 20, y: 70, width: 90, height: 28, rx: 5, fill: '#1c2a4a', stroke: GOLD }), txt(ns, 30, 89, 'R2 ' + fmtR(R2), { fill: GOLD, 'font-size': 12 }), txt(ns, 150, 62, `Vout = ${Vo.toFixed(2)} V  (of 3.3 V)`, { 'font-size': 16, fill: '#e0ebff' }))
+        tag.textContent = `Divider: Vout = ${Vo.toFixed(2)} V`
+        if (Math.abs(Vo - 1.65) < .05) ctx.mark('half'); if (Math.abs(Vo - 1.0) < .05) ctx.mark('one')
+        const Rs = 100e3, passed = DV.rin ? DV.rin / (DV.rin + Rs) : 0
+        tag2.textContent = DV.rin ? `Electrode 100 kΩ, amplifier input ${fmtR(DV.rin)}: ${(passed * 100).toFixed(1)}% of the brain signal arrives` : 'Press an amplifier input button below'
+        bar.firstChild.style.width = passed * 100 + '%'
+        if (DV.rin && DV.rin <= 1e4) ctx.mark('load'); if (DV.rin >= 1e8) ctx.mark('fix'); ctx.refresh()
+      }
+      const rb = (r, label) => h('button', { class: 'gk-btn ghost', 'data-testid': 'dv-rin-' + label, onclick: () => { DV.rin = r; draw(); if (r <= 1e4) ctx.result('fault', 'Signal mostly lost', 'Only about 9 percent of the brain signal reaches the chip. The electrode and the input formed a divider.') ; else if (r >= 1e8) ctx.result('success', 'Signal kept', 'With 100 MΩ almost nothing is lost. This is why EEG chips have huge input resistance.') } }, label)
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'R1 (100 Ω to 100 kΩ)'), slider(h, 'dv-r1', 2, 5, .05, DV.e1, v => { DV.e1 = v; draw() })), h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'R2 (100 Ω to 100 kΩ)'), slider(h, 'dv-r2', 2, 5, .05, DV.e2, v => { DV.e2 = v; draw() })))), h('div', { class: 'gk-lab', style: 'margin-top:8px' }, h('div', { class: 'gk-tag hot' }, 'The same maths at the electrode'), h('div', { class: 'gk-row' }, rb(1e4, '10k'), rb(1e6, '1M'), rb(1e8, '100M')), tag2, bar), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Why should an EEG amplifier have a very HIGH input resistance?', correct: 0, options: [{ text: 'So it does not load the electrode and the signal is not lost in the divider', why: 'Yes. Skin resistance is large, so the input must be far larger.' }, { text: 'So it draws a lot of current', why: 'Drawing current is exactly the loading problem.' }, { text: 'To get more noise', why: 'Noise is never a goal.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Think of the electrode as the top resistor of a divider.') })
+      draw(); ctx.result('idle', 'Equal resistors', 'Make Vout half of 3.3 V.')
+    }
+  })
+
+  /* 24. RC FILTER */
+  const RC = { er: 4, ec: -6 }
+  M.push({
+    id: 'rc', title: 'A resistor and a capacitor make a filter', goal: 'The RC time constant and the first-order low-pass filter.', teaches: 'Capacitor, time constant tau = RC, cutoff frequency fc = 1 / (2 pi RC), passive filter',
+    job: 'Order up: charge a capacitor through a resistor, then build an analog low-pass filter that keeps 10 Hz brain waves and crushes 150 Hz noise.',
+    intro: `Okay so a capacitor is a tiny rechargeable bucket for electric charge, measured in farads (F). A resistor in front slows the filling. How slow is set by the time constant, tau = R x C. After one tau the bucket is about 63 percent full. And that slowness is a filter: fast wiggles cannot fill the bucket before they reverse, so they get squashed.`,
+    concepts: ['capacitors-rc', 'passive-filters', 'digital-filters'],
+    steps: [
+      { id: 'tau', text: 'Set tau to about 10 ms (between 7 and 14 ms)', how: 'Try 10 kΩ and 1 µF. Tau = R x C.' },
+      { id: 'design', text: 'Design the filter: pass 10 Hz at 90% or more, cut 150 Hz to 40% or less', how: 'A cutoff (fc) between about 30 and 60 Hz does it.' },
+      { id: 'break', text: 'Break it: a cutoff below 5 Hz kills alpha too', how: 'Raise R or C a lot until fc falls below 5 Hz.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Bigger R or C means what?' },
+    ],
+    tea: [
+      { title: 'The bucket and the 63 percent', text: `The curve is the capacitor charging toward the battery voltage. It starts fast and slows down. After one time constant (tau = R x C) it is at 63 percent, after three taus about 95 percent. Bigger R or bigger C means a slower fill.` },
+      { title: 'Slow means filter', text: `A fast wiggle reverses before the bucket can fill much, so only a small swing appears at the output. A slow wave gets through almost fully. The cutoff frequency, where the gain drops to 71 percent, is fc = 1 divided by (2 x pi x R x C). With 10 kΩ and 0.4 µF, fc is about 40 Hz.` },
+      { title: 'Gentle, not sharp', text: `A single R and C is a first-order filter: it rolls off slowly, only halving the gain for each doubling of frequency far above the cutoff. At 150 Hz our filter still let a quarter through. For sharper cuts you chain stages or use active filters with op-amps, or do the rest in software.` },
+      { title: 'Why this is in every EEG board', text: `Before the signal is sampled, an analog low-pass (anti-aliasing) filter removes everything above half the sampling rate, exactly the aliasing lesson. A high-pass (swap R and C) removes the slow electrode drift. These are the humble parts that make the digital side possible.` },
+    ],
+    learned: ['Time constant tau = R x C, about 63% charged after one tau.', 'Cutoff fc = 1 / (2 pi R C).', 'A first-order RC filter is gentle, so real boards use several stages.'],
+    hints: ['10 kΩ times 1 µF is 10 ms.', 'fc of 40 Hz keeps 10 Hz and trims 150 Hz.', 'Higher R or C lowers fc.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(RC, { er: 3.5, ec: -6.5 })
+      const svg = ns('svg', { viewBox: '0 0 460 230', class: 'gk-svg', style: 'max-height:350px' }), g = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'rc-tag' })
+      svg.append(g)
+      const draw = () => {
+        const R = E10(RC.er), C = E10(RC.ec), tau = R * C, fc = 1 / (2 * Math.PI * tau), gain = f => 1 / Math.sqrt(1 + Math.pow(f / fc, 2)), tmax = Math.max(tau * 5, 1e-4)
+        g.replaceChildren(txt(ns, 6, 12, `capacitor charging: tau = ${(tau * 1000).toFixed(1)} ms (after 1 tau: 63%)`), ns('polyline', { fill: 'none', stroke: CYAN, 'stroke-width': 2.5, points: Array.from({ length: 101 }, (_, i) => `${10 + i / 100 * 440},${100 - (1 - Math.exp(-i / 100 * 5)) * 70}`).join(' ') }), ns('line', { x1: 10 + 440 / 5, x2: 10 + 440 / 5, y1: 30, y2: 100, stroke: GOLD, 'stroke-dasharray': '3 3' }), txt(ns, 10 + 440 / 5 + 4, 44, '1 tau', { fill: GOLD }),
+          txt(ns, 6, 128, `gain through the filter (cutoff ${fc.toFixed(1)} Hz)`))
+        ;[[10, 'alpha 10 Hz', CYAN], [150, 'noise 150 Hz', ROSE]].forEach(([f, n, col], i) => { const gn = gain(f); g.append(ns('rect', { x: 20, y: 140 + i * 38, width: 400 * gn, height: 24, fill: col, opacity: .75 }), txt(ns, 26, 157 + i * 38, `${n}: ${(gn * 100).toFixed(0)}% passes`, { fill: '#04101f', 'font-size': 13 })) })
+        tag.textContent = `R = ${fmtR(R)}, C = ${fmtC(C)} | tau = ${(tau * 1000).toFixed(1)} ms | cutoff = ${fc.toFixed(1)} Hz`
+        if (tau >= .007 && tau <= .014) ctx.mark('tau'); if (gain(10) >= .9 && gain(150) <= .4) ctx.mark('design'); if (fc < 5) { ctx.mark('break'); ctx.result('fault', 'Alpha is gone', 'A cutoff under 5 Hz squashes the 10 Hz brain wave along with the noise.') } ctx.refresh()
+      }
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Resistor R'), slider(h, 'rc-r', 2, 6, .05, RC.er, v => { RC.er = v; draw() })), h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Capacitor C'), slider(h, 'rc-c', -8, -4, .05, RC.ec, v => { RC.ec = v; draw() })))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'You make the resistor bigger in an RC low-pass filter. What happens to the cutoff frequency?', correct: 1, options: [{ text: 'It goes up', why: 'Bigger R means a slower bucket, so a lower cutoff.' }, { text: 'It goes down', why: 'Yes. fc = 1 / (2 pi R C), so bigger R gives smaller fc.' }, { text: 'It stays the same', why: 'R is in the formula.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Look at fc = 1 / (2 pi R C).') })
+      draw(); ctx.result('idle', '10 kΩ and 100 nF', 'Slide R and C.')
+    }
+  })
+
+  /* 25. OP-AMP */
+  const OP = { erf: 3, erg: 2, follow: false }
+  M.push({
+    id: 'opamp', title: 'Make a tiny signal bigger', goal: 'The op-amp: gain from two resistors, and what happens when you ask for too much.', teaches: 'Op-amp, non-inverting gain = 1 + Rf / Rg, voltage follower, saturation (clipping)',
+    job: 'Order up: a 10 millivolt signal needs to become about 1 volt. Set the gain with two resistors, then ask for way too much and watch the top get chopped.',
+    intro: `Okay so an op-amp (operational amplifier) is a little chip with two inputs and one output that makes a signal bigger. Two resistors set how much bigger: the gain. For the non-inverting setup, gain = 1 + Rf / Rg. But an op-amp cannot output more than its power supply, here +/- 4 V. Ask for more and the wave gets clipped flat, which is called saturation.`,
+    concepts: ['op-amps', 'instrumentation-amp', 'noise-snr'],
+    steps: [
+      { id: 'g100', text: 'Set the gain to about 100 (between 90 and 110) so 10 mV becomes about 1 V', how: 'Gain = 1 + Rf / Rg. Try Rf = 100 kΩ and Rg = 1 kΩ.' },
+      { id: 'clip', text: 'Push the gain above 500 and watch the output clip at the supply', how: 'Raise Rf or lower Rg until the top and bottom of the wave go flat.' },
+      { id: 'follow', text: 'Press "Voltage follower" (gain exactly 1)', how: 'Press the button. Gain 1 sounds useless, but it is a buffer.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Rf = 9 kΩ and Rg = 1 kΩ.' },
+    ],
+    tea: [
+      { title: 'Gain from two resistors', text: `The op-amp compares its two inputs and pushes its output until they match. Feeding part of the output back to the input through Rf and Rg makes the gain exactly 1 + Rf / Rg, no matter how wild the chip's own gain is. With 100 kΩ and 1 kΩ you got 101, and the 10 mV wave became about 1 V.` },
+      { title: 'Rails and clipping', text: `The output can never go beyond the supply voltages (the rails), here +/- 4 V. At gain 500 the output would want 5 V, so the peaks were chopped flat. Clipping destroys the signal shape and the information in it. Always leave headroom, and in EEG leave room for big blink artifacts too.` },
+      { title: 'The voltage follower', text: `Gain 1, output copies input. It sounds pointless, but the op-amp input draws almost no current while the output can drive heavy loads. So a follower is a buffer: it lets a weak source drive something without being loaded, like the divider problem you saw. EEG chips use a buffer at each electrode input.` },
+      { title: 'Why not one huge gain?', text: `EEG is microvolts, so you need gain of thousands. But one stage cannot do it, because of noise, offsets and bandwidth, and because of the hum on both wires. That is why EEG uses a special kind of amplifier, built from three op-amps. That is next.` },
+    ],
+    learned: ['Non-inverting gain = 1 + Rf / Rg.', 'The output cannot exceed the supply rails, so large gain causes clipping.', 'A voltage follower buffers a weak source.'],
+    hints: ['100 kΩ over 1 kΩ plus 1 is 101.', 'Output rails are 4 V.', 'Follower means gain 1.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(OP, { erf: 4, erg: 3, follow: false })
+      const svg = ns('svg', { viewBox: '0 0 460 210', class: 'gk-svg' }), g = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'op-tag' })
+      svg.append(g)
+      const draw = () => {
+        const Rf = OP.follow ? 0 : E10(OP.erf), Rg = E10(OP.erg), G = OP.follow ? 1 : 1 + Rf / Rg, vin = .01, vmax = 4, clipped = G * vin > vmax
+        g.replaceChildren(txt(ns, 6, 12, 'cyan: input (10 mV peak, scaled x50 to see) | white: output (volts)'), ns('line', { x1: 0, x2: 460, y1: 110, y2: 110, stroke: DIM }), ns('line', { x1: 0, x2: 460, y1: 110 - vmax * 22, y2: 110 - vmax * 22, stroke: ROSE, 'stroke-dasharray': '4 3' }), ns('line', { x1: 0, x2: 460, y1: 110 + vmax * 22, y2: 110 + vmax * 22, stroke: ROSE, 'stroke-dasharray': '4 3' }), txt(ns, 400, 110 - vmax * 22 - 3, '+4 V rail', { fill: ROSE }),
+          ns('polyline', { fill: 'none', stroke: CYAN, 'stroke-width': 1.5, opacity: .7, points: Array.from({ length: 231 }, (_, i) => `${i * 2},${110 - vin * 50 * 22 * Math.sin(i / 230 * 4 * Math.PI * 2)}`).join(' ') }),
+          ns('polyline', { fill: 'none', stroke: '#fff', 'stroke-width': 2.5, points: Array.from({ length: 231 }, (_, i) => `${i * 2},${110 - Math.max(-vmax, Math.min(vmax, G * vin * Math.sin(i / 230 * 4 * Math.PI * 2))) * 22}`).join(' ') }))
+        tag.textContent = OP.follow ? 'Voltage follower | gain 1 | output follows input' : `Rf = ${fmtR(Rf)}, Rg = ${fmtR(Rg)} | gain = ${G.toFixed(1)} | output peak ${(Math.min(vmax, G * vin)).toFixed(2)} V${clipped ? ' (CLIPPED)' : ''}`
+        if (!OP.follow && G >= 90 && G <= 110) ctx.mark('g100'); if (G > 500 && clipped) { ctx.mark('clip'); ctx.result('fault', 'Clipped', 'The output wanted more than 4 V, so the peaks went flat.') } if (OP.follow) ctx.mark('follow'); ctx.refresh()
+      }
+      const fol = h('button', { class: 'gk-btn ghost', 'data-testid': 'op-follow', onclick: () => { OP.follow = !OP.follow; fol.textContent = OP.follow ? 'Back to the amplifier' : 'Voltage follower'; draw() } }, 'Voltage follower')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Rf (1 kΩ to 1 MΩ)'), slider(h, 'op-rf', 3, 6, .05, OP.erf, v => { OP.erf = v; draw() })), h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Rg (100 Ω to 100 kΩ)'), slider(h, 'op-rg', 2, 5, .05, OP.erg, v => { OP.erg = v; draw() })), fol)), quizBox)
+      ctx.quiz(quizBox, [{ q: 'A non-inverting op-amp has Rf = 9 kΩ and Rg = 1 kΩ. What is the gain?', correct: 0, options: [{ text: '10', why: 'Yes. 1 + 9 / 1 = 10.' }, { text: '9', why: 'Do not forget the 1 in 1 + Rf / Rg.' }, { text: '90', why: 'That multiplies instead of dividing.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Gain = 1 + Rf / Rg.') })
+      draw(); ctx.result('idle', 'Gain about 100', 'Change the resistors.')
+    }
+  })
+
+  /* 26. INSTRUMENTATION AMP + CMR + DRL */
+  const IA = { type: 'single', g: 100, drl: false }
+  M.push({
+    id: 'inamp', title: 'Beat the mains hum', goal: 'The instrumentation amplifier, common-mode rejection and the driven right leg.', teaches: 'Differential signal, common-mode hum, CMRR, instrumentation amp, driven right leg (DRL)',
+    job: 'Order up: both electrodes pick up 1 volt of wall-outlet hum, while the brain adds only 100 microvolts of difference. Compare a normal amplifier with an instrumentation amplifier and add the driven right leg.',
+    intro: `Okay so your body acts like an antenna for the 50 or 60 Hz hum of the wall wiring. Both electrodes get roughly the SAME hum, called common-mode, and it can be a thousand times bigger than the brain. But the brain signal is different between the two electrodes. An instrumentation amplifier amplifies only the difference and ignores what is common. That is the whole trick of EEG hardware.`,
+    concepts: ['instrumentation-amp', 'common-mode-drl', 'op-amps'],
+    steps: [
+      { id: 'single', text: 'Try an ordinary single-ended amplifier at gain 100 or more and see the hum swamp the brain', how: 'Leave "Ordinary amplifier" selected and set gain to 100 or more.' },
+      { id: 'ina', text: 'Switch to the instrumentation amplifier at gain 500 or more and see the brain signal appear', how: 'Press "Instrumentation amplifier" and slide gain up.' },
+      { id: 'drl', text: 'Turn on the driven right leg (DRL) and watch the leftover hum fall again', how: 'Press the DRL button.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Which part of the signal does an instrumentation amplifier amplify?' },
+    ],
+    tea: [
+      { title: 'Difference versus common', text: `Hum arrives on both electrode wires at the same size: 1 V common-mode. The EEG is +50 µV on one and -50 µV on the other, a 100 µV difference. An ordinary amplifier on one wire amplifies the 1 V hum 100 times, to 100 V in theory, which clips at the rails. The brain is lost. The instrumentation amplifier subtracts the two inputs first, so the hum cancels almost completely.` },
+      { title: 'CMRR is the score', text: `How well the amplifier ignores common-mode is the common-mode rejection ratio (CMRR). 100 dB means 100,000 times less. A good instrumentation amp (like the INA128 with gain G = 1 + 50k / RG, or the EEG chip ADS1299) has about 100 dB, so 1 V of hum acts like only 10 µV of fake signal. That is still a lot compared with 100 µV of brain, so we need more.` },
+      { title: 'The driven right leg', text: `The DRL circuit measures the common-mode hum, flips it upside down and feeds it back into the body through an extra electrode (usually on the earlobe or mastoid). The body hum is canceled at its source, like noise-canceling headphones for your skull. It uses a tiny, limited current for safety. It reduced the leftover hum by about ten times here.` },
+      { title: 'Practical rules', text: `Battery power cuts hum the most, so start there. Keep electrode wires short and twisted, use similar electrode contacts (mismatched impedance turns common-mode into difference), and shield if needed. Hum is the number one EEG enemy, and these tricks are why it is solvable.` },
+    ],
+    learned: ['An instrumentation amplifier amplifies only the difference between its inputs.', 'CMRR measures how well hum is ignored, 100 dB is 100,000 times.', 'The driven right leg cancels body hum by feeding it back inverted.'],
+    hints: ['Hum is the same on both wires.', 'You need a gain of 500 or more to see 100 µV well.', 'DRL cuts the leftover hum further.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(IA, { type: 'single', g: 10, drl: false })
+      const svg = ns('svg', { viewBox: '0 0 460 200', class: 'gk-svg' }), g = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'ia-tag' })
+      svg.append(g)
+      const draw = () => {
+        const G = IA.g, rail = 3.3, hum = IA.type === 'single' ? 1 : 1e-5 * (IA.drl ? .1 : 1), sig = IA.type === 'single' ? 50e-6 : 100e-6
+        const out = t => Math.max(-rail, Math.min(rail, G * (hum * Math.sin(2 * Math.PI * 50 * t) + sig * Math.sin(2 * Math.PI * 10 * t))))
+        const humOut = G * hum, sigOut = G * sig, clipped = humOut + sigOut > rail
+        const pk = Math.max(1e-9, ...Array.from({ length: 461 }, (_, i) => Math.abs(out(i / 460 * .2)))), K = clipped ? 26 : 85 / pk
+        g.replaceChildren(txt(ns, 6, 12, clipped ? 'amplifier output over 0.2 seconds (CLIPPED at the +/- 3.3 V rails)' : `amplifier output over 0.2 seconds (auto-scaled, biggest swing ${pk >= 1 ? pk.toFixed(2) + ' V' : (pk * 1000).toFixed(1) + ' mV'})`), ns('line', { x1: 0, x2: 460, y1: 100, y2: 100, stroke: DIM }),
+          ...(clipped ? [ns('line', { x1: 0, x2: 460, y1: 100 - rail * 26, y2: 100 - rail * 26, stroke: ROSE, 'stroke-dasharray': '4 3' }), ns('line', { x1: 0, x2: 460, y1: 100 + rail * 26, y2: 100 + rail * 26, stroke: ROSE, 'stroke-dasharray': '4 3' })] : []),
+          ns('polyline', { fill: 'none', stroke: clipped ? ROSE : MINT, 'stroke-width': 2, points: Array.from({ length: 461 }, (_, i) => `${i},${100 - out(i / 460 * .2) * K}`).join(' ') }))
+        const snr = sigOut > 0 ? 20 * Math.log10(sigOut / Math.max(1e-9, humOut)) : 0
+        tag.textContent = `${IA.type === 'single' ? 'Ordinary amplifier' : 'Instrumentation amplifier'}${IA.drl ? ' + DRL' : ''} | gain ${G} | brain at output ${(sigOut * 1000).toFixed(1)} mV, hum at output ${(humOut * 1000).toFixed(1)} mV | brain / hum: ${snr.toFixed(0)} dB${clipped ? ' | CLIPPED' : ''}`
+        if (IA.type === 'single' && G >= 100) ctx.mark('single'); if (IA.type === 'ina' && G >= 500 && snr > 10) ctx.mark('ina'); if (IA.type === 'ina' && IA.drl && IA.g >= 100) ctx.mark('drl'); ctx.refresh()
+      }
+      const ty = (k, label) => h('button', { class: 'gk-btn ghost', 'data-testid': 'ia-' + k, onclick: () => { IA.type = k; draw(); if (k === 'single') ctx.result('fault', 'Hum wins', 'One electrode wire carries 1 V of hum and 50 µV of brain. Amplifying it just makes a big buzzing mess.') ; else ctx.result('success', 'Hum cancelled', 'The difference between the electrodes is the brain. The common hum is nearly gone.') } }, label)
+      const drl = h('button', { class: 'gk-btn ghost', 'data-testid': 'ia-drl', onclick: () => { IA.drl = !IA.drl; drl.textContent = IA.drl ? 'Driven right leg: ON' : 'Driven right leg: OFF'; draw() } }, 'Driven right leg: OFF')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, ty('single', 'Ordinary amplifier'), ty('ina', 'Instrumentation amplifier'), drl), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { class: 'gk-tag' }, 'Gain'), slider(h, 'ia-g', 1, 2000, 1, IA.g, v => { IA.g = v; draw() })))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'An instrumentation amplifier mostly amplifies...', correct: 1, options: [{ text: 'The signal common to both electrodes, like hum', why: 'That is exactly what it rejects.' }, { text: 'The difference between the two electrodes', why: 'Yes. EEG lives in the difference, hum is common to both.' }, { text: 'Only DC voltages', why: 'It amplifies tiny AC signals too.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Hum is the same on both wires.') })
+      draw(); ctx.result('idle', 'Ordinary amplifier, gain 100', 'Raise the gain.')
+    }
+  })
+
+  /* 27. ADC */
+  const AD = { bits: 8, g: 1 }
+  M.push({
+    id: 'adc', title: 'Turn volts into numbers', goal: 'ADC bits, the least significant bit and why EEG chips have 24 bits and gain.', teaches: 'ADC, resolution in bits, LSB = range / 2^N, input-referred resolution, gain before conversion',
+    job: 'Order up: a computer only understands numbers. Choose the number of bits and the gain so an EEG of +/- 100 microvolts is captured with fine steps.',
+    intro: `Okay so an ADC (analog to digital converter) chops the voltage range into 2^N steps, where N is the number of bits. 8 bits is 256 steps, 24 bits is 16.7 million. The size of one step is the LSB (least significant bit). If a step is bigger than your signal, your signal turns into a flat line. So you give the signal gain before the ADC, to make it big enough to measure.`,
+    concepts: ['adc-resolution', 'noise-snr', 'sampling-nyquist'],
+    steps: [
+      { id: 'flat', text: 'With 8 bits and gain 1, see the brain signal vanish into one step', how: 'Set bits to 8 and gain to 1. The staircase is flat.' },
+      { id: 'good', text: 'Get a step smaller than 1 µV measured at the input', how: 'Raise bits and gain. Try 24 bits and gain 24.' },
+      { id: 'cheap', text: 'Find a CHEAPER setup: 16 bits or fewer that still gives a step of 5 µV or smaller', how: 'Try 16 bits and gain 24, or raise the gain.' },
+      { id: 'quiz', text: 'Answer the question', how: 'What does the gain do for the ADC?' },
+    ],
+    tea: [
+      { title: 'Steps, not slopes', text: `An N-bit ADC over a 3.3 V range has steps of 3.3 / 2^N volts. At 8 bits that is 12.9 mV per step. Your 100 µV EEG is a hundred times smaller than a single step, so the ADC outputs the same number forever. The brain is invisible, not because it is too weak but because the ruler is too coarse.` },
+      { title: 'Input-referred resolution', text: `What really matters is the step measured back at the electrode: step / gain. With 24 bits and gain 24 the step at the input is only about 0.008 µV, because both the bits and the gain help. The ADS1299 EEG chip works this way: gain 24, 24 bits, 0.02 µV or so per step, 250 samples per second.` },
+      { title: 'Nominal versus real bits', text: `Noise in the chip means the lowest few bits just wiggle randomly. A 24-bit ADC might only deliver 19 or 20 useful (effective) bits. More bits also cost more power and bandwidth. You pick the least you need: 16 bits at gain 24 gave a 2 µV step, which is already fine for a 100 µV signal.` },
+      { title: 'Order of operations', text: `Amplify first (with the instrumentation amp), filter before sampling (anti-aliasing), then convert. Each stage protects the next one: gain makes the signal bigger than the ADC steps, and the filter prevents aliases. This is the full analog front end of a BCI.` },
+    ],
+    learned: ['An N-bit ADC has 2^N steps, with LSB = range / 2^N.', 'Gain makes small signals bigger than the step size.', 'Real (effective) bits are fewer than nominal.'],
+    hints: ['8 bits over 3.3 V is 12.9 mV a step.', 'Gain 24 divides the input-referred step by 24.', '16 bits with gain 24 is about 2 µV a step.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(AD, { bits: 12, g: 2 })
+      const svg = ns('svg', { viewBox: '0 0 460 190', class: 'gk-svg' }), g = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'ad-tag' })
+      svg.append(g)
+      const draw = () => {
+        const lsb = 3.3 / Math.pow(2, AD.bits) / AD.g * 1e6, amp = 100
+        const q = v => Math.round(v / lsb) * lsb
+        g.replaceChildren(txt(ns, 6, 12, 'brain signal +/- 100 µV: smooth (cyan) and what the ADC records (white)'), ns('line', { x1: 0, x2: 460, y1: 100, y2: 100, stroke: DIM }),
+          ns('polyline', { fill: 'none', stroke: CYAN, 'stroke-width': 1.5, opacity: .7, points: Array.from({ length: 231 }, (_, i) => `${i * 2},${100 - amp * Math.sin(i / 230 * 6 * Math.PI) * .75}`).join(' ') }),
+          ns('polyline', { fill: 'none', stroke: '#fff', 'stroke-width': 2.2, points: Array.from({ length: 231 }, (_, i) => `${i * 2},${100 - Math.max(-130, Math.min(130, q(amp * Math.sin(i / 230 * 6 * Math.PI)))) * .75}`).join(' ') }))
+        tag.textContent = `${AD.bits} bits (${Math.pow(2, AD.bits).toLocaleString()} steps), gain ${AD.g} | one step = ${lsb >= 1000 ? (lsb / 1000).toFixed(1) + ' mV' : lsb.toFixed(lsb < 1 ? 3 : 1) + ' µV'} at the electrode`
+        if (AD.bits <= 8 && AD.g <= 1) ctx.mark('flat'); if (lsb <= 1) ctx.mark('good'); if (AD.bits <= 16 && lsb <= 5) ctx.mark('cheap'); ctx.refresh()
+      }
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Bits (4 to 24)'), slider(h, 'ad-b', 4, 24, 1, AD.bits, v => { AD.bits = v; draw() })), h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Gain before the ADC (1 to 100)'), slider(h, 'ad-g', 1, 100, 1, AD.g, v => { AD.g = v; draw() })))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'A brain signal is far smaller than one ADC step. What is the best first fix?', correct: 0, options: [{ text: 'Add gain before the ADC so the signal spans many steps', why: 'Yes. Gain divides the input-referred step, and more bits help too.' }, { text: 'Lower the sampling rate', why: 'That changes timing, not step size.' }, { text: 'Use a bigger battery', why: 'The battery does not change the steps.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'The ruler is too coarse, so make the signal bigger.') })
+      draw(); ctx.result('idle', '8 bits, gain 1', 'Raise the bits and the gain.')
+    }
+  })
+
+  /* 28. NOISE AND SNR */
+  const NZ = { er: 5, eb: 2 }
+  M.push({
+    id: 'noise', title: 'How quiet is quiet enough?', goal: 'Thermal noise, bandwidth and signal-to-noise ratio in decibels.', teaches: 'Thermal noise sqrt(4kTRB), bandwidth, SNR in dB, good electrode contact',
+    job: 'Order up: every resistor makes a little random noise of its own. Lower the electrode resistance and narrow the bandwidth until the 20 µV alpha rises above the noise with 30 dB to spare.',
+    intro: `Okay so every resistor jiggles with random heat noise, called thermal or Johnson noise: V = sqrt(4 x k x T x R x B), where R is resistance, B is the bandwidth you measure over (Hz) and kT is the thermal energy. Bigger resistance and wider bandwidth mean more noise. The SNR (signal-to-noise ratio) in decibels is 20 x log10(signal / noise). Every 20 dB means 10 times.`,
+    concepts: ['noise-snr', 'electrodes-contact', 'voltage-divider'],
+    steps: [
+      { id: 'lowR', text: 'Lower the electrode resistance to 10 kΩ or less (gel and good contact)', how: 'Slide the electrode resistance down.' },
+      { id: 'narrow', text: 'Narrow the bandwidth to 40 Hz or less', how: 'Slide the bandwidth down. Why measure more than you need?' },
+      { id: 'snr', text: 'Reach an SNR of 30 dB or better for the 20 µV alpha', how: 'Low resistance plus narrow bandwidth does it.' },
+      { id: 'quiz', text: 'Answer the question', how: 'What does 20 dB mean?' },
+    ],
+    tea: [
+      { title: 'Noise you cannot buy away', text: `Even a perfect resistor at room temperature makes noise, because its electrons jiggle with heat. A 10 kΩ resistor over 100 Hz makes about 0.13 µV. A dry electrode of 1 MΩ makes about ten times more. That noise is random, it has no pattern to filter out, which is why good contact matters.` },
+      { title: 'Bandwidth is what you pay for', text: `Noise adds up across every frequency you let in. Cutting the bandwidth from 500 Hz to 40 Hz cut the noise by about a factor of 3.5 (the square root of the ratio). For alpha you only need about 0 to 40 Hz. Lazy wide bandwidth is just inviting noise in. That is another reason to filter.` },
+      { title: 'Decibels, the lazy way to say ratios', text: `SNR in dB = 20 x log10(signal / noise). 20 dB is a ratio of 10, 40 dB is 100, and 30 dB is about 32. Chips also add their own noise. A good EEG amplifier gets under about 1 µV peak-to-peak, so with a 20 µV alpha you can reach 26 to 30 dB.` },
+      { title: 'Your design checklist', text: `Low electrode resistance (clean skin, gel, firm contact), a narrow bandwidth, a low-noise amplifier, short wires and a battery. Averaging many trials also helps by the square root of N. Noise is not fixed by clever code later, it is fixed at the front end, where you have the most control.` },
+    ],
+    learned: ['Thermal noise is sqrt(4 k T R B).', 'Lower resistance and narrower bandwidth mean less noise.', 'SNR in dB = 20 log10(signal / noise), and 20 dB is 10 times.'],
+    hints: ['Gel lowers the contact resistance.', 'Noise falls with the square root of the bandwidth.', '30 dB is about a 32 to 1 ratio.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(NZ, { er: 6, eb: 2.7 })
+      const svg = ns('svg', { viewBox: '0 0 460 180', class: 'gk-svg' }), g = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'nz-tag' })
+      svg.append(g)
+      const rr = mulberry(3), noise = Array.from({ length: 231 }, () => gauss2(rr))
+      const draw = () => {
+        const R = E10(NZ.er), B = E10(NZ.eb), th = Math.sqrt(4 * 1.38e-23 * 300 * R * B) * 1e6, amp = .5, tot = Math.sqrt(th * th + amp * amp), snr = 20 * Math.log10(20 / tot)
+        g.replaceChildren(txt(ns, 6, 12, 'alpha (20 µV, cyan) buried in noise (white)'), ns('line', { x1: 0, x2: 460, y1: 100, y2: 100, stroke: DIM }), ns('polyline', { fill: 'none', stroke: '#fff', 'stroke-width': 1.3, points: noise.map((n, i) => `${i * 2},${100 - (20 * Math.sin(i / 230 * 5 * Math.PI * 2) + n * tot) * 2}`).join(' ') }), ns('polyline', { fill: 'none', stroke: CYAN, 'stroke-width': 2.5, points: Array.from({ length: 231 }, (_, i) => `${i * 2},${100 - 20 * Math.sin(i / 230 * 5 * Math.PI * 2) * 2}`).join(' ') }))
+        tag.textContent = `Electrode ${fmtR(R)}, bandwidth ${B.toFixed(0)} Hz | thermal noise ${th.toFixed(2)} µV, plus amplifier 0.5 µV = ${tot.toFixed(2)} µV | SNR ${snr.toFixed(1)} dB`
+        if (R <= 1.05e4) ctx.mark('lowR'); if (B <= 41) ctx.mark('narrow'); if (snr >= 30) { ctx.mark('snr'); ctx.result('success', `SNR ${snr.toFixed(0)} dB`, 'Quiet enough: the alpha wave is more than 30 times bigger than the noise.') } ctx.refresh()
+      }
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Electrode resistance (1 kΩ to 1 MΩ)'), slider(h, 'nz-r', 3, 6, .05, NZ.er, v => { NZ.er = v; draw() })), h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Bandwidth (10 to 500 Hz)'), slider(h, 'nz-b', 1, 2.7, .05, NZ.eb, v => { NZ.eb = v; draw() })))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'An SNR of 20 dB means the signal is how many times bigger than the noise?', correct: 2, options: [{ text: '2 times', why: '6 dB is about 2 times.' }, { text: '20 times', why: '26 dB is about 20 times.' }, { text: '10 times', why: 'Yes. 20 dB is a factor of 10 in amplitude, 40 dB is 100.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'SNR in dB is 20 x log10(ratio).') })
+      draw(); ctx.result('idle', 'Dry electrode, wide band', 'Lower the resistance and the bandwidth.')
+    }
+  })
+
+  /* 29. SAFETY */
+  const SF = { src: 'usb', er: 2.7, fault: false }
+  M.push({
+    id: 'safety', title: 'Keep the head safe', goal: 'Battery power, limiting current and why this is not a medical device.', teaches: 'Body safety, series current limiting, battery-only operation, isolation, patient leakage in microamps',
+    job: 'Order up: an electrode touches a head, so a fault must never push real current through it. Limit the current with a resistor, then pick the right power source.',
+    intro: `Okay so this is the serious lesson. A head-worn amplifier is wired to the human body, so a fault, like a broken part touching a supply rail, must not push a harmful current through the skin and head. Ohm's law again: current = voltage / total resistance. Our design target is under 10 microamps (µA), a millionth of an amp. Worn devices run on a small battery only, never plugged into the wall.`,
+    concepts: ['battery-safety', 'voltage-current-resistance', 'common-mode-drl'],
+    steps: [
+      { id: 'fault', text: 'Short the 5 V rail to the electrode with NO protection resistor and read the current', how: 'Leave the protection resistor at its lowest and press "Cause a fault".' },
+      { id: 'limit', text: 'Add a series resistor so a fault gives under 10 µA (about 500 kΩ or more)', how: 'Slide the protection resistor up and press "Cause a fault" again.' },
+      { id: 'battery', text: 'Choose the safest power source: a battery', how: 'Press the battery button. Compare what a wall adapter fault could do.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Why not run a worn EEG from the wall?' },
+    ],
+    tea: [
+      { title: 'A fault is just Ohm\'s law', text: `The body can have a resistance as low as about 1 kΩ in a bad case (wet skin). With 5 V and no protection, the fault current is 5 V / 1 kΩ = 5 mA, which you could feel and which is far above a safe level for something touching the head. A 500 kΩ resistor in series cuts it to about 10 µA, because 5 V over 501 kΩ is about 0.00001 A.` },
+      { title: 'Why the power source matters most', text: `A wall adapter or a laptop USB connection links your body to mains wiring or a big shared ground. A single fault there could put hundreds of volts or large currents across you. A small battery (like 3.7 V lithium) simply cannot deliver a dangerous current through high-resistance skin. This is why DIY EEG guides say: battery only while worn.` },
+      { title: 'If you must connect to a computer', text: `Use isolation: an opto-isolated or isolated USB link, or send data over Bluetooth so there is no wire at all. Medical standards (the IEC 60601 family) set strict leakage limits, in the range of microamps, which is why real medical EEG is expensive.` },
+      { title: 'The honest disclaimer', text: `Everything in this course is education, not a certified medical device. Never use homemade electronics near the chest or heart, never on someone with an implant or heart condition, and when in doubt do not wire it to a person. That is the most important lesson of this whole electronics chapter.` },
+    ],
+    learned: ['Fault current = voltage / (body resistance + series resistor).', 'A big series resistor and a battery-only supply keep fault current at microamps.', 'Homemade EEG is not a medical device.'],
+    hints: ['5 V over 1 kΩ is 5 mA.', '5 V over 500 kΩ is 10 µA.', 'Batteries cannot push big currents.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(SF, { src: 'usb', er: 2.7, fault: false, seenFault: false })
+      const tag = h('span', { class: 'gk-tag hot', 'data-testid': 'sf-tag' }), out = h('pre', { class: 'gk-ed-out', 'data-testid': 'sf-out' })
+      const body = 1000
+      const cur = () => 5 / (body + E10(SF.er))
+      const upd = () => { const R = E10(SF.er); tag.textContent = `5 V rail, protection resistor ${fmtR(R)}, worst-case body 1 kΩ | a fault would push ${(cur() * 1e6).toLocaleString(undefined, { maximumFractionDigits: 0 })} µA` + ` | power source: ${{ usb: 'laptop USB (shared ground)', wall: 'wall adapter', batt: 'battery' }[SF.src]}`; ctx.refresh() }
+      const fault = h('button', { class: 'gk-btn', style: 'background:#ff4d6d;border-color:#ff4d6d', 'data-testid': 'sf-fault', onclick: () => {
+        const i = cur() * 1e6; SF.seenFault = true
+        if (i >= 1000) { out.textContent = `FAULT: ${(i / 1000).toFixed(1)} mA flows through the head. DANGEROUS (a milliamp is already felt, several are painful).`; ctx.mark('fault'); ctx.mistake('sf', 'That is thousands of times too much. Limit the current with a series resistor.', 'sass') }
+        else if (i > 10) out.textContent = `FAULT: ${i.toFixed(0)} µA. Better, but above our 10 µA target. Raise the resistor.`
+        else { out.textContent = `FAULT: ${i.toFixed(1)} µA. Under the 10 µA target. Safe by this measure.`; ctx.mark('limit'); ctx.result('success', 'Current limited', 'A big series resistor keeps even a worst-case fault at microamps.') } } }, 'Cause a fault')
+      const pw = (k, label) => h('button', { class: 'gk-btn ghost', 'data-testid': 'sf-' + k, onclick: () => { SF.src = k; upd(); out.textContent = { usb: 'Laptop USB: shares ground with mains-powered gear. A fault elsewhere can reach you. Use an isolated USB link or Bluetooth.', wall: 'Wall adapter: a failure inside could place mains voltage near you. Hundreds of mA are possible. Never wear this.', batt: 'Battery: a 3.7 V cell cannot push a dangerous current through skin. This is the standard for worn EEG.' }[k]; if (k === 'batt') { ctx.mark('battery'); ctx.result('success', 'Right call', 'Battery only while worn.') } else ctx.mistake('sf-pw', 'That source can couple to the mains. Choose the battery.', 'sass') } }, label)
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, tag, h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { class: 'gk-tag' }, 'Protection resistor in series (100 Ω to 10 MΩ)'), slider(h, 'sf-r', 2, 7, .05, SF.er, v => { SF.er = v; upd() })), fault), h('div', { class: 'gk-row' }, pw('usb', 'Laptop USB'), pw('wall', 'Wall adapter'), pw('batt', 'Battery')), out), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Why should a head-worn EEG device run only from a small battery?', correct: 1, options: [{ text: 'Batteries are cheaper', why: 'The reason is safety, not price.' }, { text: 'A battery cannot push a dangerous current through the body, while mains-connected supplies can fail badly', why: 'Yes. It is also the best fix for hum.' }, { text: 'Batteries make the signal bigger', why: 'They have no effect on signal size.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Think about the worst case failure.') })
+      upd(); ctx.result('idle', 'Protection: very small resistor', 'Cause a fault and read the current.')
+    }
+  })
+
   return M
 })()
