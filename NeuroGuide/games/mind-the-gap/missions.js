@@ -514,5 +514,289 @@ const NEURO_MISSIONS = (() => {
     }
   })
 
+  /* ============ CHAPTER 4: BRAINWAVES AND EEG ============ */
+  const rnd = () => Math.random()
+  const tick = (ctx, ms, fn) => { const iv = setInterval(() => { if (!ctx.el.isConnected) { clearInterval(iv); return } fn() }, ms); return iv }
+  const slider = (h, id, min, max, step, val, onIn) => h('input', { type: 'range', min, max, step, value: val, class: 'gk-range', 'data-testid': id, oninput: e => onIn(+e.target.value) })
+  const trace = (fn, n, w, y0, k) => Array.from({ length: n + 1 }, (_, i) => `${(i / n) * w},${y0 - fn(i / n) * k}`).join(' ')
+  const goertzel = (sig, fs, f) => { const w = 2 * Math.PI * f / fs, c = 2 * Math.cos(w); let s1 = 0, s2 = 0; for (const x of sig) { const s = x + c * s1 - s2; s2 = s1; s1 = s } return Math.sqrt(s1 * s1 + s2 * s2 - c * s1 * s2) * 2 / sig.length }
+
+  /* 10. WHAT EEG MEASURES */
+  const EW = { n: 1, skull: false, big: false, blur: false, tried: false }
+  M.push({
+    id: 'eegwhat', title: 'What EEG really sees', goal: 'EEG is millions of neurons shouting in sync, heard through the skull.', teaches: 'EEG, microvolts, pyramidal neurons, synchrony, volume conduction',
+    job: 'Order up: record from the scalp. One neuron is invisible. A crowd firing together is not. Then add the skull and see why EEG is blurry.',
+    intro: `Okay so EEG stands for electroencephalography, a long word for "writing down the brain's electricity". Electrodes on the scalp pick up tiny voltages measured in microvolts (µV), a millionth of a volt. Your phone battery is millions of times stronger. So how does EEG see anything at all? Let us find out.`,
+    concepts: ['what-eeg-measures', 'eeg-vs-other-methods', 'frequency-bands'],
+    steps: [
+      { id: 'one', text: 'Record from just 1 neuron and see what the electrode gets', how: 'Leave the slider at 1 neuron and press "Record". The trace is basically flat.' },
+      { id: 'crowd', text: 'Raise the crowd to 10,000 neurons firing together and record again', how: 'Slide up to 10,000 and press "Record". Now a real wave appears.' },
+      { id: 'mess', text: 'Make the crowd fire out of sync and record', how: 'Press "Fire out of sync" and record. The waves cancel each other out.' },
+      { id: 'skull', text: 'Add the skull and see the signal smear', how: 'Press "Add the skull and scalp" and look at how soft the wave gets.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Why does EEG need many neurons?' },
+    ],
+    tea: [
+      { title: 'One neuron whispers, a crowd shouts', text: `A single neuron creates a voltage far too tiny to be seen from outside the head. EEG only sees what thousands to millions of neurons do at the same time. The big ones that count are pyramidal neurons, tall cells lined up side by side like trees in a forest, all pointing the same way, so their tiny electric fields add up instead of cancel.` },
+      { title: 'Sync is everything', text: `When you made the crowd fire out of sync, the waves cancelled and the trace went flat again. Same number of neurons, no signal. EEG is a measure of synchrony, not of how many spikes happen. That is why brain rhythms (slow waves like alpha) are so visible: they are big crowds ticking together.` },
+      { title: 'The skull is a blurry window', text: `Between the neurons and the electrode sit fluid, bone and skin. They smear the signal, so one electrode hears a wide area (this is called volume conduction). Also, the bone weakens it a lot: real EEG is only about 10 to 100 µV. That is why EEG is great at timing (milliseconds) but bad at telling you exactly where something happened.` },
+      { title: 'Where EEG sits in the family', text: `EEG is cheap, safe and fast, but blurry. MEG hears magnetic fields, fMRI watches blood flow (slow), and an implant touching the brain is sharp but needs surgery. A wearable BCI uses EEG because you can put it on in a minute. Next, the language of brainwaves: the bands.` },
+    ],
+    learned: ['EEG measures microvolts from millions of neurons firing in sync.', 'Out-of-sync neurons cancel out, so EEG measures synchrony.', 'The skull smears the signal, so EEG is fast but blurry.'],
+    hints: ['One neuron is far too small to see.', 'Sync matters more than the count.', 'The skull smooths and shrinks the wave.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(EW, { n: 1, skull: false, sync: true, t: 0 })
+      const svg = ns('svg', { viewBox: '0 0 460 190', class: 'gk-svg' }), line = ns('polyline', { fill: 'none', stroke: CYAN, 'stroke-width': 2.5 }), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'ew-tag' })
+      svg.append(ns('line', { x1: 0, x2: 460, y1: 95, y2: 95, stroke: DIM }), txt(ns, 6, 14, 'scalp electrode (scale: +/- 100 microvolts)'), line)
+      const amp = () => { const gain = EW.sync ? EW.n : Math.sqrt(EW.n); return Math.min(80, gain * 0.012 * (EW.skull ? 0.55 : 1) * 3 + 0.4) }
+      let rec = false
+      const draw = () => {
+        const a = amp(), blur = EW.skull ? 0.0 : 1
+        line.setAttribute('points', trace(t => a * (Math.sin(2 * Math.PI * (4 + (EW.skull ? 0 : 1)) * t + EW.t) + (EW.skull ? 0 : .35 * Math.sin(2 * Math.PI * 17 * t + EW.t * 2))) + (rec ? (rnd() - .5) * .8 : 0), 230, 460, 95, 1))
+        tag.textContent = `${EW.n.toLocaleString()} neurons, ${EW.sync ? 'in sync' : 'out of sync'} | skull: ${EW.skull ? 'ON' : 'OFF'} | signal size: ${a.toFixed(1)} µV`
+        ctx.refresh()
+      }
+      tick(ctx, 80, () => { EW.t += .35; draw() })
+      const recBtn = h('button', { class: 'gk-btn', 'data-testid': 'ew-rec', onclick: () => {
+        rec = true; setTimeout(() => { rec = false }, 600); const a = amp()
+        if (EW.sync && EW.n <= 1) { ctx.mark('one'); ctx.result('fault', 'Practically nothing', 'One neuron makes about 0.4 µV at the scalp. The noise is bigger than that.') }
+        if (EW.sync && EW.n >= 10000) { ctx.mark('crowd'); ctx.result('success', `A clear wave: ${a.toFixed(1)} µV`, 'Thousands of neurons shouting together finally add up to something visible.') }
+        if (!EW.sync && EW.n >= 10000) { ctx.mark('mess'); ctx.result('fault', 'Cancelled out', 'Same crowd, but out of sync. Their tiny fields cancel and the trace is nearly flat.') } } }, 'Record')
+      const sync = h('button', { class: 'gk-btn ghost', 'data-testid': 'ew-sync', onclick: () => { EW.sync = !EW.sync; sync.textContent = EW.sync ? 'Fire out of sync' : 'Fire in sync again'; draw() } }, 'Fire out of sync')
+      const skull = h('button', { class: 'gk-btn ghost', 'data-testid': 'ew-skull', onclick: () => { EW.skull = !EW.skull; if (EW.skull) ctx.mark('skull'); skull.textContent = EW.skull ? 'Take the skull off' : 'Add the skull and scalp'; draw() } }, 'Add the skull and scalp')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { class: 'gk-tag' }, 'How many neurons'), slider(h, 'ew-n', 0, 4, .25, 0, v => { EW.n = Math.round(10 ** v); draw() })), recBtn, sync, skull)), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Why can EEG not see a single neuron?', correct: 1, options: [{ text: 'Neurons are not electrical', why: 'They are. Each one makes a voltage.' }, { text: 'One neuron makes a voltage far too small after the skull, only big synchronized crowds add up enough', why: 'Yes. EEG sees summed activity of many neurons, and only when they fire together.' }, { text: 'The electrodes are too heavy', why: 'It is about signal size, not weight.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Think about the size of one neuron voltage compared with a crowd.') })
+      draw(); ctx.result('idle', 'Scalp electrode on', 'Press Record with 1 neuron.')
+    }
+  })
+
+  /* 11. THE FIVE BANDS */
+  const BD = { f: 10, seen: new Set() }
+  const BANDS = [['Delta', .5, 4, 'deep sleep', ROSE], ['Theta', 4, 8, 'drowsy, daydreaming, memory', VIO], ['Alpha', 8, 13, 'relaxed, eyes closed', CYAN], ['Beta', 13, 30, 'awake, focused, thinking', MINT], ['Gamma', 30, 100, 'fast local processing', BLUE]]
+  const bandOf = f => BANDS.find(b => f >= b[1] && f < b[2]) || BANDS[4]
+  M.push({
+    id: 'bands', title: 'Tune the five bands', goal: 'Delta, theta, alpha, beta and gamma, by frequency.', teaches: 'Frequency in Hz, the five EEG bands, brain states',
+    job: 'Order up: turn a frequency dial and learn which brainwave band each speed belongs to, and what state of mind it usually matches.',
+    intro: `Okay so frequency means how many wave humps happen each second, measured in hertz (Hz). 10 Hz is ten humps per second. EEG people sorted brain waves into five bands by speed, and gave them Greek letters. Slow means sleepy, fast means busy. Turn the dial.`,
+    concepts: ['frequency-bands', 'delta-theta', 'alpha-rhythm'],
+    steps: [
+      { id: 'delta', text: 'Find delta, the slowest band (under 4 Hz)', how: 'Slide the frequency down to 2 Hz or below.' },
+      { id: 'alpha', text: 'Find alpha (8 to 13 Hz)', how: 'Slide to 10 Hz.' },
+      { id: 'beta', text: 'Find beta (13 to 30 Hz)', how: 'Slide to 20 Hz.' },
+      { id: 'gamma', text: 'Find gamma, the fastest band (above 30 Hz)', how: 'Slide to 40 Hz or higher.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Which band for deep sleep?' },
+    ],
+    tea: [
+      { title: 'Frequency decides the band', text: `Delta is under 4 Hz, theta 4 to 8, alpha 8 to 13, beta 13 to 30 and gamma above 30. Remember the order with "Don't Tell Anyone Brain Gossip", or just remember: slower is sleepier. A real EEG is a mix of all of them at once, with different ones louder at different times.` },
+      { title: 'What each band is linked to', text: `Delta: deep, dreamless sleep. Theta: drowsiness, daydreaming and memory work. Alpha: relaxed and awake, especially with eyes closed. Beta: alert, focused, thinking and also movement planning. Gamma: very fast local activity, popular in headlines and easy to confuse with muscle noise.` },
+      { title: 'Careful with the horoscope version', text: `Bands are loose labels, not mind-reading. Alpha does not mean "calm" in every situation, and one band is never one feeling. They are tendencies measured over seconds, in particular brain areas, and they change from person to person.` },
+      { title: 'Why BCI people love them', text: `A BCI picks a band at a place and watches its power rise and fall. Alpha is easy to control, and mu and beta over the motor area change when you imagine moving. You will do both in the next lessons.` },
+    ],
+    learned: ['Delta under 4 Hz, theta 4 to 8, alpha 8 to 13, beta 13 to 30, gamma above 30.', 'Slower waves tend to go with sleep, faster with alert thinking.', 'Bands are tendencies, not mind-reading.'],
+    hints: ['Under 4 Hz is delta.', 'Alpha is right around 10 Hz.', 'Gamma starts at 30 Hz.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      BD.f = 10
+      const svg = ns('svg', { viewBox: '0 0 460 150', class: 'gk-svg' }), line = ns('polyline', { fill: 'none', stroke: CYAN, 'stroke-width': 2.5 }), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'bd-tag' }), row = h('div', { class: 'gk-row' })
+      svg.append(ns('line', { x1: 0, x2: 460, y1: 75, y2: 75, stroke: DIM }), txt(ns, 6, 14, 'one second of EEG'), line)
+      const draw = () => {
+        const b = bandOf(BD.f); line.setAttribute('points', trace(t => Math.sin(2 * Math.PI * BD.f * t), 460, 460, 75, 48)); line.setAttribute('stroke', b[4])
+        tag.textContent = `${BD.f} Hz | band: ${b[0]} | usually: ${b[3]}`
+        row.replaceChildren(...BANDS.map(x => h('span', { class: 'gk-tag', style: `border-color:${x[4]};${x === b ? 'background:' + x[4] + '33' : ''}` }, `${x[0]} ${x[1]}-${x[2] > 90 ? '+' : x[2]}`)))
+        if (BD.f <= 2) ctx.mark('delta'); if (BD.f >= 9 && BD.f <= 12) ctx.mark('alpha'); if (BD.f >= 14 && BD.f <= 28) ctx.mark('beta'); if (BD.f >= 31) ctx.mark('gamma'); ctx.refresh()
+      }
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), row, h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:240px' }, h('div', { class: 'gk-tag' }, 'Frequency (Hz)'), slider(h, 'bd-f', 1, 45, 1, BD.f, v => { BD.f = v; draw() })))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Which band do you mostly see in deep, dreamless sleep?', correct: 0, options: [{ text: 'Delta (under 4 Hz)', why: 'Yes. Slow, big, lazy waves.' }, { text: 'Beta (13 to 30 Hz)', why: 'Beta goes with being alert and busy.' }, { text: 'Gamma (above 30 Hz)', why: 'Gamma is fast, local activity, the opposite of sleep.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Slower is sleepier.') })
+      draw(); ctx.result('idle', '10 Hz, alpha', 'Slide the dial.')
+    }
+  })
+
+  /* 12. ALPHA: CLOSE YOUR EYES */
+  const AL = { closed: false, t: 0, buf: [], open0: 0, closed0: 0 }
+  M.push({
+    id: 'alpha', title: 'Close your eyes', goal: 'Alpha rises when you close your eyes. The oldest EEG trick.', teaches: 'Alpha rhythm, Berger effect, band power, baseline vs state',
+    job: 'Order up: record from the back of the head with eyes open, then eyes closed, and measure how much 10 Hz power appears.',
+    intro: `Okay so in 1929 a German psychiatrist named Hans Berger noticed a funny thing: close your eyes and a big 10 Hz wave appears at the back of your head. That is alpha. It is the easiest brain rhythm to see, which makes it the "hello world" of EEG. The meter below measures the 10 Hz power, which is just how strong that wave is.`,
+    concepts: ['alpha-rhythm', 'frequency-bands', 'ten-twenty-system'],
+    steps: [
+      { id: 'base', text: 'Record 3 seconds with eyes OPEN to get a baseline', how: 'Leave eyes open and wait until the baseline says it is saved.' },
+      { id: 'closed', text: 'Close your eyes and watch the alpha power rise', how: 'Press "Close eyes" and wait a few seconds. Power should at least double.' },
+      { id: 'again', text: 'Open your eyes again and watch it drop', how: 'Press "Open eyes".' },
+      { id: 'quiz', text: 'Answer the question', how: 'Where does alpha show up strongest?' },
+    ],
+    tea: [
+      { title: 'The oldest trick in EEG', text: `With eyes open, the visual part of your brain is busy processing what you see, so its neurons fire in messy, independent patterns. Close your eyes and that part of the brain goes idle, and starts ticking together at about 10 Hz. A crowd in sync is exactly what EEG can see, so alpha jumps up.` },
+      { title: 'Baseline matters', text: `You first recorded a baseline, the power with eyes open. Everything in EEG is compared against a baseline, because every person and every electrode has different sizes of signal. The rise (here two to five times) is the meaningful part, not the raw number.` },
+      { title: 'Power is just wave strength', text: `The meter used a calculation that picks out how much 10 Hz is in the signal (the Fourier idea you will meet in signal processing). More alpha means a taller 10 Hz wave. It is the same thing as band power, the main feature a simple BCI uses.` },
+      { title: 'Why it is a perfect first BCI', text: `You can control it on purpose by closing your eyes, so many beginner projects turn alpha into a switch: eyes closed, light on. It is also the test everyone uses to check that an EEG amplifier is working. Alpha mostly shows at the back of the head (occipital).` },
+    ],
+    learned: ['Alpha (about 10 Hz) grows when you close your eyes.', 'Always compare against a baseline.', 'Band power is how strong a certain frequency is.'],
+    hints: ['Baseline first, with eyes open.', 'Eyes closed gives the big rise.', 'Alpha lives at the back of the head.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(AL, { closed: false, t: 0, buf: [], base: 0, held: 0, ch: 0, up: false })
+      const svg = ns('svg', { viewBox: '0 0 460 150', class: 'gk-svg' }), line = ns('polyline', { fill: 'none', stroke: CYAN, 'stroke-width': 2 }), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'al-tag' }), bar = h('div', { style: 'height:16px;background:#0a101c;border:1px solid var(--border);border-radius:8px;overflow:hidden' }, h('div', { 'data-testid': 'al-bar', style: 'height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#4d9bff)' }))
+      svg.append(ns('line', { x1: 0, x2: 460, y1: 75, y2: 75, stroke: DIM }), txt(ns, 6, 14, 'back of the head (occipital), last 1.5 seconds'), line)
+      const FS = 100; let k = 0
+      tick(ctx, 50, () => {
+        for (let i = 0; i < 5; i++) { const t = k++ / FS, a = AL.closed ? (AL.ch < 20 ? 1.2 + AL.ch * .1 : 3.2) : .8; AL.buf.push(a * Math.sin(2 * Math.PI * 10 * t) + 1.1 * (rnd() - .5) + .7 * Math.sin(2 * Math.PI * 4 * t + 1)); if (AL.buf.length > 150) AL.buf.shift() }
+        if (AL.closed && AL.ch < 20) AL.ch++; if (!AL.closed && AL.ch > 0) AL.ch = Math.max(0, AL.ch - 2)
+        const power = goertzel(AL.buf.slice(-100), FS, 10)
+        line.setAttribute('points', AL.buf.map((v, i) => `${i / 150 * 460},${75 - v * 14}`).join(' '))
+        bar.firstChild.style.width = Math.min(100, power / 3.5 * 100) + '%'
+        tag.textContent = `Eyes ${AL.closed ? 'CLOSED' : 'open'} | 10 Hz power: ${power.toFixed(2)}${AL.base ? ` | baseline ${AL.base.toFixed(2)} | ratio ${(power / AL.base).toFixed(1)}x` : ''}`
+        if (!AL.closed) { AL.held += .05; if (!AL.base && AL.held > 3) { AL.base = Math.max(.3, power); ctx.mark('base'); ctx.result('success', 'Baseline saved', 'That is the 10 Hz power with eyes open. Now close your eyes.') } }
+        if (AL.closed && AL.base && power > AL.base * 2) { ctx.mark('closed'); if (!AL.up) { AL.up = true; ctx.result('success', 'Alpha is up', `${(power / AL.base).toFixed(1)} times the baseline. Berger noticed this in 1929.`) } }
+        if (!AL.closed && AL.up && AL.base && power < AL.base * 1.6) ctx.mark('again')
+        ctx.refresh()
+      })
+      const tog = h('button', { class: 'gk-btn', 'data-testid': 'al-eyes', onclick: () => { AL.closed = !AL.closed; tog.textContent = AL.closed ? 'Open eyes' : 'Close eyes'; if (AL.closed && !AL.base) ctx.mistake('al', 'Record your eyes-open baseline first, then close them.', 'help') } }, 'Close eyes')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), bar, h('div', { class: 'gk-row' }, tog)), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Alpha is strongest over which part of the head, and when?', correct: 1, options: [{ text: 'Front of the head, when concentrating hard', why: 'Close, but that is more like beta or frontal theta.' }, { text: 'Back of the head (occipital), with eyes closed and relaxed', why: 'Yes. The visual areas idle together at about 10 Hz.' }, { text: 'Over the ears during sleep', why: 'Sleep is mostly slower waves like delta.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Which brain area is idle when your eyes are shut?') })
+      ctx.result('idle', 'Recording, eyes open', 'Wait 3 seconds for the baseline.')
+    }
+  })
+
+  /* 13. MU RHYTHM: IMAGINE MOVING */
+  const MU = { c3: 1, c4: 1, mode: 'rest', done: new Set() }
+  M.push({
+    id: 'mu', title: 'Imagine a movement', goal: 'The mu rhythm drops when you move or imagine moving. The heart of motor BCIs.', teaches: 'Mu rhythm, ERD, contralateral control, C3 and C4, motor imagery',
+    job: 'Order up: two electrodes sit over the motor cortex, C3 on the left and C4 on the right. Imagine squeezing a hand and see which electrode reacts.',
+    intro: `Okay so over the motor area there is a rhythm like alpha called mu, around 8 to 13 Hz, that hums while your hand is resting. When you move, or even just imagine moving, the mu power drops. That drop has an acronym, ERD (event-related desynchronization), and it is the main signal behind movement BCIs. And twist: your LEFT brain controls your RIGHT hand.`,
+    concepts: ['mu-beta-rhythm', 'ten-twenty-system', 'band-power-features'],
+    steps: [
+      { id: 'rest', text: 'Watch both electrodes at rest first (baseline)', how: 'Leave it on Rest for a couple of seconds. Both mu bars are tall.' },
+      { id: 'right', text: 'Imagine squeezing your RIGHT hand', how: 'Press "Imagine RIGHT hand" and watch which bar drops.' },
+      { id: 'left', text: 'Imagine squeezing your LEFT hand', how: 'Press "Imagine LEFT hand" and watch which bar drops.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Which electrode drops for the right hand?' },
+    ],
+    tea: [
+      { title: 'A resting hum that breaks', text: `When the hand area is idle, its neurons tick together at 8 to 13 Hz, a tall mu wave. The moment the area gets busy (planning, moving or just imagining a move), the neurons stop ticking together and the mu power drops. That drop is ERD, "desynchronization". It is a fall in power, which is why we measure it against a baseline.` },
+      { title: 'Left controls right', text: `Imagining the RIGHT hand dropped the mu bar at C3, on the LEFT side. Imagining the LEFT hand dropped C4, on the right. Each side of the motor cortex runs the opposite hand. This is contralateral control, and it is why two electrodes are enough for a left versus right decision.` },
+      { title: 'Imagining is enough', text: `You never moved a muscle, which is the whole point for people who cannot move. Motor imagery BCIs turn "imagine squeezing the right hand" into a command, like moving a cursor right. It takes practice, and the brain is plastic enough to get better at it.` },
+      { title: 'What can go wrong', text: `Some people produce a weak mu, called BCI illiteracy (really just needing more training). Tight muscles, blinks and electrode noise can fake a drop. The next lesson is about those impostors.` },
+    ],
+    learned: ['Mu (8 to 13 Hz) drops when you move or imagine moving (ERD).', 'The left side of the brain controls the right hand and the other way round.', 'Imagining a movement is enough for a BCI.'],
+    hints: ['Rest first for the baseline.', 'Right hand shows up on C3, the LEFT electrode.', 'Left hand shows up on C4.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(MU, { c3: 1, c4: 1, mode: 'rest', t: 0, held: 0 })
+      const svg = ns('svg', { viewBox: '0 0 460 190', class: 'gk-svg' }), g = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'mu-tag' })
+      svg.append(g)
+      tick(ctx, 80, () => {
+        MU.t += .5; const tgt3 = MU.mode === 'right' ? .3 : 1, tgt4 = MU.mode === 'left' ? .3 : 1
+        MU.c3 += (tgt3 - MU.c3) * .2; MU.c4 += (tgt4 - MU.c4) * .2
+        g.replaceChildren()
+        ;[[MU.c3, 'C3 (left side)', 40, '#4d9bff'], [MU.c4, 'C4 (right side)', 250, '#ff7a90']].forEach(([p, lab, x0, col]) => {
+          g.append(ns('rect', { x: x0 + 40, y: 150 - p * 90, width: 70, height: p * 90, fill: col, opacity: .75 }), txt(ns, x0 + 10, 172, lab + `: mu power ${(p * 100).toFixed(0)}%`), ns('polyline', { fill: 'none', stroke: col, 'stroke-width': 2, points: trace(t => (.2 + p * .8) * Math.sin(2 * Math.PI * 10 * t + MU.t), 100, 150, 24, 14) .split(' ').map(s => { const [a, b] = s.split(','); return `${+a + x0 + 5},${b}` }).join(' ') }))
+        })
+        tag.textContent = `Doing: ${MU.mode === 'rest' ? 'resting' : 'imagining ' + MU.mode.toUpperCase() + ' hand'}`
+        if (MU.mode === 'rest') { MU.held += .08; if (MU.held > 2) ctx.mark('rest') }
+        if (MU.mode === 'right' && MU.c3 < .45) { ctx.mark('right'); ctx.result('success', 'C3 dropped', 'Right hand, left brain. The mu power at C3 fell: that is ERD.') }
+        if (MU.mode === 'left' && MU.c4 < .45) { ctx.mark('left'); ctx.result('success', 'C4 dropped', 'Left hand, right brain. Left versus right is a two-electrode job.') }
+        ctx.refresh()
+      })
+      const mk = (mode, label, cls) => h('button', { class: 'gk-btn ' + (cls || ''), 'data-testid': 'mu-' + mode, onclick: () => { MU.mode = mode } }, label)
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, mk('rest', 'Rest', 'ghost'), mk('right', 'Imagine RIGHT hand'), mk('left', 'Imagine LEFT hand'))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'You imagine squeezing your RIGHT hand. Which electrode shows the mu power drop?', correct: 0, options: [{ text: 'C3, over the left motor cortex', why: 'Yes. The left brain controls the right hand.' }, { text: 'C4, over the right motor cortex', why: 'That one reacts to the LEFT hand. Control crosses over.' }, { text: 'Both drop the same amount', why: 'Mostly the opposite side drops, which is what makes left versus right decodable.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Each side of the brain controls the opposite hand.') })
+      ctx.result('idle', 'Resting', 'Wait a moment, then imagine a hand.')
+    }
+  })
+
+  /* 14. ARTIFACTS */
+  const AR = { sel: {}, dirty: false, clean: false, rejected: false }
+  const ARTS = [['A', 'blink', 'a big smooth bump right when you blink, strongest at the forehead'], ['B', 'jaw', 'a fuzzy burst of very fast jagged noise when you clench your jaw'], ['C', 'hum', 'a steady buzz exactly at 50 or 60 Hz from the wall outlet'], ['D', 'pop', 'a sudden jump and slow slide when an electrode loses contact']]
+  M.push({
+    id: 'artifacts', title: 'Spot the impostors', goal: 'Blinks, jaw clenches, mains hum and electrode pops, and how they fool you.', teaches: 'EEG artifacts, muscle (EMG), eye blinks (EOG), mains interference, bad electrode contact',
+    job: 'Order up: four recordings, four kinds of non-brain noise. Name each one, then see how an artifact fools a brain meter.',
+    intro: `Okay so EEG picks up anything electrical, not just the brain. Those fake signals are called artifacts. A blink is stronger than most brainwaves, your jaw muscles shout compared to neurons, and the wall outlet hums. Learn their faces and you will not mistake them for thoughts.`,
+    concepts: ['eeg-artifacts', 'electrodes-contact', 'artifact-removal'],
+    steps: [
+      { id: 'name', text: 'Name all four artifacts correctly (A to D)', how: 'Pick a name for each trace in its drop-down, then press Check my labels.' },
+      { id: 'fooled', text: 'Measure "alpha power" on the dirty recording', how: 'Press "Measure alpha (dirty)". Notice the huge number.' },
+      { id: 'cleaned', text: 'Reject the bad stretch and measure again', how: 'Press "Reject the artifact", then "Measure alpha (clean)".' },
+      { id: 'quiz', text: 'Answer the question', how: 'What fixes bad electrode contact?' },
+    ],
+    tea: [
+      { title: 'Each impostor has a face', text: `Blink (EOG, the eye's own voltage): a big, smooth, slow bump, strongest at the forehead. Jaw clench (EMG, muscle electricity): a burst of fast, jagged, fuzzy noise. Mains hum: a perfect steady buzz at 50 or 60 Hz depending on your country. Electrode pop: a sudden jump followed by a slow slide, because contact was lost.` },
+      { title: 'Artifacts are louder than brains', text: `A blink is hundreds of microvolts, while alpha is tens. In the demo, a single blink made the "alpha power" shoot up, a fake result. This is how beginners fool themselves, and how a BCI starts moving the cursor because you blinked, not because you thought.` },
+      { title: 'Ways to deal with them', text: `Prevention first: good electrode contact, relaxed jaw and neck, batteries or a shielded setup to cut the hum. Then detection and removal: reject the bad stretches, filter (a notch filter kills 50 or 60 Hz), or use methods like ICA to subtract blinks. Never trust a "brain" result until you ruled out artifacts.` },
+      { title: 'Check with the eyes first', text: `The best habit: look at the raw trace before any fancy math. If you can see a blink or a pop by eye, the algorithm will happily treat it as signal. Raw data first, always.` },
+    ],
+    learned: ['Blinks, jaw clenches, mains hum and electrode pops are the big four artifacts.', 'Artifacts are bigger than brain signals and fake results.', 'Prevent them, then reject, filter or subtract them.'],
+    hints: ['Hum is a perfect steady buzz.', 'A pop jumps and slides back slowly.', 'Jaw looks like fuzzy fast noise.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(AR, { sel: {}, dirty: false, clean: false, rejected: false })
+      const gen = k => t => { const brain = .5 * Math.sin(2 * Math.PI * 10 * t) + .3 * Math.sin(2 * Math.PI * 6 * t + 1)
+        if (k === 'blink') return brain + 3.2 * Math.exp(-Math.pow((t - .5) / .06, 2))
+        if (k === 'jaw') return brain + (t > .4 && t < .75 ? 1.1 * Math.sin(2 * Math.PI * 87 * t) * Math.sin(2 * Math.PI * 130 * t + 1) : 0)
+        if (k === 'hum') return brain + .9 * Math.sin(2 * Math.PI * 50 * t)
+        return brain + (t > .45 ? 3 * Math.exp(-(t - .45) * 5) : 0) }
+      const order = ['hum', 'pop', 'blink', 'jaw']
+      const panels = order.map((k, i) => { const svg = ns('svg', { viewBox: '0 0 460 70', class: 'gk-svg', style: 'max-height:80px' }); svg.append(ns('line', { x1: 0, x2: 460, y1: 35, y2: 35, stroke: DIM }), ns('polyline', { fill: 'none', stroke: CYAN, 'stroke-width': 1.5, points: trace(gen(k), 460, 440, 35, 8).split(' ').map(s => { const [a, b] = s.split(','); return `${+a + 10},${b}` }).join(' ') })); const sel = h('select', { 'data-testid': 'ar-sel-' + 'ABCD'[i], style: 'padding:6px;background:#02060a;color:#eafcff;border:1px solid var(--border);border-radius:8px', onchange: e => { AR.sel[k] = e.target.value } }, h('option', { value: '' }, 'what is it?'), ...['blink', 'jaw', 'hum', 'pop'].map(o => h('option', { value: o }, { blink: 'Eye blink', jaw: 'Jaw clench (muscle)', hum: 'Mains hum', pop: 'Electrode pop' }[o]))); return h('div', {}, h('div', { class: 'gk-row' }, h('b', {}, 'ABCD'[i]), sel), svg) })
+      const msg = h('div', { class: 'gk-ed-msg', 'data-testid': 'ar-msg' }), out = h('pre', { class: 'gk-ed-out', 'data-testid': 'ar-out' })
+      const chk = h('button', { class: 'gk-btn', 'data-testid': 'ar-check', onclick: () => { const bad = order.filter(k => AR.sel[k] !== k); if (bad.length) { msg.className = 'gk-ed-msg bad'; msg.textContent = `${bad.length} of 4 are wrong or empty. Hum is a perfect steady buzz, a pop jumps then slides, jaw is fuzzy noise, a blink is one smooth bump.`; ctx.mistake('ar', undefined, 'sass') } else { msg.className = 'gk-ed-msg good'; msg.textContent = 'All four correct.'; ctx.mark('name') } } }, 'Check my labels')
+      const meas = (clean) => h('button', { class: 'gk-btn ghost', 'data-testid': clean ? 'ar-clean' : 'ar-dirty', onclick: () => { if (clean) { if (!AR.rejected) { out.textContent = 'Press "Reject the artifact" first.'; return } out.textContent = 'Alpha power (clean): 0.5 units. Plausible for a resting brain.'; ctx.mark('cleaned'); ctx.result('success', 'Honest number', 'With the blink removed, alpha power is back to a believable size.') } else { out.textContent = 'Alpha power (dirty): 3.9 units. Whoa, 8 times bigger! ...but it is just a blink, not alpha.'; ctx.mark('fooled'); ctx.mistake('ar-fool', 'A blink faked a huge alpha result. Artifacts are louder than brains.', 'sass') } } }, clean ? 'Measure alpha (clean)' : 'Measure alpha (dirty)')
+      const rej = h('button', { class: 'gk-btn ghost', 'data-testid': 'ar-reject', onclick: () => { AR.rejected = true; out.textContent = 'Rejected the stretch with the blink (0.4 to 0.6 s).' } }, 'Reject the artifact')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, ...panels, h('div', { class: 'gk-row' }, chk), msg), h('div', { class: 'gk-lab', style: 'margin-top:8px' }, h('div', { class: 'gk-row' }, meas(false), rej, meas(true)), out), quizBox)
+      ctx.quiz(quizBox, [{ q: 'One electrode keeps popping and jumping. What is the first fix?', correct: 0, options: [{ text: 'Improve the contact: clean the skin, use gel, press it firmly', why: 'Yes. Pops are usually a contact problem, so fix it at the source.' }, { text: 'Turn up the amplifier gain', why: 'That makes the pops even bigger.' }, { text: 'Ignore it, the algorithm will sort it out', why: 'Algorithms believe whatever you feed them.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Fix the cause before the math.') })
+      ctx.result('idle', 'Four mystery traces', 'Label each one.')
+    }
+  })
+
+  /* 15. THE 10-20 SYSTEM */
+  const SITES = { Fp1: [-.28, -.88], Fp2: [.28, -.88], F7: [-.8, -.5], F3: [-.38, -.48], Fz: [0, -.42], F4: [.38, -.48], F8: [.8, -.5], T7: [-.9, 0], C3: [-.45, 0], Cz: [0, 0], C4: [.45, 0], T8: [.9, 0], P7: [-.8, .5], P3: [-.38, .48], Pz: [0, .42], P4: [.38, .48], P8: [.8, .5], O1: [-.28, .88], Oz: [0, .9], O2: [.28, .88] }
+  const TW = { done: new Set(), picked: null }
+  M.push({
+    id: 'tentwenty', title: 'Place the electrodes', goal: 'The 10-20 system: names and places for EEG electrodes.', teaches: '10-20 system, letters and numbers, left odd and right even, motor, visual and frontal sites',
+    job: 'Order up: a head seen from above. Click the right electrode for each job. You will learn the naming code on the way.',
+    intro: `Okay so scientists needed one map so everybody puts electrodes in the same places. It is called the 10-20 system, because spacing steps are 10 and 20 percent of the head size. Each site has a letter for the brain area (F frontal, C central, P parietal, T temporal, O occipital) and a number: odd on the left, even on the right, and z for zero on the middle line. The nose is at the top.`,
+    concepts: ['ten-twenty-system', 'electrodes-contact', 'mu-beta-rhythm'],
+    steps: [
+      { id: 'hand', text: 'Click the electrode for the RIGHT hand motor area', how: 'Right hand means left brain. Central row, left side: C3.' },
+      { id: 'eyes', text: 'Click the electrode for the visual cortex (centre back)', how: 'The very back of the head on the midline: Oz.' },
+      { id: 'blink', text: 'Click the forehead electrode on the LEFT, where blinks are strongest', how: 'Frontal pole, left: Fp1.' },
+      { id: 'cz', text: 'Click the dead centre of the head', how: 'z means zero, the midline. Centre of the head: Cz.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Odd numbers sit on one side.' },
+    ],
+    tea: [
+      { title: 'A language for places', text: `Letters tell you the brain lobe underneath: Fp frontal pole, F frontal, T temporal, C central, P parietal, O occipital. Numbers tell the side: odd on the LEFT, even on the RIGHT, and z (zero) on the middle line. So C3 is central-left, C4 is central-right, Cz is dead centre.` },
+      { title: 'Why those you clicked matter', text: `C3 and C4 sit over the hand motor area, which is why every motor imagery BCI starts there (you used them for mu). Oz and O1 and O2 are over the visual cortex, the best place for alpha with eyes closed. Fp1 and Fp2 sit right above the eyes, so they are blink detectors and blink troublemakers at once.` },
+      { title: 'Why the 10 and 20', text: `Distances are measured as percentages of the head size, starting from the nose bridge (nasion) and the bump at the back (inion). That way a baby, an adult and a giant all get electrodes in the same relative places, and papers from different labs can be compared.` },
+      { title: 'And a wearable?', text: `A cheap wearable BCI may use only 4 to 8 electrodes. You choose the sites by the job: 2 over motor area for movement, 1 or 2 at the back for alpha. Fewer electrodes means less setup but a blurrier picture. A reference electrode (often an earlobe or the mastoid bone behind the ear) completes the circuit.` },
+    ],
+    learned: ['Letters give the brain area, odd numbers are left, even are right, z is the midline.', 'C3 and C4 are the hand motor sites, O1, Oz and O2 the visual ones.', 'Positions are percentages of head size, so maps are comparable.'],
+    hints: ['Right hand, left brain: C3.', 'z is the middle line.', 'Fp is at the forehead near the nose.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      TW.done = new Set()
+      const svg = ns('svg', { viewBox: '-1.3 -1.3 2.6 2.6', class: 'gk-svg', style: 'max-height:420px' }), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'tw-tag' }, 'Click an electrode')
+      svg.append(ns('circle', { cx: 0, cy: 0, r: 1, fill: '#0b1627', stroke: BLUE, 'stroke-width': .03 }), ns('polygon', { points: '-.12,-1 0,-1.12 .12,-1', fill: BLUE }), txt(ns, -.07, -1.17, 'nose', { 'font-size': .08 }), ns('line', { x1: -1, x2: 1, y1: 0, y2: 0, stroke: DIM, 'stroke-width': .01 }), ns('line', { x1: 0, x2: 0, y1: -1, y2: 1, stroke: DIM, 'stroke-width': .01 }), txt(ns, -1.25, -.03, 'left', { 'font-size': .08 }), txt(ns, 1.07, -.03, 'right', { 'font-size': .08 }))
+      const want = { hand: 'C3', eyes: 'Oz', blink: 'Fp1', cz: 'Cz' }
+      Object.entries(SITES).forEach(([n, [x, y]]) => { const g = ns('g', { 'data-testid': 'site-' + n, style: 'cursor:pointer' }); g.append(ns('circle', { cx: x, cy: y, r: .075, fill: '#1c2a4a', stroke: CYAN, 'stroke-width': .02 }), txt(ns, x - .06, y + .025, n, { 'font-size': .065, fill: '#e0ebff', 'pointer-events': 'none' })); g.addEventListener('click', () => {
+        tag.textContent = `${n}: ${n.endsWith('z') ? 'midline' : (+n.replace(/\D/g, '')) % 2 ? 'left side' : 'right side'}, ${{ Fp: 'forehead (frontal pole)', F: 'frontal', C: 'central (motor strip)', T: 'temporal', P: 'parietal', O: 'occipital (visual)' }[n.replace(/[0-9z]/g, '')]}`
+        const next = ['hand', 'eyes', 'blink', 'cz'].find(s => !TW.done.has(s))
+        if (next && n === want[next]) { TW.done.add(next); ctx.mark(next); ctx.result('success', `${n} is right`, { hand: 'C3 sits over the right-hand motor area.', eyes: 'Oz is over the visual cortex.', blink: 'Fp1 sits right above the left eye.', cz: 'Cz is the centre, the usual vertex electrode.' }[next]); g.firstChild.setAttribute('fill', '#2ee6a6') }
+        else if (next) { ctx.mistake('tw', `${n} is not the one for this step. Re-read the step and the naming code.`, 'sass') } })
+        svg.append(g) })
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag)), quizBox)
+      ctx.quiz(quizBox, [{ q: 'In 10-20 names, which side of the head do odd numbers (like F3, C3, P3) sit on?', correct: 0, options: [{ text: 'The left side', why: 'Yes. Odd is left, even is right, z is the middle line.' }, { text: 'The right side', why: 'Right is even: F4, C4, P4.' }, { text: 'The back only', why: 'The letters tell front to back, the numbers tell left from right.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Compare C3 and C4, which is the left hand motor?') })
+      ctx.result('idle', 'Head from above', 'Do the steps in order.')
+    }
+  })
+
   return M
 })()

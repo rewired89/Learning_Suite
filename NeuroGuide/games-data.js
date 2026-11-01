@@ -19,6 +19,12 @@ const GAMES = [
       { id: 'plasticity', no: 7, title: 'Practice wires the brain', goal: 'Plasticity: practice strengthens, neglect weakens.', concepts: ['plasticity', 'neural-code', 'brain-regions'] },
       { id: 'regions', no: 8, title: 'Map the brain', goal: 'Lobes, cerebellum and hippocampus.', concepts: ['brain-regions', 'cortex-pyramidal', 'motor-imagery'] },
       { id: 'bci', no: 9, title: 'Read a mind', goal: 'Tuning, decoding, noise and recalibration in a baby BCI.', concepts: ['neural-code', 'motor-imagery', 'invasive-bci', 'bci-types'] },
+      { id: 'eegwhat', no: 10, title: 'What EEG really sees', goal: 'Synchrony, microvolts and the blurry skull.', concepts: ['what-eeg-measures', 'eeg-vs-other-methods', 'frequency-bands'] },
+      { id: 'bands', no: 11, title: 'Tune the five bands', goal: 'Delta, theta, alpha, beta and gamma by frequency.', concepts: ['frequency-bands', 'delta-theta', 'alpha-rhythm'] },
+      { id: 'alpha', no: 12, title: 'Close your eyes', goal: 'Alpha grows with eyes closed, and baselines.', concepts: ['alpha-rhythm', 'frequency-bands', 'ten-twenty-system'] },
+      { id: 'mu', no: 13, title: 'Imagine a movement', goal: 'Mu rhythm, ERD and left versus right control.', concepts: ['mu-beta-rhythm', 'ten-twenty-system', 'band-power-features'] },
+      { id: 'artifacts', no: 14, title: 'Spot the impostors', goal: 'Blinks, jaw, mains hum and electrode pops.', concepts: ['eeg-artifacts', 'electrodes-contact', 'artifact-removal'] },
+      { id: 'tentwenty', no: 15, title: 'Place the electrodes', goal: 'The 10-20 system and where each site sits.', concepts: ['ten-twenty-system', 'electrodes-contact', 'mu-beta-rhythm'] },
     ],
   },
 ]

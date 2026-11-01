@@ -65,5 +65,47 @@ const GAME_QUIZ = (() => {
       Q('The BCI loop is...', ['Record, decode, act, feedback', 'Sleep, eat, repeat', 'Cut, paste, save'], 0, 'The user sees the result and adapts.'),
       Q('Which is a realistic BCI use today?', ['Moving a cursor or robotic arm', 'Reading private thoughts', 'Uploading memories'], 0, 'Intent to movement, not telepathy.'),
     ],
+    eegwhat: [
+      Q('EEG signals at the scalp are about...', ['10 to 100 microvolts', '10 to 100 volts', '1 to 5 volts'], 0, 'A microvolt is a millionth of a volt, tiny.'),
+      Q('Why can EEG not see a single neuron?', ['One neuron is too weak after the skull, only synchronized crowds add up', 'Neurons are not electrical', 'Electrodes are too big to touch skin'], 0, 'It sees summed activity.'),
+      Q('Neurons fire at the same time, in sync. The EEG signal gets...', ['Bigger', 'Smaller', 'Exactly zero'], 0, 'Their tiny fields add up.'),
+      Q('Neurons fire out of sync. The EEG signal gets...', ['Much smaller, they cancel', 'Bigger', 'Faster'], 0, 'Synchrony is what EEG measures.'),
+      Q('What does the skull do to the EEG signal?', ['Weakens and smears it', 'Amplifies it', 'Adds the brain rhythms'], 0, 'EEG is fast in time but blurry in space.'),
+    ],
+    bands: [
+      Q('Which band is the slowest?', ['Delta', 'Beta', 'Gamma'], 0, 'Delta is under 4 Hz.'),
+      Q('Alpha waves are about...', ['8 to 13 Hz', '30 to 100 Hz', '0.5 to 4 Hz'], 0, 'Around 10 Hz.'),
+      Q('Beta waves are mostly seen when you are...', ['Awake, alert and thinking', 'In deep sleep', 'Under anesthesia only'], 0, '13 to 30 Hz.'),
+      Q('Which order goes from slowest to fastest?', ['Delta, theta, alpha, beta, gamma', 'Gamma, beta, alpha, theta, delta', 'Alpha, delta, beta, theta, gamma'], 0, 'Slower is sleepier.'),
+      Q('A band such as alpha means one fixed mood.', ['False, bands are loose tendencies', 'True, always calm', 'True, always asleep'], 0, 'Do not read minds from one band.'),
+    ],
+    alpha: [
+      Q('What happens to alpha power when you close your eyes?', ['It rises', 'It falls', 'It stays the same'], 0, 'The visual areas idle together at about 10 Hz.'),
+      Q('Who first saw alpha waves in humans?', ['Hans Berger', 'Isaac Newton', 'Santiago Ramon y Cajal'], 0, 'In 1929.'),
+      Q('Alpha is strongest over which part of the head?', ['The back (occipital)', 'The forehead', 'The ears'], 0, 'Over the visual cortex.'),
+      Q('Why record a baseline first?', ['Signals differ between people and electrodes, so you compare against your own start', 'The amplifier needs warming', 'It makes the signal bigger'], 0, 'The change is meaningful, not the raw number.'),
+      Q('Band power tells you...', ['How strong a certain frequency is', 'How many neurons exist', 'The electrode price'], 0, 'It is a core BCI feature.'),
+    ],
+    mu: [
+      Q('Mu power over the motor cortex does what when you imagine moving a hand?', ['It drops (ERD)', 'It rises', 'It becomes exactly 50 Hz'], 0, 'The area gets busy and stops ticking together.'),
+      Q('You imagine squeezing your LEFT hand. Which electrode shows the biggest drop?', ['C4 (right side)', 'C3 (left side)', 'Oz'], 0, 'Control crosses over.'),
+      Q('ERD stands for...', ['Event-related desynchronization', 'Electrode resistance drop', 'Energy recovery device'], 0, 'A fall in rhythm power.'),
+      Q('Why is motor imagery useful for a BCI?', ['It works without moving, even for paralyzed people', 'It needs no electrodes', 'It is faster than a keyboard'], 0, 'Imagining is enough.'),
+      Q('Mu and alpha are in roughly the same frequency range, but mu is over...', ['The motor area', 'The visual area', 'The ears'], 0, 'Location tells them apart.'),
+    ],
+    artifacts: [
+      Q('A big smooth bump at the forehead when you blink is...', ['An eye blink artifact', 'Gamma waves', 'A seizure'], 0, 'Blinks are far larger than brain waves.'),
+      Q('Fast, fuzzy, jagged noise when you clench your jaw is...', ['Muscle (EMG) artifact', 'Alpha', 'Delta'], 0, 'Muscles shout.'),
+      Q('A perfect steady buzz at 50 or 60 Hz is usually...', ['Mains hum from the power line', 'Gamma waves', 'A brain rhythm'], 0, 'A notch filter or good shielding removes it.'),
+      Q('A sudden jump that slowly slides back is...', ['An electrode pop from poor contact', 'A thought', 'A blink'], 0, 'Fix the contact.'),
+      Q('Why is it dangerous to ignore artifacts?', ['They are larger than brain signals and fake results', 'They make EEG illegal', 'They are always tiny'], 0, 'A BCI might react to a blink.'),
+    ],
+    tentwenty: [
+      Q('In 10-20 names, odd numbers are on the...', ['Left side', 'Right side', 'Back'], 0, 'Even is right, z is the middle.'),
+      Q('Which electrode sits over the right-hand motor area?', ['C3', 'C4', 'Oz'], 0, 'Right hand, left brain.'),
+      Q('The letter O in a site name means...', ['Occipital, the back of the head', 'Ocular, the eyes', 'Outer'], 0, 'The visual cortex area.'),
+      Q('What does the z in Cz mean?', ['Zero, the midline', 'The last electrode', 'Zoom'], 0, 'The middle line of the head.'),
+      Q('Why measure positions as percentages of head size?', ['So all heads get electrodes in the same relative places', 'To save gel', 'To count electrodes'], 0, 'Studies become comparable.'),
+    ],
   }
 })()
