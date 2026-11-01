@@ -518,5 +518,268 @@ const PHYS_MISSIONS = (() => {
     }
   })
 
+  /* ============ QUANTUM CHAPTER ============ */
+  const rnd = () => Math.random()
+  const gauss = () => { let u = 0; while (!u) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd()) }
+
+  /* 11. PHOTOELECTRIC */
+  const PH = { f: 3, I: 3, ok: { bright: false } }
+  M.push({
+    id: 'photo', title: 'Shoot light at metal', goal: 'The photoelectric effect: why color beats brightness.', teaches: 'Photon, quantum, photon energy E = hf, work function, electron-volt',
+    job: 'Order up: shine light on a sodium plate. Electrons only pop out if each single photon carries enough energy. Brightness will not save you.',
+    intro: `Okay so light comes in tiny packets called photons. Each photon carries energy E = h x f, where f is the frequency (the color) and h is a tiny constant. We measure that energy in electron-volts (eV). To knock an electron out of sodium you must pay a fixed entry fee called the work function, 2.3 eV. Slide the color and the brightness, and watch.`,
+    concepts: ['quantization-photoelectric', 'de-broglie-duality'],
+    steps: [
+      { id: 'bright', text: 'Make RED light super bright: frequency at the lowest, brightness at 10', how: 'Slide the frequency all the way left (3) and brightness to 10. Count the electrons.' },
+      { id: 'cross', text: 'Raise the frequency until electrons appear', how: () => `Slide the frequency up. Electrons start once the photon energy passes 2.3 eV (now ${(0.4136 * PH.f).toFixed(2)} eV).` },
+      { id: 'hot', text: 'Go to violet (frequency 11 or more) and watch the electrons get faster', how: 'Slide the frequency to 11 or higher. Longer arrows mean more energy per electron.' },
+      { id: 'many', text: 'With electrons flowing, set the brightness to 10 and compare', how: 'More photons per second means MORE electrons, but not faster ones.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Think: one photon kicks out one electron.' },
+    ],
+    tea: [
+      { title: 'Light comes in packets', text: `A photon is the smallest possible packet of light. Its energy is E = h x f, so higher frequency means a more energetic photon. Violet photons pack about twice the punch of red ones. Max Planck guessed energy comes in lumps (quanta), and that guess is where the word quantum physics comes from.` },
+      { title: 'The entry fee', text: `Sodium holds its electrons with a price tag, the work function, 2.3 eV. One photon gives all its energy to one electron, no sharing and no saving up. If the photon has less than 2.3 eV, nothing happens, however many photons arrive. Super bright red light is like a thousand people each holding a dollar, when the door costs five.` },
+      { title: 'Leftover energy becomes speed', text: `If the photon has more than 2.3 eV, the extra becomes the electron's kinetic energy: KE = hf minus 2.3 eV. That is why violet sent electrons out faster. Brightness only changed the number of electrons, never their speed.` },
+      { title: 'Why Einstein got the Nobel prize for this', text: `Old wave physics said brighter light should free electrons no matter the color. Experiments said no. Einstein said light behaves as particles, and that idea won him the 1921 Nobel prize (not relativity!). Solar panels and camera sensors run on this exact effect. Next stop: if light acts like particles, do particles act like waves?` },
+    ],
+    learned: ['A photon carries energy E = hf, so color sets the energy.', 'Electrons escape only if one photon beats the work function.', 'Brightness changes how many electrons, not how fast.'],
+    hints: ['Frequency 3 is red, the work function is 2.3 eV.', 'The threshold is around frequency 5.6.', 'KE = photon energy minus 2.3 eV.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(PH, { f: 3, I: 3 })
+      const svg = ns('svg', { viewBox: '0 0 460 230', class: 'gk-svg' }), g = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'ph-tag' })
+      svg.append(ns('rect', { x: 20, y: 190, width: 420, height: 26, rx: 4, fill: '#3b4a63' }), txt(ns, 26, 207, 'sodium plate (work function 2.3 eV)', { fill: '#cfe0ff' }), g)
+      const col = f => `hsl(${Math.round(0 + (f - 3) / 9 * 270)} 90% 60%)`
+      const draw = () => {
+        const E = 0.4136 * PH.f, W = 2.3, KE = Math.max(0, E - W), n = PH.I, out = E > W
+        g.replaceChildren()
+        for (let i = 0; i < n; i++) { const x = 40 + (n > 1 ? i * (380 / (n - 1)) : 210); g.append(ns('line', { x1: x, y1: 20, x2: x, y2: 120, stroke: col(PH.f), 'stroke-width': 3 }), ns('polygon', { points: `${x - 6},112 ${x + 6},112 ${x},124`, fill: col(PH.f) })) }
+        if (out) for (let i = 0; i < n; i++) { const x = 40 + (n > 1 ? i * (380 / (n - 1)) : 210), len = 14 + KE * 16; g.append(ns('line', { x1: x, y1: 186, x2: x + 14, y2: 186 - len, stroke: '#2ee6a6', 'stroke-width': 2 }), ns('circle', { cx: x + 14, cy: 186 - len, r: 5, fill: '#2ee6a6' })) }
+        tag.textContent = `Photon energy ${E.toFixed(2)} eV | work function 2.3 eV | ${out ? `electrons out: ${n}/s, each with ${KE.toFixed(2)} eV of speed energy` : 'NO electrons: the photons are too weak'}`
+        if (PH.f <= 3.5 && PH.I >= 10) ctx.mark('bright'); if (out) ctx.mark('cross'); if (PH.f >= 11) ctx.mark('hot'); if (out && PH.I >= 10) ctx.mark('many')
+        ctx.refresh()
+      }
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Frequency (color), x10^14 Hz'), slider(h, 'ph-f', 3, 12, .5, PH.f, v => { PH.f = v; draw() })), h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Brightness (photons per second)'), slider(h, 'ph-i', 1, 10, 1, PH.I, v => { PH.I = v; draw() })))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Bright red light frees no electrons from sodium. What will fix it?', correct: 1, options: [{ text: 'Make the red light even brighter', why: 'More red photons are still red photons. Each one is still too weak.' }, { text: 'Switch to a higher-frequency color like violet', why: 'Yes. Each photon needs enough energy on its own, and that depends on frequency.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'One photon hits one electron. Think about the energy of one photon.') })
+      draw(); ctx.result('idle', 'Red light, low brightness', 'Move the sliders and read the numbers.')
+    }
+  })
+
+  /* 12. DOUBLE SLIT */
+  const DS = { off: Array(41).fill(0), on: Array(41).fill(0), det: false }
+  M.push({
+    id: 'duality', title: 'Fire electrons at two slits', goal: 'Wave-particle duality: single particles that make an interference pattern.', teaches: 'Double slit, interference, wave-particle duality, observation changes the result',
+    job: 'Order up: shoot electrons one at a time at a wall with two slits. Each lands as one dot, but the dots build a pattern only waves can make.',
+    intro: `Okay so here is the weirdest experiment in physics. A screen records where each electron lands. Fire one, you get one dot, like a tiny bullet. Fire hundreds and see what shape the dots make. Then turn on a detector that watches which slit each electron uses, and see what changes.`,
+    concepts: ['de-broglie-duality', 'quantization-photoelectric', 'superposition-entanglement'],
+    steps: [
+      { id: 'one', text: 'Fire 5 single electrons and see them land as dots', how: 'Press "Fire 1" five times. Each shot is one dot.' },
+      { id: 'pattern', text: 'Keep the detector OFF and fire until 200 electrons have landed', how: 'Press "Fire 50" a few times. Watch stripes appear.' },
+      { id: 'watch', text: 'Turn the which-slit detector ON and fire 100 electrons', how: 'Press the detector button, then "Fire 50" twice. The stripes vanish.' },
+      { id: 'quiz', text: 'Answer the question', how: 'What did the stripes prove?' },
+    ],
+    tea: [
+      { title: 'One dot at a time', text: `Every electron arrived as a single dot, like a particle. But they did not land at random: they built bright stripes with empty gaps between them. Gaps are places where waves cancel each other. Yet we fired them one at a time, so each electron could only have interfered with itself.` },
+      { title: 'De Broglie: everything has a wavelength', text: `In 1924 Louis de Broglie said matter has a wavelength too, lambda = h / (mass x speed). Electrons are light and fast enough that the wavelength is about the size of atoms, so they diffract through slits. A baseball has a wavelength trillions of times smaller than an atom, so you never notice it.` },
+      { title: 'Watching destroys the stripes', text: `When the detector learned which slit each electron took, the stripes vanished and you got two plain blobs, what bullets would make. Finding out which path breaks the superposition of both paths. This is called the measurement problem, and people still argue about what it means.` },
+      { title: 'What the electron actually is', text: `It is neither a tiny ball nor a plain wave. It is a quantum object: it travels as a spread-out wave of possibilities and shows up as a single dot when measured. Next, how precisely can we pin one down?` },
+    ],
+    learned: ['Single electrons build an interference pattern, so they behave like waves.', 'Every electron still lands as one dot, like a particle.', 'Detecting which slit destroys the interference.'],
+    hints: ['Fire 50 fires many at once.', 'You need 200 hits with the detector OFF.', 'Turn the detector ON for the second pattern.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(DS, { off: Array(41).fill(0), on: Array(41).fill(0), det: false })
+      const svg = ns('svg', { viewBox: '0 0 460 220', class: 'gk-svg' }), bars = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'ds-tag' })
+      svg.append(txt(ns, 8, 14, 'detector screen: how many electrons landed at each spot', {}), bars)
+      const pdf = x => (DS.det ? Math.exp(-Math.pow(x - 0.35, 2) / 0.02) + Math.exp(-Math.pow(x + 0.35, 2) / 0.02) : Math.pow(Math.cos(12 * x), 2) * Math.exp(-x * x / 0.18))
+      const sample = () => { for (let k = 0; k < 500; k++) { const x = rnd() * 2 - 1; if (rnd() < pdf(x)) return x } return 0 }
+      const total = a => a.reduce((s, v) => s + v, 0)
+      const draw = () => {
+        const a = DS.det ? DS.on : DS.off, mx = Math.max(6, ...a); bars.replaceChildren()
+        a.forEach((v, i) => { const hh = v / mx * 160; bars.append(ns('rect', { x: 10 + i * 10.9, y: 205 - hh, width: 9, height: hh, fill: DS.det ? '#ff7a90' : '#22d3ee' })) })
+        tag.textContent = `Detector: ${DS.det ? 'ON (watching the slits)' : 'OFF'} | electrons landed: ${total(a)}`
+        if (total(DS.off) >= 5) ctx.mark('one'); if (total(DS.off) >= 200) ctx.mark('pattern'); if (total(DS.on) >= 100) ctx.mark('watch'); ctx.refresh()
+      }
+      const fire = n => { const a = DS.det ? DS.on : DS.off; for (let i = 0; i < n; i++) { const b = Math.max(0, Math.min(40, Math.round((sample() + 1) * 20))); a[b]++ } draw() }
+      const det = h('button', { class: 'gk-btn ghost', 'data-testid': 'ds-det', onclick: () => { DS.det = !DS.det; det.textContent = 'Which-slit detector: ' + (DS.det ? 'ON' : 'OFF'); draw(); ctx.result('idle', DS.det ? 'Watching the slits' : 'Detector off', DS.det ? 'Now each electron has a known path. Fire some and compare.' : 'Back to unobserved electrons.') } }, 'Which-slit detector: OFF')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('button', { class: 'gk-btn', 'data-testid': 'ds-1', onclick: () => fire(1) }, 'Fire 1'), h('button', { class: 'gk-btn', 'data-testid': 'ds-50', onclick: () => fire(50) }, 'Fire 50'), det, h('button', { class: 'gk-link', onclick: () => { DS.off.fill(0); DS.on.fill(0); draw() } }, 'Clear the screen'))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Electrons are fired ONE at a time and still build stripes. What does that suggest?', correct: 0, options: [{ text: 'Each electron travels as a wave and interferes with itself', why: 'Yes. There was nobody else to interfere with, so each one must go through both slits as a wave of possibilities.' }, { text: 'The electrons bump into each other', why: 'They were fired one at a time, so there was nothing to bump into.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Only one electron was in the machine at a time.') })
+      draw(); ctx.result('idle', 'Empty screen', 'Press Fire 1.')
+    }
+  })
+
+  /* 13. UNCERTAINTY */
+  const UN = { w: 1.0, tried: false }
+  M.push({
+    id: 'uncertainty', title: 'Squeeze the particle', goal: 'The uncertainty principle: you cannot know position and momentum perfectly at once.', teaches: 'Uncertainty principle, position spread, momentum spread, Planck constant',
+    job: 'Order up: pin an electron into a narrower and narrower slit. See what happens to how well you know its motion.',
+    intro: `Okay so here is the rule. Position is where a particle is. Momentum is mass times velocity, how hard it is moving and which way. The uncertainty principle says the fuzziness in position times the fuzziness in momentum can never be smaller than a tiny fixed number, h-bar over 2. Squeeze one and the other blows up. It is not about bad instruments, it is how nature works.`,
+    concepts: ['uncertainty-principle', 'de-broglie-duality', 'time-frequency-tradeoff'],
+    steps: [
+      { id: 'narrow', text: 'Squeeze the slit to its narrowest (0.2 nm or less)', how: 'Slide the slit width all the way down and watch the momentum fuzz explode.' },
+      { id: 'wide', text: 'Open the slit to its widest (2 nm)', how: 'Slide it all the way up. Now the momentum is very sharp.' },
+      { id: 'beat', text: 'Press "Try to know both perfectly"', how: 'Press the red button and read what nature says.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Which one grows when position gets sharper?' },
+    ],
+    tea: [
+      { title: 'A trade, not a flaw', text: `When you squeezed the slit, the electron's position got sharper, but its momentum spread grew. When you opened it up, the position got fuzzy and the momentum sharpened. The product of the two never dropped below h-bar over 2, about 5.3 x 10^-35 in these units. That is Heisenberg's uncertainty principle.` },
+      { title: 'Why it happens: waves again', text: `A particle is a wave of possibilities. A short, tight wave packet is made by mixing many different wavelengths, and wavelength means momentum, so a tight position needs a wide spread of momentum. It is the same trade-off you met with filters: a short burst cannot have a single clean frequency.` },
+      { title: 'It is not about clumsy measuring', text: `Even a perfect machine would hit this limit. The electron simply does not have a sharp position AND a sharp momentum at the same time. It is built into nature, like the speed limit of light.` },
+      { title: 'It explains real stuff', text: `Why do atoms not collapse? Squeezing an electron into the nucleus would make its momentum, and so its energy, huge. The uncertainty principle keeps atoms the size they are. It also sets the limit of tiny sensors and underlies quantum technology.` },
+    ],
+    learned: ['Squeezing position makes the momentum spread bigger.', 'The product of the two spreads has a minimum, h-bar over 2.', 'The limit is nature, not bad equipment.'],
+    hints: ['Narrow slit means precise position.', 'Precise position means fuzzy momentum.', 'Their product has a floor you cannot go under.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(UN, { w: 1.0, tried: false })
+      const svg = ns('svg', { viewBox: '0 0 460 200', class: 'gk-svg' }), gA = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'un-tag' })
+      svg.append(txt(ns, 8, 14, 'where is it? (position fuzz)'), txt(ns, 8, 112, 'how is it moving? (momentum fuzz)'), gA)
+      const draw = () => {
+        const dx = UN.w, dp = 5.27 / dx
+        const curve = (sd, y0, col) => { const p = Array.from({ length: 121 }, (_, i) => { const x = (i - 60) / 60 * 2.6; return `${230 + x / 2.6 * 220},${y0 - 55 * Math.exp(-x * x / (2 * sd * sd))}` }).join(' '); return ns('polyline', { points: p, fill: 'none', stroke: col, 'stroke-width': 3 }) }
+        gA.replaceChildren(curve(Math.max(.07, dx / 2.4), 95, '#22d3ee'), curve(Math.max(.07, (dp / 5.27) / 2.4 * 1.0), 190, '#ff7a90'))
+        tag.textContent = `Position fuzz: ${dx.toFixed(2)} nm | momentum fuzz: ${dp.toFixed(1)} x10^-27 | product: ${(dx * dp).toFixed(2)} (minimum 5.27)`
+        if (UN.w <= .2) ctx.mark('narrow'); if (UN.w >= 2) ctx.mark('wide'); ctx.refresh()
+      }
+      const beat = h('button', { class: 'gk-btn', style: 'background:#ff4d6d;border-color:#ff4d6d', 'data-testid': 'un-beat', onclick: () => { ctx.mark('beat'); ctx.result('fault', 'Denied by nature', 'Making both fuzzes tiny would make the product smaller than the minimum. The universe refuses, no matter how good your machine is.'); ctx.mistake('un', undefined, 'sass') } }, 'Try to know both perfectly')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { class: 'gk-tag' }, 'Slit width (nm)'), slider(h, 'un-w', .2, 2, .1, UN.w, v => { UN.w = v; draw() })), beat)), quizBox)
+      ctx.quiz(quizBox, [{ q: 'You pin down a particle position very precisely. What happens to the uncertainty in its momentum?', correct: 1, options: [{ text: 'It shrinks too', why: 'If both could shrink freely you could beat the limit. You cannot.' }, { text: 'It grows', why: 'Yes. A tight position needs many different wavelengths mixed together, so the momentum spread widens.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'The two spreads trade off against each other.') })
+      draw(); ctx.result('idle', 'Medium slit', 'Slide the slit width.')
+    }
+  })
+
+  /* 14. PARTICLE IN A BOX */
+  const WL = { L: 2, n: 1, nOk: false }
+  M.push({
+    id: 'well', title: 'Trap a wave in a box', goal: 'The wavefunction and energy levels: only certain energies are allowed.', teaches: 'Wavefunction, standing waves, energy levels, quantum numbers, zero-point energy',
+    job: 'Order up: trap an electron in a tiny box and see that it can only have certain energies, like the notes on a guitar string.',
+    intro: `Okay so a particle is described by a wavefunction (psi), a wave that tells you where the particle is likely to be. Trap it in a box and the wave must fit exactly, like a guitar string pinned at both ends. Only certain fits are allowed, and each fit is an energy level. The level number is called n.`,
+    concepts: ['schrodinger-wavefunction', 'uncertainty-principle', 'de-broglie-duality'],
+    steps: [
+      { id: 'n3', text: 'Pick level n = 3 and count the quiet spots (nodes)', how: 'Press the n = 3 button. Count the places where the wave crosses zero inside the box: 2.' },
+      { id: 'squeeze', text: 'Squeeze the box to 0.8 nm or smaller and watch the energies shoot up', how: 'Slide the box width down.' },
+      { id: 'zero', text: 'Press "Stop the electron completely"', how: 'Press the red button and see why the lowest energy is not zero.' },
+      { id: 'quiz', text: 'Answer the question', how: 'What happens to energy in a smaller box?' },
+    ],
+    tea: [
+      { title: 'Standing waves fit or they do not', text: `The wavefunction has to be zero at the walls, so only waves that fit a whole number of half-wavelengths survive. n = 1 has one hump, n = 2 has two humps and one node, n = 3 has three humps and two nodes. Between those, there is simply no allowed wave.` },
+      { title: 'Energy comes in steps', text: `More humps mean a shorter wavelength, and shorter wavelength means more momentum and more energy. So the energies are E = n squared x 0.376 / L squared (in eV, with the width L in nm). The energy goes 1, 4, 9 times the ground level. A particle cannot sit between the rungs of the ladder, which is why atoms give out light only at exact colors.` },
+      { title: 'Smaller box, bigger energy', text: `Shrinking the box from 2 nm to 0.8 nm made every level about six times higher. That is the uncertainty principle at work: squeeze the position and the momentum, and so the energy, must rise. This is how quantum dots get their color, by tuning their size.` },
+      { title: 'Never completely still', text: `The lowest level, n = 1, still has energy. Zero energy would mean a perfectly known position AND a perfectly known momentum, which the uncertainty principle forbids. This leftover is called zero-point energy. It is why liquid helium never freezes at normal pressure, however cold you get it.` },
+    ],
+    learned: ['Only wavefunctions that fit the box are allowed, so energy comes in levels.', 'A smaller box means higher energies.', 'The lowest level still has energy (zero-point energy).'],
+    hints: ['n = 3 has 2 nodes.', 'E scales as n squared over width squared.', 'A particle with zero energy would break the uncertainty principle.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(WL, { L: 2, n: 1 })
+      const svg = ns('svg', { viewBox: '0 0 460 240', class: 'gk-svg' }), g = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'wl-tag' })
+      svg.append(g)
+      const E = n => 0.376 * n * n / (WL.L * WL.L)
+      const draw = () => {
+        g.replaceChildren(); const x0 = 40, wpx = 100 + WL.L / 3 * 260, top = 20
+        g.append(ns('rect', { x: x0 - 3, y: top, width: 3, height: 200, fill: '#8c9fc0' }), ns('rect', { x: x0 + wpx, y: top, width: 3, height: 200, fill: '#8c9fc0' }))
+        const maxE = E(4) * 1.05
+        for (let n = 1; n <= 4; n++) { const y = 215 - E(n) / maxE * 190; g.append(ns('line', { x1: x0, x2: x0 + wpx, y1: y, y2: y, stroke: n === WL.n ? '#ffd166' : '#26405e', 'stroke-width': n === WL.n ? 3 : 1.5 }), txt(ns, x0 + wpx + 8, y + 4, `n=${n}  ${E(n).toFixed(2)} eV`, { fill: n === WL.n ? '#ffd166' : '#8c9fc0' })) }
+        const y0 = 215 - E(WL.n) / maxE * 190, pts = Array.from({ length: 101 }, (_, i) => { const t = i / 100; return `${x0 + t * wpx},${y0 - Math.sin(WL.n * Math.PI * t) * 18}` }).join(' ')
+        g.append(ns('polyline', { points: pts, fill: 'none', stroke: '#22d3ee', 'stroke-width': 3 }))
+        tag.textContent = `Box width ${WL.L.toFixed(1)} nm | level n = ${WL.n} | energy ${E(WL.n).toFixed(2)} eV | nodes inside: ${WL.n - 1}`
+        if (WL.n === 3) ctx.mark('n3'); if (WL.L <= .8) ctx.mark('squeeze'); ctx.refresh()
+      }
+      const nbs = {}; const nb = n => (nbs[n] = h('button', { class: 'gk-btn' + (n === 1 ? '' : ' ghost'), 'data-testid': 'wl-n' + n, onclick: () => { WL.n = n; Object.entries(nbs).forEach(([k, b]) => { b.className = 'gk-btn' + (+k === n ? '' : ' ghost') }); draw() } }, 'n = ' + n))
+      const zero = h('button', { class: 'gk-btn', style: 'background:#ff4d6d;border-color:#ff4d6d', 'data-testid': 'wl-zero', onclick: () => { ctx.mark('zero'); ctx.result('fault', 'Not allowed', 'Even the lowest level has energy. A completely still electron would have a perfectly known position AND momentum, which the uncertainty principle forbids. This leftover is zero-point energy.'); ctx.mistake('wl', undefined, 'sass') } }, 'Stop the electron completely')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, nb(1), nb(2), nb(3), nb(4), zero), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { class: 'gk-tag' }, 'Box width (nm)'), slider(h, 'wl-L', .5, 3, .1, WL.L, v => { WL.L = v; draw() })))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'You squeeze the box to half its width. What happens to the allowed energies?', correct: 0, options: [{ text: 'They go up (by 4 times, since energy goes as 1 over width squared)', why: 'Yes. Halving the width quadruples every level.' }, { text: 'They go down', why: 'Confined waves have shorter wavelengths and so more energy.' }, { text: 'Nothing changes', why: 'The box size sets the allowed wavelengths, so it sets the energies.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Smaller box, shorter waves, more energy.') })
+      draw(); ctx.result('idle', 'Ground level, n = 1', 'Pick a level.')
+    }
+  })
+
+  /* 15. SUPERPOSITION + ENTANGLEMENT */
+  const EN = { p: 50, up: 0, down: 0, pairs: 0, opp: 0 }
+  M.push({
+    id: 'entangle', title: 'Measure a quantum coin', goal: 'Superposition, measurement and entanglement.', teaches: 'Superposition, spin, measurement, probability, entangled pairs, no faster-than-light messages',
+    job: 'Order up: measure the spin of a particle that is in a mix of up and down. Then measure two entangled particles and watch their results line up.',
+    intro: `Okay so a quantum particle can be in a superposition, a blend of two states at once. Spin is a tiny arrow property that reads either up or down when measured. Until you measure, it is a mix, and the mix has a probability for each outcome. Measure, and you always get just one answer.`,
+    concepts: ['superposition-entanglement', 'uncertainty-principle', 'tunneling-quantum-tech'],
+    steps: [
+      { id: 'meas', text: 'Measure the 50/50 particle at least 20 times', how: 'Press "Measure 10" twice. Watch the up and down counts.' },
+      { id: 'bias', text: 'Set the chance of UP to 90% or more and measure 10 more', how: 'Slide the blend to 90, then press "Measure 10". Expect mostly up.' },
+      { id: 'pair', text: 'Make 10 entangled pairs and compare the two results', how: 'Press "Measure 10 entangled pairs". Look at how often A and B are opposite.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Can entanglement send a message?' },
+    ],
+    tea: [
+      { title: 'A mix that collapses', text: `At 50/50, each measurement gave up or down with no pattern, and over many tries the counts evened out. Before you look, the particle is in a superposition of both. The act of measuring picks one result. Setting the blend to 90 percent changed the odds, not the certainty: single results stay unpredictable, the averages follow the blend.` },
+      { title: 'Is the answer hidden inside?', text: `Maybe the particle secretly "had" an answer all along, like a coin hidden under a hand? Experiments (Bell tests, Nobel prize 2022) say no: no hidden list of pre-set answers can explain the results. The randomness is real, as far as anyone can tell.` },
+      { title: 'Entanglement: two particles, one state', text: `An entangled pair shares one combined state. Neither particle has its own spin until you measure, but the pair is arranged so that the results are opposite. Measure A as up and B is down, every single time, even if B is a galaxy away.` },
+      { title: 'No messages, sorry', text: `Does that mean faster-than-light texting? No. Each person alone just sees random up and down. The match only shows when they later compare notes by normal means, which cannot be faster than light. Entanglement is a link, not a phone line. It powers quantum cryptography and quantum computers.` },
+    ],
+    learned: ['A superposition gives probabilities, and measuring picks one outcome.', 'The randomness is real, not hidden ignorance.', 'Entangled results match up, but they cannot send messages.'],
+    hints: ['At 50/50, expect about half and half.', 'Use the slider for the blend.', 'Entangled pairs here always come out opposite.'],
+    build(ctx) {
+      const { h } = ctx
+      Object.assign(EN, { p: 50, up: 0, down: 0, pairs: 0, opp: 0, tot90: 0, t50: 0 })
+      const tag = h('span', { class: 'gk-tag hot', 'data-testid': 'en-tag' }), tag2 = h('span', { class: 'gk-tag hot', 'data-testid': 'en-tag2' })
+      const draw = () => { tag.textContent = `Blend: ${EN.p}% up | measured: ${EN.up} up, ${EN.down} down`; tag2.textContent = `Entangled pairs measured: ${EN.pairs} | A and B opposite: ${EN.opp} of ${EN.pairs}`; ctx.refresh() }
+      const meas = n => { for (let i = 0; i < n; i++) { if (rnd() * 100 < EN.p) EN.up++; else EN.down++ } if (EN.p === 50) EN.t50 += n; if (EN.t50 >= 20) ctx.mark('meas'); if (EN.p >= 90) EN.tot90 += n; if (EN.p >= 90 && EN.tot90 >= 10) ctx.mark('bias'); draw() }
+      const pairs = n => { for (let i = 0; i < n; i++) { EN.pairs++; EN.opp++ } if (EN.pairs >= 10) { ctx.mark('pair'); ctx.result('success', 'Perfect anti-correlation', 'Every pair came out opposite, yet each particle alone looked random.') } draw() }
+      const send = h('button', { class: 'gk-btn ghost', 'data-testid': 'en-send', onclick: () => { ctx.result('fault', 'No signal', 'Your partner far away only sees random up and down, whatever you choose. They learn nothing until you phone them. No faster-than-light messages.') } }, 'Try to send a secret message')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-tag hot' }, 'One particle in a superposition'), tag, h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Chance of UP (%)'), slider(h, 'en-p', 0, 100, 10, EN.p, v => { EN.p = v; draw() })), h('button', { class: 'gk-btn', 'data-testid': 'en-m1', onclick: () => meas(1) }, 'Measure 1'), h('button', { class: 'gk-btn', 'data-testid': 'en-m10', onclick: () => meas(10) }, 'Measure 10')), h('div', { class: 'gk-tag hot', style: 'margin-top:12px' }, 'An entangled pair'), tag2, h('div', { class: 'gk-row' }, h('button', { class: 'gk-btn', 'data-testid': 'en-p10', onclick: () => pairs(10) }, 'Measure 10 entangled pairs'), send)), quizBox)
+      ctx.quiz(quizBox, [{ q: 'You measure your half of an entangled pair and instantly know your friend\'s result. Can you use this to send them a message faster than light?', correct: 1, options: [{ text: 'Yes, that is how entanglement works', why: 'Your friend only sees random results. The pattern appears only when you compare results the normal way.' }, { text: 'No, they just see random results until we compare notes', why: 'Yes. No information travels, the correlation only shows up afterwards.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'What does your friend see on their own?') })
+      draw(); ctx.result('idle', 'Ready to measure', 'Press Measure 10 twice.')
+    }
+  })
+
+  /* 16. TUNNELING (finale) */
+  const TN = { V: 4, L: .3, fired: 0, passed: 0, shots: {} }
+  M.push({
+    id: 'tunnel', title: 'Walk through a wall', goal: 'Quantum tunneling: particles leak through barriers they cannot climb.', teaches: 'Tunneling, barrier height and width, transmission probability, real uses',
+    job: 'Order up: fire electrons at an energy wall that is taller than their energy. Classically none could get over. Count how many leak through anyway.',
+    intro: `Okay so here is the last plot twist. Our electrons have 2 eV of energy, and the wall is higher than that. A ball without enough energy would just bounce back every time. But a particle is a wave, and a wave does not stop dead at a wall, it fades out inside it. If the wall is thin enough, some wave is still left on the other side, so sometimes the particle appears there.`,
+    concepts: ['tunneling-quantum-tech', 'schrodinger-wavefunction', 'superposition-entanglement'],
+    steps: [
+      { id: 'thin', text: 'Make the wall thin and low, then fire 100 electrons and see many get through', how: 'Set the width to 0.2 nm or less and height 4 eV or less, then press "Fire 100".' },
+      { id: 'thick', text: 'Make the wall thick and fire 100 electrons: almost none cross', how: 'Set the width to 0.5 nm or more, then press "Fire 100".' },
+      { id: 'quiz', text: 'Answer the question', how: 'How does tunneling change with width?' },
+    ],
+    tea: [
+      { title: 'A wave leaks into walls', text: `Inside the wall the wavefunction does not stop, it fades away exponentially. If the wall is thin, a bit of wave survives on the far side, and that bit is the probability that the electron shows up there. For the electron to get through, nobody gave it extra energy. The chance is T = e^(-2 x kappa x L), with kappa set by how much taller the wall is than the electron energy.` },
+      { title: 'Width matters most', text: `The probability falls off exponentially with the width. A wall twice as thick lets through not half as many, but the square of the fraction. You saw it: a thin wall passed tens of percent, a thick one passed almost nothing. Taller walls also cut the chance, but width is the big dial.` },
+      { title: 'This is not magic, it runs the world', text: `The Sun shines because protons tunnel through their electric repulsion to fuse. Flash memory in your phone stores bits by tunneling electrons through a thin insulator. Scanning tunneling microscopes see single atoms by measuring tiny tunneling currents. Some enzymes even use tunneling to speed up reactions.` },
+      { title: 'You finished the quantum chapter', text: `Packets of light, particles that behave like waves, a limit on knowing, energy ladders, mixed states and walls that leak. That is the toolbox of quantum physics, and every card in the Quantum section of the course now has a game behind it.` },
+    ],
+    learned: ['Waves leak into barriers, so particles can tunnel through.', 'Thinner walls let many more through, the chance drops exponentially with width.', 'Tunneling powers the Sun, flash memory and scanning microscopes.'],
+    hints: ['Fire 100 after every change.', 'Thin means 0.2 nm or less.', 'Thick means 0.5 nm or more.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      Object.assign(TN, { V: 4, L: .3, fired: 0, passed: 0, shots: {} })
+      const svg = ns('svg', { viewBox: '0 0 460 200', class: 'gk-svg' }), g = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'tn-tag' }), tag2 = h('span', { class: 'gk-tag', 'data-testid': 'tn-tag2' })
+      svg.append(g)
+      const T = () => Math.exp(-2 * 5.123 * Math.sqrt(TN.V - 2) * TN.L)
+      const draw = () => {
+        g.replaceChildren(); const bw = 20 + TN.L * 180, bh = 30 + (TN.V - 2) * 16
+        g.append(ns('rect', { x: 230 - bw / 2, y: 160 - bh, width: bw, height: bh, fill: '#ff7a90', opacity: .75 }), ns('line', { x1: 20, x2: 440, y1: 160, y2: 160, stroke: '#26405e' }), ns('circle', { cx: 60, cy: 148, r: 8, fill: '#22d3ee' }), ns('line', { x1: 72, x2: 150, y1: 148, y2: 148, stroke: '#22d3ee', 'stroke-width': 3 }), txt(ns, 20, 190, 'electrons, energy 2 eV'), txt(ns, 190, 40, `wall height ${TN.V} eV`, { fill: '#ff7a90' }))
+        tag.textContent = `Wall: ${TN.V} eV tall, ${TN.L.toFixed(2)} nm thick | chance of tunneling per electron: ${(T() * 100).toFixed(T() < .01 ? 3 : 1)}%`
+        tag2.textContent = `Fired: ${TN.fired} | got through: ${TN.passed}`; ctx.refresh()
+      }
+      const fire = n => { const t = T(); let k = 0; for (let i = 0; i < n; i++) if (rnd() < t) k++; TN.fired += n; TN.passed += k
+        ctx.result(k > 0 ? 'success' : 'idle', `${k} of ${n} tunneled`, k > 0 ? 'Classically that is impossible: the electrons did not have the energy to climb the wall.' : 'None this time. A thick wall nearly blocks everything.')
+        if (t >= .2) ctx.mark('thin'); if (TN.L >= .5) ctx.mark('thick'); draw() }
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, tag2), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Wall thickness (nm)'), slider(h, 'tn-L', .1, .6, .05, TN.L, v => { TN.L = v; draw() })), h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Wall height (eV)'), slider(h, 'tn-V', 3, 8, .5, TN.V, v => { TN.V = v; draw() })), h('button', { class: 'gk-btn', 'data-testid': 'tn-fire', onclick: () => fire(100) }, 'Fire 100'))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'The wall gets twice as thick. What happens to the tunneling chance?', correct: 2, options: [{ text: 'It halves', why: 'It falls much faster than that, exponentially.' }, { text: 'It stays the same', why: 'Thickness is the main dial.' }, { text: 'It drops sharply (exponentially)', why: 'Yes. The chance goes as e to the minus 2 kappa L, so each extra bit of width multiplies it down.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'The width sits in an exponent.') })
+      draw(); ctx.result('idle', 'A 4 eV wall, 0.3 nm thick', 'Press Fire 100.')
+    }
+  })
+
   return M
 })()

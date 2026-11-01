@@ -72,5 +72,47 @@ const GAME_QUIZ = (() => {
       Q('Why filter an EEG?', ['To remove fast noise and keep the brain rhythms', 'To make it louder', 'To change the patient'], 0, 'Muscle and mains noise sit at high frequencies.'),
       Q('Power line hum at 50 or 60 Hz is...', ['A common noise source in recordings', 'A brain wave', 'Always harmless'], 0, 'Often removed with a notch filter.'),
     ],
+    photo: [
+      Q('A photon carries energy E = h x f. A higher frequency (like violet) means...', ['More energy per photon', 'Less energy per photon', 'The same energy'], 0, 'Frequency sets the energy of each packet.'),
+      Q('Sodium has a work function of 2.3 eV. A photon with 1.8 eV hits an electron. What happens?', ['Nothing, the photon is too weak', 'The electron escapes slowly', 'The electron escapes after a few photons'], 0, 'One photon gives its energy to one electron, no saving up.'),
+      Q('Making the same-color light brighter (above threshold) changes...', ['How many electrons come out, not their speed', 'How fast each electron goes', 'The work function'], 0, 'More photons per second means more electrons.'),
+      Q('The leftover energy after paying the work function becomes the electron\'s...', ['Kinetic (speed) energy', 'Mass', 'Charge'], 0, 'KE = hf minus the work function.'),
+      Q('Einstein won his Nobel prize for explaining...', ['The photoelectric effect', 'Relativity', 'Black holes'], 0, 'Light as packets explained why color matters.'),
+    ],
+    duality: [
+      Q('Electrons fired one at a time at two slits eventually build...', ['A stripe (interference) pattern', 'Two plain blobs', 'Random dots with no pattern'], 0, 'Each electron interferes with itself.'),
+      Q('Each single electron lands on the screen as...', ['One dot', 'A smeared wave', 'Two dots'], 0, 'It is detected like a particle.'),
+      Q('When a detector records which slit each electron used, the stripes...', ['Disappear and you get two blobs', 'Get sharper', 'Stay exactly the same'], 0, 'Knowing the path destroys the interference.'),
+      Q('De Broglie said every moving object has a...', ['Wavelength', 'Color', 'Charge'], 0, 'lambda = h divided by momentum.'),
+      Q('Why do we not see a thrown baseball diffract?', ['Its wavelength is unimaginably tiny', 'Baseballs have no wave nature at all', 'Air blocks it'], 0, 'Big momentum means a tiny wavelength.'),
+    ],
+    uncertainty: [
+      Q('The uncertainty principle says you cannot perfectly know at once a particle\'s...', ['Position and momentum', 'Mass and color', 'Charge and spin'], 0, 'The product of the two fuzzes has a minimum.'),
+      Q('You squeeze the position tighter. The momentum fuzz...', ['Gets bigger', 'Gets smaller', 'Stays the same'], 0, 'They trade off.'),
+      Q('Is the uncertainty limit caused by clumsy measuring equipment?', ['No, it is built into nature', 'Yes, better tools will remove it', 'Only at high temperature'], 0, 'Even perfect instruments hit it.'),
+      Q('Why do atoms not collapse into their nuclei?', ['Squeezing an electron in would make its momentum and energy huge', 'Gravity holds them up', 'The nucleus repels it with gravity'], 0, 'Uncertainty keeps atoms their size.'),
+      Q('A tight wave packet is made of...', ['Many mixed wavelengths', 'One single wavelength', 'No waves at all'], 0, 'Same trade-off as time and frequency in filters.'),
+    ],
+    well: [
+      Q('A particle trapped in a box can only have...', ['Certain allowed energies (levels)', 'Any energy at all', 'Zero energy'], 0, 'Only waves that fit the box survive.'),
+      Q('Level n = 3 has how many nodes (zero crossings) inside the box?', ['2', '3', '1'], 0, 'n minus 1 nodes.'),
+      Q('Squeeze the box smaller. The energy levels...', ['Go up', 'Go down', 'Stay the same'], 0, 'Shorter wavelengths, more energy.'),
+      Q('The lowest level (n = 1) has...', ['Energy above zero (zero-point energy)', 'Exactly zero energy', 'Negative energy'], 0, 'A still particle would break the uncertainty principle.'),
+      Q('The wavefunction tells you...', ['Where the particle is likely to be found', 'The exact path it took', 'Its color'], 0, 'It is a wave of probabilities.'),
+    ],
+    entangle: [
+      Q('A particle in a superposition is measured. You get...', ['One definite result, with probabilities from the blend', 'A blend of both results', 'No result'], 0, 'Measuring picks one outcome.'),
+      Q('Set the blend to 90% up. Out of 100 measurements you expect roughly...', ['90 up', '50 up', '10 up'], 0, 'Single results are random, the averages follow the blend.'),
+      Q('For an entangled pair here, if A measures up then B measures...', ['Down', 'Up', 'Random'], 0, 'The pair is arranged to be opposite.'),
+      Q('Can entanglement send a message faster than light?', ['No, each side alone just sees random results', 'Yes, instantly', 'Only through glass fiber'], 0, 'The match appears only when you compare notes normally.'),
+      Q('Bell test experiments showed...', ['No hidden pre-set answers can explain the results', 'Particles secretly carry a script', 'Quantum physics is wrong'], 0, 'The randomness looks real.'),
+    ],
+    tunnel: [
+      Q('Quantum tunneling means a particle can...', ['Cross a barrier it does not have the energy to climb', 'Dig under the ground', 'Move faster than light'], 0, 'Its wave leaks into the barrier.'),
+      Q('A thicker barrier makes tunneling...', ['Much less likely (exponentially)', 'Slightly less likely', 'More likely'], 0, 'The width is in an exponent.'),
+      Q('A taller barrier (same width) makes tunneling...', ['Less likely', 'More likely', 'Impossible to change'], 0, 'Fewer wave survives to the other side.'),
+      Q('Which technology uses tunneling?', ['Flash memory and scanning tunneling microscopes', 'Plain light bulbs', 'Mechanical clocks'], 0, 'Also the fusion that powers the Sun.'),
+      Q('Does a tunneling electron borrow extra energy to climb the wall?', ['No, it appears on the other side without climbing', 'Yes, it steals it from a nearby atom', 'Yes, from the wall'], 0, 'It is a wave effect, not a climb.'),
+    ],
   }
 })()

@@ -25,7 +25,7 @@ GameKit.start({
   eyebrow: 'AN INTERACTIVE PHYSICS ADVENTURE',
   tagline: 'MOTION, FORCE, ENERGY, WAVES',
   hook: 'Welcome to the physics lab, intern. Zero physics needed. Drive a car, drop a feather, fire a cannon, launch a satellite, and finish by cleaning a brain signal. A talkative apple explains everything after you play.',
-  features: ['Ten short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
+  features: ['Sixteen short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
   narrator: { name: 'ISAAC', icon: '🍎' },
   fx: ['🚀', '⚡', '✨', '🍎', '🌍', '🔭'],
   saveKey: 'escape-velocity-save-v1',
@@ -33,7 +33,7 @@ GameKit.start({
   home: '../../games.html',
   concepts: '../../index.html',
   intro: 'You are the new intern at a physics lab, and your goal is to launch a satellite into orbit. First you need the basics, so I am Isaac, the apple that started it all, and I will teach you from zero. You play first, I spill the tea after. Ten short missions, and every mistake gets explained.',
-  ending: ' You drove, dropped, fired, pushed, orbited, swung, crashed, waved and filtered. Remember: these are simulations of the ideas, not lab results.',
+  ending: ' You drove, dropped, fired, pushed, orbited, swung, crashed, waved and filtered, then you went quantum: photons, double slits, uncertainty, energy levels, entanglement and tunneling. Remember: these are simulations of the ideas, not lab results.',
   glossary: [
     ['Meter, second, kilogram', 'The three basic units: meter (m) for distance, second (s) for time, kilogram (kg) for mass.'],
     ['Speed', 'How fast something moves, just a size, like 10 m/s. Never negative.'],
@@ -60,16 +60,27 @@ GameKit.start({
     ['Interference', 'What happens when waves overlap and add. A peak on a valley cancels out.'],
     ['Low-pass filter', 'A filter that lets slow waves through and blocks fast ones above its cutoff frequency.'],
     ['EEG', 'A recording of tiny voltages from the scalp that reflect brain activity. It is a sum of waves at many frequencies.'],
+    ['Photon', 'The smallest packet of light. Its energy is E = h x f, so higher frequency means more energy per photon.'],
+    ['Work function', 'The entry fee to knock an electron out of a metal. For sodium it is 2.3 eV.'],
+    ['Electron-volt (eV)', 'A tiny unit of energy, the energy of one electron pushed by one volt. A photon of visible light carries about 2 to 3 eV.'],
+    ['Quantum', 'A smallest allowed lump of something, like energy. Quantum physics is the physics of the very small.'],
+    ['Wavefunction', 'A wave that describes a particle and tells you where it is likely to be found.'],
+    ['Superposition', 'Being in a blend of states at once until you measure. Measuring picks one result.'],
+    ['Entanglement', 'Two particles sharing one combined state so their measured results match up, even far apart. It cannot send messages.'],
+    ['Tunneling', 'A particle leaking through an energy wall it cannot climb, because its wave fades but does not stop inside the wall.'],
+    ['Uncertainty principle', 'You cannot know a particle position and momentum perfectly at the same time. Squeeze one and the other blows up.'],
+    ['Momentum', 'Mass times velocity. How hard something is moving, and in which direction.'],
   ],
   chapters: {
     'Motion': { icon: '🚗', eyebrow: 'CHAPTER 1 / MOTION', title: 'Everything moves. Start with how.', paragraphs: ['Okay so welcome to the lab, intern. I am Isaac, I am an apple, and yes, I know what you are thinking. Physics is just the rules of how stuff moves and why. No equations needed to start, just clicks.', 'First up: drive a car, drop a ball and a feather, and fire a cannon. I explain after you play.'], button: 'Start the engine' },
     'Forces': { icon: '💪', eyebrow: 'CHAPTER 2 / FORCES', title: 'Why anything moves at all.', paragraphs: ['Plot twist: nothing speeds up or slows down on its own. Something has to push or pull it. That something is a force.', 'You will push a block, push off a friend on ice, and then launch a satellite and discover that an orbit is just falling and missing.'], button: 'Feel the forces' },
     'Energy and momentum': { icon: '🔋', eyebrow: 'CHAPTER 3 / ENERGY AND MOMENTUM', title: 'Two things that never disappear.', paragraphs: ['Energy and momentum are the two big bookkeeping rules of physics. They never get created or destroyed, only moved around.', 'You will swing a pendulum and watch energy trade places, then crash carts together and watch momentum get shared.'], button: 'Keep the books' },
     'Waves and signals': { icon: '🌊', eyebrow: 'CHAPTER 4 / WAVES AND SIGNALS', title: 'Wiggles that carry information.', paragraphs: ['Sound, light, radio and even brain signals are all waves. Learn their language and you can read, clean and combine them.', 'Finale: clean a messy brain recording by separating it into its frequencies. That is where physics meets BCI.'], button: 'Ride the waves' },
+    'Quantum': { icon: '🎲', eyebrow: 'CHAPTER 5 / QUANTUM', title: 'Now the really weird part.', paragraphs: ['Plot twist: very small things do not follow the rules of baseballs. Light comes in packets, electrons act like waves, and nature refuses to let you know everything at once.', 'You will shoot light at metal, fire electrons at two slits, squeeze a particle, trap a wave in a box, measure a quantum coin, and walk through a wall. Every unit gets explained the first time.'], button: 'Enter the quantum zone' },
   },
   missions: (() => {
-    const ORDER = ['drive', 'fall', 'cannon', 'push', 'skate', 'orbit', 'swing', 'crash', 'waves', 'filter']
-    const CH = id => (['drive', 'fall', 'cannon'].includes(id) ? 'Motion' : ['push', 'skate', 'orbit'].includes(id) ? 'Forces' : ['swing', 'crash'].includes(id) ? 'Energy and momentum' : 'Waves and signals')
+    const ORDER = ['drive', 'fall', 'cannon', 'push', 'skate', 'orbit', 'swing', 'crash', 'waves', 'filter', 'photo', 'duality', 'uncertainty', 'well', 'entangle', 'tunnel']
+    const CH = id => (['drive', 'fall', 'cannon'].includes(id) ? 'Motion' : ['push', 'skate', 'orbit'].includes(id) ? 'Forces' : ['swing', 'crash'].includes(id) ? 'Energy and momentum' : ['photo', 'duality', 'uncertainty', 'well', 'entangle', 'tunnel'].includes(id) ? 'Quantum' : 'Waves and signals')
     return ORDER.map((id, i) => { const m = PHYS_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
   })()
 })
