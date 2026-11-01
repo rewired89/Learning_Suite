@@ -1,0 +1,126 @@
+/* WHITE HAT quiz bank, part 2: levels 3 and 4. */
+var CYBER_QUIZ = window.CYBER_QUIZ || (window.CYBER_QUIZ = {})
+;(() => {
+  const Q = (q, o, a, w) => ({ q, o, a, w }), C = (q, ok, ex, w, ci) => ({ t: 'cmd', q, ok, ex, w, ci }), P = (q, out, ex, w) => ({ t: 'py', q, out, ex, w })
+  Object.assign(CYBER_QUIZ, {
+    netbasics: [
+      Q('What is the correct order of the TCP three-way handshake?', ['SYN, SYN-ACK, ACK', 'ACK, SYN, SYN-ACK', 'SYN-ACK, SYN, ACK'], 0, 'Client asks, server answers and asks back, client confirms.'),
+      Q('Which port does SSH (remote login) use by default?', ['22', '80', '53'], 0, '22 is SSH, 53 is DNS, 80 is HTTP, 443 is HTTPS.'),
+      Q('How many addresses are in a /24 network?', ['256', '24', '65,536'], 0, 'Eight host bits means 2 to the 8th, which is 256.'),
+      Q('Which two IPs are in the same /24 network?', ['10.0.0.5 and 10.0.0.200', '10.0.0.5 and 10.0.1.5', '10.0.0.5 and 11.0.0.5'], 0, 'A /24 shares the first three numbers.'),
+      Q('An IP address is to a building as a port is to...', ['The apartment door', 'The street', 'The city'], 0, 'The IP finds the machine, the port finds the service.'),
+    ],
+    url: [
+      Q('When you type a website name, what happens FIRST?', ['DNS turns the name into an IP address', 'The page is drawn', 'A password is checked'], 0, 'Computers talk in numbers, so the name has to be looked up first.'),
+      Q('What does HTTPS add on top of HTTP?', ['Encryption with TLS', 'A faster connection', 'A bigger page'], 0, 'TLS scrambles the conversation so people in the middle cannot read it.'),
+      Q('Which part of an HTTP request says what you want to DO (GET, POST...)?', ['The method', 'The status code', 'The cookie'], 0, 'GET asks, POST sends data.'),
+      Q('A 404 status code means...', ['Page not found', 'Success', 'Server crashed'], 0, '200 is OK, 404 is not found, 500 is a server error.'),
+      Q('Why do defenders care about the whole URL journey?', ['Every step (DNS, TLS, request) can be attacked or logged', 'It makes pages look nicer', 'It is only for web designers'], 0, 'Each hop is a place to defend and a place an attacker looks.'),
+    ],
+    scope: [
+      Q('What separates a pentester from a criminal?', ['Written permission and a defined scope', 'A fancy laptop', 'Using different tools'], 0, 'The skills are the same. The permission is the difference.'),
+      C('Read the scope file in the engagement folder (it is called scope.txt in your current folder).', ['^cat\\s+scope\\.txt$'], 'cat scope.txt', 'Rule one: read the rules of engagement before you touch anything.'),
+      C('Scan the authorized host 10.0.0.5 with nmap.', ['^nmap\\s+10\\.0\\.0\\.5$'], 'nmap 10.0.0.5', 'Only after you confirmed it is in scope.'),
+      Q('The scope lists 10.0.0.5 and 10.0.0.6. You spot 10.0.0.99 with an open port. What do you do?', ['Leave it alone and mention it to the client', 'Scan it quietly, it is nearby', 'Attack it to prove a point'], 0, 'Out of scope means out of bounds, even if it is right next door.'),
+      Q('What does nmap do?', ['Finds open ports and services on a host', 'Cracks passwords', 'Encrypts files'], 0, 'It is a port scanner, the map-maker of recon.'),
+    ],
+    nc: [
+      Q('What is a banner?', ['A greeting message a service shows when you connect', 'An advert on a website', 'A firewall rule'], 0, 'Banners often reveal the software and version.'),
+      C('Connect to port 21 of 10.0.0.5 with netcat.', ['^nc\\s+10\\.0\\.0\\.5\\s+21$'], 'nc 10.0.0.5 21', 'nc host port. Port 21 is FTP.'),
+      Q('Why is a version number in a banner a problem?', ['It tells attackers which known bugs to try', 'It slows the server', 'It breaks encryption'], 0, 'Old version plus public bug equals easy target. Hide or patch.'),
+      Q('Netcat is often called the...', ['Swiss army knife of networking', 'Firewall of Linux', 'Password manager'], 0, 'It can connect, listen and move data around.'),
+      Q('Which action fixes a leaky banner?', ['Hide the version and keep the software patched', 'Turn up the volume', 'Rename the server'], 0, 'Hiding helps a little, patching is what actually saves you.'),
+    ],
+    pcap: [
+      Q('What is a packet capture (pcap)?', ['A recording of network traffic', 'A type of firewall', 'A password list'], 0, 'Wireshark and tcpdump record it so you can replay what happened.'),
+      Q('In Wireshark, which filter shows only DNS traffic?', ['dns', 'show dns', 'only:dns'], 0, 'Display filters are short words like dns and http.'),
+      Q('Why is plain HTTP risky on Wi-Fi?', ['Anyone on the network can read it in a capture', 'It is too slow', 'Browsers block it'], 0, 'No encryption means passwords and cookies are readable text.'),
+      Q('The filter ip.src == 203.0.113.9 shows...', ['Packets sent FROM that address', 'Packets sent TO that address', 'All packets except that address'], 0, 'src means source, the sender.'),
+      Q('You see hundreds of SYN packets from one IP and few replies. It looks like...', ['A port scan', 'A video call', 'A software update'], 0, 'Knocking on lots of doors fast is a scan.'),
+    ],
+    osint: [
+      Q('Passive recon means...', ['Learning about a target without touching its systems', 'Scanning every port quickly', 'Sending phishing emails'], 0, 'Public records, search engines, DNS and WHOIS leave no footprints on the target.'),
+      C('Look up registration details for the domain acme-lab.example with whois.', ['^whois\\s+acme-lab\\.example$'], 'whois acme-lab.example', 'Who owns a domain, when it was registered, which name servers.'),
+      Q('Why do defenders do OSINT on themselves?', ['To see what an attacker can learn before they do', 'Because it is required by Linux', 'To speed up the website'], 0, 'If your staff list and tech stack are public, attackers will use them.'),
+      Q('Which is a typical OSINT source?', ['Job postings listing the tech stack', 'Someone password', 'A locked server'], 0, 'Job ads leak what software a company runs.'),
+      Q('Is OSINT always harmless?', ['No, gathering on private people can break laws or ethics', 'Yes, everything online is free to use', 'Only on weekends'], 0, 'Stay inside the scope and the rules, even for public data.'),
+    ],
+    ffuf: [
+      C('Run ffuf with the wordlist wordlist.txt against http://10.0.0.5/FUZZ.', ['^ffuf\\s+-w\\s+wordlist\\.txt\\s+-u\\s+http://10\\.0\\.0\\.5/FUZZ$', '^ffuf\\s+-u\\s+http://10\\.0\\.0\\.5/FUZZ\\s+-w\\s+wordlist\\.txt$'], 'ffuf -w wordlist.txt -u http://10.0.0.5/FUZZ', 'FUZZ is replaced by every word in the list.'),
+      Q('A soft 404 is...', ['A missing page that still answers 200 with the same size', 'A broken server', 'A hidden admin page'], 0, 'It floods results. Filter by size with -fs.'),
+      Q('Which discovered paths are the scary ones?', ['/backup and /.git', '/login and /images', '/robots.txt and /css'], 0, 'Backups and git folders leak data and source code.'),
+      Q('Hidden (not linked) means protected.', ['False, anything reachable without login will be found', 'True, nobody can guess it', 'True, if the name is long'], 0, 'Wordlists find forgotten folders in seconds.'),
+      Q('How should you fuzz a real client site?', ['Only in scope and at the agreed rate', 'As fast as possible', 'Only at night'], 0, 'Fuzzing can hammer fragile servers. Be a polite scanner.'),
+    ],
+    proxy: [
+      Q('What does an intercepting proxy like Burp let you do?', ['Pause, read and edit requests before they reach the server', 'Make the page load faster', 'Encrypt your passwords'], 0, 'You sit between browser and server.'),
+      Q('The shop trusted the price sent by the browser. What is this bug called?', ['Parameter tampering', 'A DDoS', 'A buffer overflow'], 0, 'Anything the browser sends can be faked.'),
+      Q('Where should the real price of an item come from?', ['The server database', 'A hidden form field', 'JavaScript on the page'], 0, 'The server owns the truth.'),
+      Q('Hidden form fields are secret because users cannot see them.', ['False, a proxy shows and edits them', 'True', 'True on mobile'], 0, 'Hidden only means not displayed.'),
+      Q('Which is a legal way to use Burp?', ['On apps you own or have written permission to test', 'On any site you like', 'On your neighbor Wi-Fi'], 0, 'Same tool, different permission, very different outcome.'),
+    ],
+    brute: [
+      Q('What is a hash?', ['A one-way fingerprint of a password', 'A reversible encryption', 'A type of firewall'], 0, 'You cannot reverse it, but you can guess and compare.'),
+      P('How many 4-letter lowercase combinations exist? Print 26 ** 4.', '456976', 'print(26 ** 4)', 'More length and more character types make the number explode.'),
+      Q('Why does a lockout policy stop brute force?', ['It blocks the account after a few wrong tries', 'It deletes the hash', 'It speeds up logins'], 0, 'Guessing needs thousands of tries. Lockouts cap them.'),
+      Q('A wordlist attack works best against...', ['Common passwords like Summer2020!', 'Random 20-character passwords', 'Passkeys'], 0, 'People are predictable, wordlists copy their habits.'),
+      Q('Which is the strongest defense against password guessing?', ['Long unique passwords plus MFA', 'Short passwords changed daily', 'Writing it on a sticky note'], 0, 'Length beats complexity, and MFA covers the rest.'),
+    ],
+    john: [
+      C('Crack hashes.txt with John the Ripper using the wordlist wordlist.txt.', ['^john\\s+--wordlist=wordlist\\.txt\\s+hashes\\.txt$', '^john\\s+hashes\\.txt\\s+--wordlist=wordlist\\.txt$'], 'john --wordlist=wordlist.txt hashes.txt', 'John tries each word, hashes it and compares.'),
+      C('Show the passwords John already cracked from hashes.txt.', ['^john\\s+--show\\s+hashes\\.txt$'], 'john --show hashes.txt', 'Cracked results are saved in a pot file.'),
+      Q('What does a salt do?', ['Adds random data so identical passwords get different hashes', 'Makes the password longer for the user', 'Encrypts the database'], 0, 'It kills precomputed lookup tables.'),
+      Q('Which storage is best for passwords?', ['A slow salted hash like bcrypt or Argon2', 'Plain text', 'Plain MD5'], 0, 'Slow on purpose means guessing is expensive.'),
+      Q('When is cracking hashes legal?', ['On hashes from your own authorized test', 'On any leaked list', 'Whenever you are curious'], 0, 'Authorization first, always.'),
+    ],
+    sqli: [
+      Q('Why does the input  \' OR \'1\'=\'1  bypass a naive login?', ['It makes the WHERE condition always true', 'It crashes the database', 'It guesses the password'], 0, 'The attacker rewrote the question the site asked.'),
+      Q('What is the correct fix for SQL injection?', ['Parameterized queries', 'Hiding the error messages', 'Blocking the word OR'], 0, 'Input stays data and never becomes code.'),
+      Q('Why is blocking bad words a weak defense?', ['Attackers find a way around the list', 'It uses too much memory', 'It breaks HTTPS'], 0, 'Fix the root cause, do not play whack-a-mole.'),
+      Q('The database account used by the website should have...', ['Only the permissions it needs', 'Full admin rights', 'No password'], 0, 'Least privilege limits what one bug can read.'),
+      Q('You proved injection with a harmless test. What next?', ['Stop and report it, do not dump data', 'Dump every table to be thorough', 'Sell it'], 0, 'Smallest proof, then write the report.'),
+    ],
+    xss: [
+      Q('Cross-site scripting (XSS) is when...', ['A site shows attacker input as live code in other visitors browsers', 'Two sites share a password', 'A server runs out of disk'], 0, 'The script runs with the victim logged-in power.'),
+      Q('What is the main fix for XSS?', ['Encode output so < becomes &lt;', 'Delete cookies daily', 'Use a shorter URL'], 0, 'Browsers show the characters instead of running them.'),
+      Q('What does the HttpOnly cookie flag do?', ['Stops JavaScript from reading the cookie', 'Makes cookies expire', 'Encrypts the page'], 0, 'Even if XSS lands, the session cookie stays out of reach.'),
+      Q('Which input would a safe site display as plain text?', ['<script>alert(1)</script>', 'Nothing, it blocks everything', 'It runs it'], 0, 'Encoded, it shows as text and never executes.'),
+      Q('Why is a guestbook a classic XSS spot?', ['It stores user text and shows it to everyone', 'It uses old fonts', 'It has no CSS'], 0, 'Stored XSS hits every visitor, not just one.'),
+    ],
+    sqlmap: [
+      C('Test the URL http://10.0.0.5/item.php?id=1 with sqlmap.', ['^sqlmap\\s+-u\\s+"?http://10\\.0\\.0\\.5/item\\.php\\?id=1"?$'], 'sqlmap -u "http://10.0.0.5/item.php?id=1"', 'Quote the URL so the shell keeps it in one piece.'),
+      Q('You confirmed the parameter is injectable. What is the ethical stopping point?', ['The smallest proof, then report', 'Dump all customer data', 'Delete the logs'], 0, 'Proving a bug does not need real customer records.'),
+      Q('What does the --dbs flag ask for?', ['A list of database names', 'The admin password', 'A backup file'], 0, 'It enumerates what is there without pulling rows.'),
+      Q('Automated tools are best used...', ['After you understand what they do, inside scope', 'Instead of learning', 'On any website'], 0, 'A tool is a calculator. You still need the math.'),
+      Q('The real fix for the page sqlmap flagged is...', ['Parameterized queries', 'Blocking sqlmap user agent', 'A bigger server'], 0, 'Blocking the tool does not fix the bug.'),
+    ],
+    idor: [
+      Q('IDOR means...', ['Changing an ID in the request to see someone else data', 'A kind of virus', 'A weak password'], 0, 'Insecure Direct Object Reference. BOLA is its API cousin.'),
+      Q('You are order 101. You change the URL to order 102 and see a stranger order. What failed?', ['The server never checked ownership', 'Your browser', 'The database'], 0, 'Logged in is not the same as allowed to see that record.'),
+      Q('What is the fix?', ['Check on the server that the record belongs to the requester', 'Hide the ID in a hidden field', 'Use bigger numbers'], 0, 'Random IDs help a little, ownership checks fix it.'),
+      Q('Which ID style is harder to guess but still needs a check?', ['Random UUIDs', 'Counting 1, 2, 3', 'Your birthday'], 0, 'Unguessable is not the same as authorized.'),
+      Q('Where should authorization be enforced?', ['On the server, for every request', 'Only in the login page', 'In the browser'], 0, 'The browser is untrusted.'),
+    ],
+    jwt: [
+      Q('A JWT has three parts. Which are readable by anyone?', ['Header and payload', 'Only the signature', 'None of them'], 0, 'They are only base64 encoded, not encrypted.'),
+      Q('Is base64 encoding the same as encryption?', ['No, anyone can decode it', 'Yes, it needs a key', 'Only on Tuesdays'], 0, 'Encoding is not secrecy.'),
+      Q('What stops you from editing the role inside a token?', ['The signature, if the server verifies it', 'The header', 'The expiry date'], 0, 'Change a letter and the signature no longer matches.'),
+      Q('What should you NEVER put in a JWT payload?', ['Secrets like passwords', 'A user ID', 'An expiry time'], 0, 'Anyone holding the token can read it.'),
+      Q('Which JWT bug lets an attacker skip the signature?', ['A server that accepts alg: none', 'A short expiry', 'Using HTTPS'], 0, 'Pin the allowed algorithm on the server.'),
+    ],
+    graphql: [
+      Q('What does GraphQL introspection do?', ['Lets a client ask the API to describe its whole schema', 'Encrypts queries', 'Speeds up the server'], 0, 'Handy in development, a free map for attackers in production.'),
+      Q('Where must authorization checks live in GraphQL?', ['In every resolver', 'Only at the login', 'Only in the browser'], 0, 'Every field and object can have the flaw.'),
+      Q('Why can a deeply nested query be dangerous?', ['It makes the server work very long, a cheap denial of service', 'It exposes the password', 'It deletes data'], 0, 'Flexible queries can be expensive ones.'),
+      Q('Which defense stops expensive queries?', ['Depth and complexity limits', 'Longer passwords', 'More colors in the UI'], 0, 'Also timeouts, cost analysis and rate limits.'),
+      Q('GraphQL batching can let an attacker...', ['Try many guesses in one request', 'Compress images', 'Log in faster legitimately'], 0, 'It can dodge simple per-request rate limits.'),
+    ],
+    smuggle: [
+      Q('Request smuggling happens when...', ['A front end and back end disagree where a request ends', 'A password is leaked', 'DNS fails'], 0, 'The leftover bytes become a hidden second request.'),
+      Q('Which two headers can disagree?', ['Content-Length and Transfer-Encoding', 'Host and Accept', 'Cookie and Referer'], 0, 'Two ways to say how long the body is.'),
+      Q('The best long-term fix is...', ['HTTP/2 end to end and rejecting ambiguous requests', 'Blocking one word', 'Hiding the server version'], 0, 'Remove the ambiguity, not individual payloads.'),
+      Q('Why is testing this on a live site especially risky?', ['It can disrupt other real users on shared connections', 'It is too slow', 'It only works on weekends'], 0, 'Use lab sandboxes like PortSwigger Academy.'),
+      Q('What does the hidden second request skip?', ['The front-end security rules', 'The internet', 'The database'], 0, 'It never passed through the checks at the edge.'),
+    ],
+  })
+})()

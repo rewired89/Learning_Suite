@@ -1191,5 +1191,400 @@ const CYBER_MISSIONS = (() => {
     }
   })
 
+  /* ============ PART 5 (a) ============ */
+  /* P1. BASH SCRIPTING */
+  const bashRun = (src, files) => {
+    const vars = {}, out = []
+    const ex = s => s.replace(/\$\{?(\w+)\}?/g, (_, k) => (k in vars ? vars[k] : ''))
+    const words = s => { const r = []; s.replace(/"([^"]*)"|'([^']*)'|(\S+)/g, (_, a, b, c) => { r.push(a !== undefined ? ex(a) : b !== undefined ? b : ex(c)); return '' }); return r }
+    const listOf = s => {
+      let m; s = s.trim()
+      if ((m = /^\$\(cat\s+(\S+)\)$/.exec(s))) return (files[m[1]] || '').split('\n').map(x => x.trim()).filter(Boolean)
+      if ((m = /^\{(\d+)\.\.(\d+)\}$/.exec(s))) { const r = []; for (let i = +m[1]; i <= +m[2]; i++) r.push(String(i)); return r }
+      return words(s)
+    }
+    const cond = c => { const m = /^\[\s*(.+?)\s*\]$/.exec(c.trim()); if (!m) return false; const t = words(m[1]); if (t.length !== 3) return false; const [a, op, b] = t; return op === '=' || op === '==' ? a === b : op === '!=' ? a !== b : op === '-eq' ? +a === +b : op === '-gt' ? +a > +b : op === '-lt' ? +a < +b : false }
+    const blockEnd = (ls, i, open, close) => { let d = 0; for (let j = i; j < ls.length; j++) { if (open.test(ls[j])) d++; if (close.test(ls[j])) { d--; if (!d) return j } } return -1 }
+    let guard = 0
+    const run = ls => {
+      for (let i = 0; i < ls.length; i++) {
+        if (++guard > 3000) { out.push('bash: script ran too long'); return }
+        const l = ls[i]; let m
+        if ((m = /^for\s+(\w+)\s+in\s+(.+?)\s*;?\s*(?:do)?$/.exec(l))) {
+          const end = blockEnd(ls, i, /^for\s/, /^done$/); if (end < 0) { out.push('bash: syntax error: this for loop never reaches done'); return }
+          let body = ls.slice(i + 1, end); if (body[0] === 'do') body = body.slice(1)
+          for (const v of listOf(m[2])) { vars[m[1]] = v; run(body) }
+          i = end; continue
+        }
+        if ((m = /^if\s+(\[.+\])\s*;?\s*(?:then)?$/.exec(l))) {
+          const end = blockEnd(ls, i, /^if\s/, /^fi$/); if (end < 0) { out.push('bash: syntax error: this if never reaches fi'); return }
+          let body = ls.slice(i + 1, end); if (body[0] === 'then') body = body.slice(1)
+          let d = 0, el = -1; body.forEach((x, k) => { if (/^if\s/.test(x)) d++; if (/^fi$/.test(x)) d--; if (x === 'else' && !d) el = k })
+          const yes = el < 0 ? body : body.slice(0, el), no = el < 0 ? [] : body.slice(el + 1)
+          run(cond(m[1]) ? yes : no); i = end; continue
+        }
+        if ((m = /^(\w+)=(.*)$/.exec(l))) { vars[m[1]] = words(m[2])[0] || ''; continue }
+        if ((m = /^echo\s*(.*)$/.exec(l))) { out.push(words(m[1]).join(' ')); continue }
+        if (l === 'do' || l === 'then' || l === 'else' || l === 'done' || l === 'fi') continue
+        out.push('bash: ' + l.split(/\s/)[0] + ': command not found (this mini shell knows echo, variables, for and if)')
+      }
+    }
+    run(src.split('\n').map(l => l.replace(/\s#.*$/, '').replace(/^#.*$/, '').trim()).filter(Boolean))
+    return { out: out.join('\n') + (out.length ? '\n' : ''), err: null }
+  }
+  M.push({
+    id: 'bash', title: 'Your first shell script', goal: 'Variables, loops and if in a Bash script that checks a list of hosts.', teaches: 'Bash variables, for loops, if, reading a file, automation',
+    job: 'Order up: write three tiny Bash scripts. The last one reads a host list and skips the one that is out of scope.',
+    intro: `Okay so you can type one command at a time. A script is just those commands saved in a file so the computer runs them for you, a hundred times, without getting bored. This editor runs a small, safe Bash. Write the script, press Run, and your output must match the task.`,
+    concepts: ['bash-powershell-automation', 'command-line-essentials', 'labs-learning-path'],
+    steps: [{ id: 't1', text: 'Task 1: a variable and echo', how: 'target=10.0.0.5  then  echo "Scanning $target"' }, { id: 't2', text: 'Task 2: a for loop over three hosts', how: 'for h in 10.0.0.5 10.0.0.6 10.0.0.7 then do, echo, done.' }, { id: 't3', text: 'Task 3: read hosts.txt and skip the out-of-scope one', how: 'for h in $(cat hosts.txt), then if [ "$h" = "10.0.0.99" ] ... fi' }],
+    tea: [
+      { title: 'A script is a saved conversation', text: `Everything you typed in the terminal before can go in a file, one command per line. Run the file and the computer does all of it. That is automation, and it is the difference between checking one server by hand and checking five hundred before lunch.` },
+      { title: 'Variables, loops and if', text: `target=10.0.0.5 stores a value (no spaces around the equals sign, Bash is picky). $target pastes it back. for h in a b c; do ... done repeats the block once per item. if [ "$h" = "x" ]; then ... else ... fi makes a decision. The square brackets are really a command, so keep the spaces inside them.` },
+      { title: 'Scope lives in your script too', text: `Task 3 is the whole ethics lesson in six lines. The host list had 10.0.0.99 in it, which is OUT of scope. A script that blindly loops over a list happily attacks whatever you feed it. Good testers build the guardrail into the script: skip anything not on the approved list.` },
+      { title: 'What is next', text: `Real Bash has pipes, functions and tools like grep and awk, and PowerShell is the Windows cousin. You will chain these with Python later. For now you can read a script and know exactly what loop and decision it makes.` },
+    ],
+    learned: ['A script is saved commands, so the computer repeats the work.', 'Variables, for loops and if cover most small scripts.', 'Build scope checks into your automation.'],
+    hints: ['No spaces around = in a variable.', 'A for loop ends with done, an if ends with fi.', 'Use $(cat hosts.txt) to loop over file lines.'],
+    build(ctx) {
+      const { h } = ctx; const files = { 'hosts.txt': '10.0.0.5\n10.0.0.99\n10.0.0.6\n' }
+      const eq = (out, want) => (out.trim() === want ? true : 'Your output was:\n' + (out.trim() || '(nothing, did you forget echo?)'))
+      const ed = CodeLab.editor({ runner: src => bashRun(src, files), tasks: [
+        { id: 't1', title: 'Variable', desc: 'Set a variable called target to 10.0.0.5 and make the script print:  Scanning 10.0.0.5  (use the variable, do not type the IP in the echo).', starter: '# bash\n', expect: 'Scanning 10.0.0.5', hint: 'target=10.0.0.5   then   echo "Scanning $target"', check: (out, code) => (!/target=\s*10\.0\.0\.5/.test(code) ? 'Create the variable first: target=10.0.0.5 (no spaces around the equals sign).' : !/\$target|\$\{target\}/.test(code) ? 'Use the variable inside echo with a dollar sign: $target' : eq(out, 'Scanning 10.0.0.5')) },
+        { id: 't2', title: 'Loop', desc: 'Loop over 10.0.0.5, 10.0.0.6 and 10.0.0.7 and print one line each:  Checking 10.0.0.5  and so on.', starter: '# bash\n', expect: 'Checking 10.0.0.5\nChecking 10.0.0.6\nChecking 10.0.0.7', hint: 'for h in 10.0.0.5 10.0.0.6 10.0.0.7\ndo\n  echo "Checking $h"\ndone', check: (out, code) => (!/\bfor\b/.test(code) ? 'Use a for loop, not three echo lines.' : eq(out, 'Checking 10.0.0.5\nChecking 10.0.0.6\nChecking 10.0.0.7')) },
+        { id: 't3', title: 'Scope guard', desc: 'Loop over every line of hosts.txt. For 10.0.0.99 print  skip 10.0.0.99  (out of scope). For any other host print  scan <host>.', starter: '# hosts.txt has three IPs\n', expect: 'scan 10.0.0.5\nskip 10.0.0.99\nscan 10.0.0.6', hint: 'for h in $(cat hosts.txt)\ndo\n  if [ "$h" = "10.0.0.99" ]\n  then\n    echo "skip $h"\n  else\n    echo "scan $h"\n  fi\ndone', check: (out, code) => (!/\bif\b/.test(code) || !/cat hosts\.txt/.test(code) ? 'Read the file with $(cat hosts.txt) and decide with an if.' : eq(out, 'scan 10.0.0.5\nskip 10.0.0.99\nscan 10.0.0.6')) },
+      ], onPass: t => { ctx.mark(t.id); ctx.result('success', 'Task complete', 'Your script behaved.'); if (ed.done.size === 3) ctx.cheer() }, onFail: (t, why) => ctx.mistake('code-' + t.id, 'Not yet. Read the expected output and compare it with yours.') })
+      ctx.el.append(h('div', { class: 'gk-lab' }, ed.el)); ctx.result('idle', 'Bash lab', 'Pick a task tab, write the script, press Run.')
+    }
+  })
+
+  /* P2. REGEX */
+  const RXLOG = ['Oct 12 03:10:01 sshd: FAILED login user=admin from 203.0.113.9', 'Oct 12 03:10:03 sshd: FAILED login user=root from 203.0.113.9', 'Oct 12 03:11:20 sshd: Accepted user=alice from 192.0.2.10', 'Oct 12 03:15:44 mail: contact support@acme-lab.example or ceo@acme-lab.example', 'Oct 12 03:16:02 sshd: FAILED login user=guest from 198.51.100.4']
+  M.push({
+    id: 'regex', title: 'Regex, the search superpower', goal: 'Write patterns that pull IPs, usernames and emails out of messy logs.', teaches: 'Regular expressions: \\d, +, character classes, groups, anchors',
+    job: 'Order up: write three regex patterns against a real-looking log. The page highlights what your pattern catches, and it must catch exactly the right things.',
+    intro: `A regular expression, or regex, is a tiny pattern language for finding text. Instead of searching for one exact word, you describe a shape: "digits, a dot, digits, a dot...". Security people use it daily to pull IPs and users out of giant logs. Type a pattern, press Test, and watch the highlights.`,
+    concepts: ['regex-data-extraction', 'python-for-security', 'monitoring-siem'],
+    steps: [{ id: 't1', text: 'Task 1: catch every IP address', how: 'An IP is digits, dot, digits, dot, digits, dot, digits. \\d+ means one or more digits, \\. is a real dot.' }, { id: 't2', text: 'Task 2: catch the user=NAME pieces', how: 'The word user= followed by letters: user=\\w+' }, { id: 't3', text: 'Task 3: catch the email addresses', how: 'letters, an @, letters, a dot, letters. Try [\\w.]+@[\\w.-]+' }, { id: 'quiz', text: 'Answer the question', how: 'What does \\d+ mean?' }],
+    tea: [
+      { title: 'A pattern, not a word', text: `\\d means "any one digit", and the plus after it means "one or more of those". So \\d+\\.\\d+\\.\\d+\\.\\d+ reads as: some digits, a dot, some digits, a dot, some digits, a dot, some digits. The backslash before the dot matters, because a bare dot means "any character" in regex. That is the number one beginner trap.` },
+      { title: 'The toolbox', text: `\\w is a letter, digit or underscore. [abc] is any one of a, b or c. + means one or more, * means zero or more, ? means optional. ^ anchors the start of a line and $ the end. Parentheses make a group so you can pull out just part of a match, like the name after user=.` },
+      { title: 'Why defenders love it', text: `A SIEM search, a grep, a Python script and a Wireshark filter all take regex. Finding every failed login IP in a million lines is one pattern. It is also how attackers hunt for secrets in leaked code, so the same skill helps you find your own leaks first.` },
+      { title: 'Greedy surprises', text: `Regex grabs as much as it can by default. That is why careless patterns swallow too much text. Test your patterns on real samples like you just did, and be suspicious of any pattern you have not tried on a nasty example.` },
+    ],
+    learned: ['\\d, \\w and + describe shapes of text.', 'A dot must be escaped as \\. to mean a real dot.', 'Test patterns on real samples before trusting them.'],
+    hints: ['IP: \\d+\\.\\d+\\.\\d+\\.\\d+', 'Username: user=\\w+', 'Email: [\\w.]+@[\\w.-]+'],
+    build(ctx) {
+      const { h } = ctx
+      const T = [
+        { id: 't1', title: 'IP addresses', want: ['203.0.113.9', '203.0.113.9', '192.0.2.10', '198.51.100.4'] },
+        { id: 't2', title: 'user=NAME', want: ['user=admin', 'user=root', 'user=alice', 'user=guest'] },
+        { id: 't3', title: 'Emails', want: ['support@acme-lab.example', 'ceo@acme-lab.example'] }]
+      let cur = 0
+      const inp = h('input', { 'data-testid': 'rx-in', placeholder: 'type a pattern, e.g. \\d+', style: 'width:100%;padding:9px;background:#02060a;color:#eafcff;border:1px solid var(--border);border-radius:8px;font-family:var(--mono)' })
+      const view = h('pre', { class: 'gk-ed-out', 'data-testid': 'rx-view', style: 'white-space:pre-wrap' }), msg = h('div', { class: 'gk-ed-msg', 'data-testid': 'rx-msg' }), tabs = h('div', { class: 'gk-ed-tabs' }), got = h('div', { class: 'gk-tag', 'data-testid': 'rx-got' })
+      const done = new Set()
+      const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]))
+      const drawTabs = () => tabs.replaceChildren(...T.map((t, i) => h('button', { class: 'gk-ed-tab ' + (i === cur ? 'on ' : '') + (done.has(t.id) ? 'ok' : ''), 'data-testid': 'rx-task-' + t.id, onclick: () => { cur = i; inp.value = ''; msg.textContent = ''; msg.className = 'gk-ed-msg'; got.textContent = ''; draw() } }, (done.has(t.id) ? '✓ ' : '') + (i + 1) + '. ' + t.title)))
+      const matches = () => { let rx; try { rx = new RegExp(inp.value, 'g') } catch (e) { return null } if (!inp.value) return []; return [...RXLOG.join('\n').matchAll(rx)].filter(m => m[0].length).map(m => m[0]) }
+      const draw = () => { drawTabs(); const full = RXLOG.join('\n'); let html = esc(full); const ms = matches(); if (ms && ms.length) { let rx = new RegExp(inp.value, 'g'); html = ''; let last = 0; for (const m of full.matchAll(rx)) { if (!m[0].length) continue; html += esc(full.slice(last, m.index)) + '<mark style="background:#ff2d78;color:#fff;border-radius:3px">' + esc(m[0]) + '</mark>'; last = m.index + m[0].length } html += esc(full.slice(last)) } view.innerHTML = html }
+      inp.addEventListener('input', draw)
+      const test = h('button', { class: 'gk-btn', 'data-testid': 'rx-test', onclick: () => {
+        const ms = matches(); if (ms === null) { msg.className = 'gk-ed-msg bad'; msg.textContent = 'That is not a valid pattern. Check brackets and backslashes.'; ctx.mistake('rx-bad', 'The pattern is broken. Check your brackets and slashes.'); return }
+        const t = T[cur]; got.textContent = `Your pattern caught ${ms.length} thing(s). The task wants ${t.want.length}.`
+        if (JSON.stringify(ms) === JSON.stringify(t.want)) { done.add(t.id); drawTabs(); msg.className = 'gk-ed-msg good'; msg.textContent = 'Exactly the right matches.'; ctx.mark(t.id); ctx.result('success', 'Pattern works', 'Caught exactly what the task asked for.') }
+        else { msg.className = 'gk-ed-msg bad'; msg.textContent = ms.length > t.want.length ? 'Too greedy: you caught extra stuff. Make the pattern more specific.' : 'Too picky: some matches are missing. Loosen the pattern a little.'; ctx.mistake('rx-' + t.id, 'Look at the highlights: what did you miss or over-catch?') } } }, 'Test pattern')
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, tabs, h('p', {}, 'Find matches in the log below, then press Test.'), inp, h('div', { class: 'gk-row' }, test, got), view, msg), quizBox); draw()
+      ctx.quiz(quizBox, [{ q: 'In a regex, what does \\d+ match?', correct: 1, options: [{ text: 'Exactly one letter', why: 'Letters are \\w or [a-z]. \\d is for digits.' }, { text: 'One or more digits in a row', why: 'Yes. \\d is a digit and the + means one or more.' }, { text: 'A dot and a number', why: 'A real dot would be \\. and the + only repeats the digit before it.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Break it into two pieces: \\d and +.') })
+      ctx.result('idle', 'Regex lab', 'Pick Task 1 and type a pattern.')
+    }
+  })
+
+  /* P3. SQL */
+  const SQLDB = {
+    users: [{ id: 1, name: 'alice', role: 'user', failed: 0 }, { id: 2, name: 'bob', role: 'user', failed: 1 }, { id: 3, name: 'carol', role: 'admin', failed: 0 }, { id: 4, name: 'dave', role: 'user', failed: 9 }, { id: 5, name: 'erin', role: 'admin', failed: 2 }],
+    logins: [{ user: 'alice', ip: '192.0.2.10', ok: 1 }, { user: 'admin', ip: '203.0.113.9', ok: 0 }, { user: 'root', ip: '203.0.113.9', ok: 0 }, { user: 'dave', ip: '203.0.113.9', ok: 0 }, { user: 'dave', ip: '203.0.113.9', ok: 0 }, { user: 'bob', ip: '198.51.100.4', ok: 0 }, { user: 'carol', ip: '192.0.2.77', ok: 1 }, { user: 'guest', ip: '203.0.113.9', ok: 0 }] }
+  const sqlRun = q => {
+    const m = /^\s*select\s+(.+?)\s+from\s+(\w+)(?:\s+where\s+(.+?))?(?:\s+order\s+by\s+(\w+)(?:\s+(asc|desc))?)?(?:\s+limit\s+(\d+))?\s*;?\s*$/i.exec(q)
+    if (!m) return { err: 'I only understand queries shaped like: SELECT columns FROM table WHERE condition. Check the spelling of SELECT and FROM.' }
+    const tbl = SQLDB[m[2].toLowerCase()]; if (!tbl) return { err: `No table called ${m[2]}. The tables are users and logins.` }
+    let rows = tbl.slice()
+    const cond = c => { const mm = /^\s*(\w+)\s*(=|!=|<>|>=|<=|>|<|like)\s*('[^']*'|\d+)\s*$/i.exec(c); if (!mm) throw new Error(`I could not read the condition "${c.trim()}". Text goes in single quotes, like role = 'admin'.`); const col = mm[1].toLowerCase(); if (!(col in tbl[0])) throw new Error(`There is no column ${mm[1]} in ${m[2]}. Columns: ${Object.keys(tbl[0]).join(', ')}.`); let v = mm[3]; v = v[0] === "'" ? v.slice(1, -1) : +v; const op = mm[2].toLowerCase()
+      return r => { const x = r[col]; return op === '=' ? x == v : op === '!=' || op === '<>' ? x != v : op === '>' ? x > v : op === '<' ? x < v : op === '>=' ? x >= v : op === '<=' ? x <= v : new RegExp('^' + String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*') + '$', 'i').test(String(x)) } }
+    try { if (m[3]) { const ors = m[3].split(/\s+or\s+/i).map(g => g.split(/\s+and\s+/i).map(cond)); rows = rows.filter(r => ors.some(g => g.every(f => f(r)))) } } catch (e) { return { err: e.message } }
+    if (m[4]) { const c = m[4].toLowerCase(); if (!(c in tbl[0])) return { err: `There is no column ${m[4]} to sort by.` }; rows.sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0)); if ((m[5] || '').toLowerCase() === 'desc') rows.reverse() }
+    if (m[6]) rows = rows.slice(0, +m[6])
+    const sel = m[1].trim()
+    if (/^count\(\*\)$/i.test(sel)) return { cols: ['count'], rows: [{ count: rows.length }] }
+    const cols = sel === '*' ? Object.keys(tbl[0]) : sel.split(',').map(s => s.trim().toLowerCase())
+    for (const c of cols) if (!(c in tbl[0])) return { err: `There is no column ${c} in ${m[2]}. Columns: ${Object.keys(tbl[0]).join(', ')}.` }
+    return { cols, rows: rows.map(r => Object.fromEntries(cols.map(c => [c, r[c]]))) }
+  }
+  M.push({
+    id: 'sql', title: 'Talk to a database', goal: 'SELECT, WHERE, COUNT and ORDER BY on a tiny user database.', teaches: 'SQL basics: SELECT, FROM, WHERE, AND/OR, ORDER BY, COUNT',
+    job: 'Order up: ask a pretend database three questions in SQL. Later you will see how attackers abuse this exact language, so learn it straight first.',
+    intro: `A database is a set of tables, like spreadsheets. SQL (say "sequel") is the language you use to ask them questions. Two tables live here: users (id, name, role, failed) and logins (user, ip, ok). Type a query and press Run. Text values go in single quotes.`,
+    concepts: ['sql-fundamentals', 'injection-defense', 'owasp-top10'],
+    steps: [{ id: 't1', text: 'Task 1: show every column of the users table', how: 'SELECT * FROM users  (the star means all columns)' }, { id: 't2', text: 'Task 2: find only the admins', how: "SELECT name FROM users WHERE role = 'admin'" }, { id: 't3', text: 'Task 3: count the failed logins in the logins table', how: 'SELECT COUNT(*) FROM logins WHERE ok = 0' }, { id: 'quiz', text: 'Answer the question', how: 'What does WHERE do?' }],
+    tea: [
+      { title: 'Tables, rows and columns', text: `A table is a grid. Each row is one thing (one user) and each column is one fact about it (name, role). SELECT picks which columns, FROM picks the table, WHERE picks which rows. That is 90 percent of all SQL you will read.` },
+      { title: 'Asking sharper questions', text: `WHERE role = 'admin' kept only the admins. You can join conditions with AND and OR, sort with ORDER BY failed DESC, and cap results with LIMIT 3. COUNT(*) counts the rows instead of listing them, so it answered "how many failed logins" in one number.` },
+      { title: 'Why a hacker cares', text: `Websites build SQL text from what you type. If the site glues your input straight into the query, you can change the question it asks. That is SQL injection, and you break and fix it later in the Fool the login mission. You need the straight version first so the trick makes sense.` },
+      { title: "The defender's habit", text: `Never build queries by pasting user text into them. Use parameterized queries, where the database treats your input strictly as data. Also give the app's database account the least access it needs, so one bug cannot read every table.` },
+    ],
+    learned: ['SELECT picks columns, FROM picks a table, WHERE picks rows.', 'COUNT(*) counts rows instead of listing them.', 'SQL built from user text is how injection happens.'],
+    hints: ['SELECT * FROM users', "WHERE role = 'admin' (single quotes around text)", 'SELECT COUNT(*) FROM logins WHERE ok = 0'],
+    build(ctx) {
+      const { h } = ctx
+      const ta = h('textarea', { 'data-testid': 'sql-in', rows: 3, class: 'gk-ed-code', style: 'min-height:70px', spellcheck: 'false' }, 'SELECT * FROM users')
+      const out = h('pre', { class: 'gk-ed-out', 'data-testid': 'sql-out' }), msg = h('div', { class: 'gk-ed-msg', 'data-testid': 'sql-msg' })
+      const fmt = r => { const w = r.cols.map(c => Math.max(c.length, ...r.rows.map(x => String(x[c]).length))); return r.cols.map((c, i) => c.padEnd(w[i])).join(' | ') + '\n' + w.map(n => '-'.repeat(n)).join('-+-') + '\n' + r.rows.map(x => r.cols.map((c, i) => String(x[c]).padEnd(w[i])).join(' | ')).join('\n') + `\n(${r.rows.length} row${r.rows.length === 1 ? '' : 's'})` }
+      const run = h('button', { class: 'gk-btn', 'data-testid': 'sql-run', onclick: () => {
+        const r = sqlRun(ta.value); if (r.err) { out.textContent = ''; msg.className = 'gk-ed-msg bad'; msg.textContent = r.err; ctx.mistake('sql-err', 'SQL is fussy. Read the message: it points at the problem.'); return }
+        out.textContent = fmt(r); msg.className = 'gk-ed-msg good'; msg.textContent = 'Query ran.'
+        const q = ta.value.toLowerCase().replace(/\s+/g, ' ')
+        if (r.cols.length === 4 && r.rows.length === 5 && /from users/.test(q) && !/where/.test(q)) ctx.mark('t1')
+        if (r.cols.join() === 'name' && /from users/.test(q) && r.rows.map(x => x.name).sort().join() === 'carol,erin') ctx.mark('t2')
+        if (r.cols.join() === 'count' && /from logins/.test(q) && r.rows[0].count === 6 && /where/.test(q)) { ctx.mark('t3'); ctx.result('success', '6 failed logins', 'Six rows had ok = 0.') } } }, 'Run query')
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-tag' }, 'users(id, name, role, failed)   logins(user, ip, ok)'), ta, h('div', { class: 'gk-row' }, run), out, msg), quizBox)
+      ctx.quiz(quizBox, [{ q: 'What does the WHERE part of a query do?', correct: 0, options: [{ text: 'Chooses which rows to keep', why: 'Yes. SELECT picks columns, WHERE filters rows.' }, { text: 'Chooses which table to read', why: 'That is FROM.' }, { text: 'Sorts the result', why: 'Sorting is ORDER BY.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'WHERE is a filter.') })
+      ctx.result('idle', 'SQL lab', 'Try Task 1 with the query already in the box.')
+    }
+  })
+
+  /* P4. NETWORK BASICS */
+  M.push({
+    id: 'netbasics', title: 'How computers talk', goal: 'IP addresses, ports, the TCP handshake and subnets.', teaches: 'IPv4, ports, TCP three-way handshake, CIDR subnets',
+    job: 'Order up: put the TCP handshake in order, match four ports to their services, and answer two subnet questions.',
+    intro: `Before you scan or sniff anything you need the map. Every device on a network has an IP address (like a street address) and runs services on ports (like apartment numbers). Before two computers exchange data over TCP they say hello in three steps. Let us build that in order.`,
+    concepts: ['ipv4-subnetting', 'tcp-udp-ports', 'osi-tcpip', 'dns-dhcp'],
+    steps: [{ id: 'hs', text: 'Click the three-way handshake in the right order', how: 'Start with the client asking to connect (SYN).' }, { id: 'ports', text: 'Match the four ports to their services', how: 'Pick the service for ports 22, 53, 80 and 443, then press Check.' }, { id: 'quiz', text: 'Answer the two subnet questions', how: 'A /24 network has 256 addresses. Think about which IPs share the first three numbers.' }],
+    tea: [
+      { title: 'The three-way handshake', text: `SYN: the client says "can we talk?". SYN-ACK: the server says "yes, and can YOU hear me?". ACK: the client says "loud and clear". Only then does data flow. This is why a port scan can see open ports: an open port answers the SYN with a SYN-ACK, a closed one says no, and a firewalled one stays silent.` },
+      { title: 'Ports are apartment numbers', text: `An IP address finds the building, the port finds the door. 22 is SSH (remote login), 53 is DNS (names to numbers), 80 is HTTP and 443 is HTTPS. There are 65,535 ports. Each open port is a service that could have a bug, so fewer open ports means a smaller attack surface.` },
+      { title: 'Subnets and CIDR', text: `192.0.2.0/24 means the first 24 bits (the first three numbers) are the network, and the last number is the host. So 192.0.2.1 to 192.0.2.254 are neighbors. A /16 has 65,536 addresses, a /24 has 256. Scope documents use ranges like this, so reading CIDR is how you know what is allowed to be scanned.` },
+      { title: 'Why it matters', text: `Every recon tool you will use, nmap, netcat, Wireshark, speaks this language. Know the handshake and you can read a packet capture. Know CIDR and you will never scan a range you are not allowed to touch.` },
+    ],
+    learned: ['TCP connects with SYN, SYN-ACK, ACK.', 'Ports pick the service: 22 SSH, 53 DNS, 80 HTTP, 443 HTTPS.', 'A /24 is 256 addresses sharing the first three numbers.'],
+    hints: ['SYN first, ACK last.', '22 is remote login, 53 is names, 80 and 443 are the web.', 'Same first three numbers means same /24.'],
+    build(ctx) {
+      const { h } = ctx; const order = ['SYN', 'SYN-ACK', 'ACK']; let nextI = 0; const seq = h('div', { class: 'gk-tag', 'data-testid': 'hs-seq' }, 'Sequence: (empty)')
+      const hb = ['ACK', 'SYN', 'SYN-ACK'].map(x => h('button', { class: 'gk-btn ghost', 'data-testid': 'hs-' + x, onclick: () => {
+        if (x !== order[nextI]) { ctx.mistake('hs', `That is not what comes ${nextI === 0 ? 'first' : 'next'}. The client starts by asking to connect.`, 'sass'); return }
+        nextI++; seq.textContent = 'Sequence: ' + order.slice(0, nextI).join(' → '); if (nextI === 3) { ctx.mark('hs'); ctx.result('success', 'Handshake complete', 'Now data can flow.') } } }, x))
+      const P = [[22, 'Remote login (SSH)'], [53, 'DNS (names to IPs)'], [80, 'Web (HTTP)'], [443, 'Secure web (HTTPS)']]; const opts = P.map(p => p[1]).slice().sort(), sels = P.map(p => h('select', { 'data-testid': 'port-' + p[0], style: 'padding:6px;background:#02060a;color:#eafcff;border:1px solid var(--border);border-radius:8px' }, h('option', { value: '' }, 'choose...'), ...opts.map(o => h('option', { value: o }, o))))
+      const pchk = h('button', { class: 'gk-btn', 'data-testid': 'port-check', onclick: () => { const bad = P.filter((p, i) => sels[i].value !== p[1]); if (bad.length) { ctx.mistake('ports', undefined, 'sass'); ctx.result('fault', 'Not yet', `${bad.length} port(s) are wrong or empty.`); return } ctx.mark('ports'); ctx.result('success', 'Ports matched', 'You can read a scan result now.') } }, 'Check ports')
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-tag hot' }, 'Step 1: the TCP handshake'), h('div', { class: 'gk-row' }, hb), seq), h('div', { class: 'gk-lab', style: 'margin-top:8px' }, h('div', { class: 'gk-tag hot' }, 'Step 2: match the ports'), ...P.map((p, i) => h('div', { class: 'gk-row' }, h('span', { class: 'gk-tag' }, 'Port ' + p[0]), sels[i])), pchk), quizBox)
+      ctx.quiz(quizBox, [
+        { q: 'How many addresses are in 192.0.2.0/24?', correct: 2, options: [{ text: '24', why: 'The 24 counts network bits, not addresses.' }, { text: '254', why: 'Usable hosts are 254, but the whole /24 holds 256 addresses.' }, { text: '256', why: 'Yes. 8 host bits gives 2 to the 8th, which is 256 addresses.' }] },
+        { q: 'Which pair is in the SAME /24 network?', correct: 0, options: [{ text: '10.0.0.5 and 10.0.0.200', why: 'Yes. The first three numbers match.' }, { text: '10.0.0.5 and 10.0.1.5', why: 'The third number differs, so these are different /24 networks.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Count the host bits, or compare the first three numbers.') })
+      ctx.result('idle', 'Network lab', 'Start with the handshake.')
+    }
+  })
+
+  /* P5. PROXY */
+  M.push({
+    id: 'proxy', title: 'Sit in the middle (Burp style)', goal: 'Intercept and edit a web request, then see why the server must never trust the browser.', teaches: 'Intercepting proxy, request editing, parameter tampering, server-side validation',
+    job: 'Order up: a pretend shop trusts the price sent by the browser. Use an intercepting proxy to change the price, then fix the server.',
+    intro: `A web proxy like Burp Suite or OWASP ZAP sits between your browser and the website, so you can pause every request, read it, edit it and then send it on. It is the single most useful web testing tool. This is a simulation against ACME's lab shop, which is in scope.`,
+    concepts: ['web-proxies-burp', 'http-deep-dive', 'owasp-top10'],
+    steps: [{ id: 'on', text: 'Turn interception ON and press Buy laptop', how: 'Press the Intercept button, then Buy laptop. The request pauses in the proxy.' }, { id: 'tamper', text: 'Change price=500 to price=1 and press Forward', how: 'Edit the text in the request box, then Forward.' }, { id: 'fix', text: 'Turn on the server-side price check and try the tampered request again', how: 'Press the server price check toggle, then Buy laptop, edit the price, Forward.' }, { id: 'quiz', text: 'Answer the question', how: 'Who should decide the price?' }],
+    tea: [
+      { title: 'What a proxy shows you', text: `Your browser shows a pretty page, but underneath it sends plain text requests: a method, a path, headers and a body. The proxy lets you see that text and change it before the server gets it. The price=500 field looked untouchable on the page, but it is just text you can edit.` },
+      { title: 'Parameter tampering', text: `The shop took the price from the browser and charged $1. The browser is controlled by the user, so anything it sends can be faked, hidden fields, cookies and prices included. Client-side checks are for friendly users, not for security.` },
+      { title: 'The fix', text: `The server must own the price. It looks up the real price from its own database using the item id and ignores whatever the browser claims. After you turned the check on, the same tampered request got a 400 error. The rule: never trust input, always validate on the server.` },
+      { title: 'Your workflow', text: `Real testers: browse the app through the proxy, look at the history, send interesting requests to Repeater to replay them, and tweak one thing at a time. Always inside scope, always with permission. Burp Community is free, and PortSwigger Academy has free labs.` },
+    ],
+    learned: ['A proxy lets you read and edit requests before they reach the server.', 'Anything the browser sends can be faked.', 'The server must validate and own prices, roles and ids.'],
+    hints: ['Intercept first, then Buy.', 'Edit price=500 down to price=1.', 'Server check ON, then repeat the attack.'],
+    build(ctx) {
+      const { h } = ctx; const S = { on: false, check: false, pend: false }
+      const raw = price => `POST /checkout HTTP/1.1\nHost: shop.acme-lab.example\nContent-Type: application/x-www-form-urlencoded\n\nitem=laptop&price=${price}&qty=1`
+      const ta = h('textarea', { 'data-testid': 'px-req', rows: 7, class: 'gk-ed-code', spellcheck: 'false', disabled: true }, '(no request paused)'), out = h('pre', { class: 'gk-ed-out', 'data-testid': 'px-out' })
+      const fwd = h('button', { class: 'gk-btn', 'data-testid': 'px-fwd', disabled: true, onclick: () => {
+        S.pend = false; ta.disabled = true; fwd.disabled = true; const m = /price=(\d+)/.exec(ta.value); const price = m ? +m[1] : 500
+        if (S.check && price !== 500) { out.textContent = '400 Bad Request: price does not match the catalog. The server uses its own price list.'; ctx.mark('fix'); ctx.result('success', 'Rejected', 'The server ignored the browser and validated the price.'); return }
+        if (price < 500) { out.textContent = `200 OK: order placed. Charged $${price} for a $500 laptop.`; ctx.mark('tamper'); ctx.result('fault', 'Free laptop', 'The server trusted the browser price.'); ctx.mistake('px', 'You just bought a $500 laptop for $' + price + '. The server believed the browser.', 'sass'); return }
+        out.textContent = `200 OK: order placed. Charged $${price}.` } }, 'Forward')
+      const buy = h('button', { class: 'gk-btn', 'data-testid': 'px-buy', onclick: () => {
+        if (S.pend) return
+        if (!S.on) { out.textContent = '200 OK: order placed. Charged $500. (Interception is off, so you did not see the request.)'; return }
+        S.pend = true; ta.disabled = false; ta.value = raw(500); fwd.disabled = false; ctx.mark('on'); ctx.result('idle', 'Request paused in the proxy', 'Edit it, then Forward.') } }, 'Buy laptop')
+      const icb = h('button', { class: 'gk-btn ghost', 'data-testid': 'px-int', onclick: () => { S.on = !S.on; icb.textContent = 'Intercept: ' + (S.on ? 'ON' : 'OFF') } }, 'Intercept: OFF')
+      const chk = h('button', { class: 'gk-btn ghost', 'data-testid': 'px-check', onclick: () => { S.check = !S.check; chk.textContent = 'Server price check: ' + (S.check ? 'ON' : 'OFF') } }, 'Server price check: OFF')
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-tag' }, 'ACME lab shop (in scope). Laptop: $500'), h('div', { class: 'gk-row' }, icb, buy, chk), h('div', { class: 'gk-tag hot' }, 'Proxy: paused request'), ta, h('div', { class: 'gk-row' }, fwd), out), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Where should the real price of an item come from?', correct: 1, options: [{ text: 'A hidden field in the page, because users cannot see it', why: 'Hidden does not mean protected. A proxy shows and edits it.' }, { text: 'The server own database, looked up by item id', why: 'Yes. The browser is untrusted, so the server owns the truth.' }, { text: 'JavaScript that checks it before sending', why: 'Client-side checks are skipped by anyone using a proxy.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Who controls the browser?') })
+      ctx.result('idle', 'Proxy lab', 'Turn Intercept on first.')
+    }
+  })
+
+  /* ============ PART 5 (b) ============ */
+  /* P6. JWT */
+  const b64u = s => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  const unb64u = s => { try { return atob(s.replace(/-/g, '+').replace(/_/g, '/')) } catch (e) { return null } }
+  const fakeSig = (data, secret) => { let x = 5381; const t = data + secret; for (let i = 0; i < t.length; i++) x = ((x << 5) + x + t.charCodeAt(i)) >>> 0; return x.toString(16).padStart(8, '0') }
+  M.push({
+    id: 'jwt', title: 'Read and tamper a login token', goal: 'JWTs: decode one, forge a role, and see why the signature check matters.', teaches: 'JWT structure, base64 is not encryption, signature verification, never trusting claims',
+    job: 'Order up: decode a login token, edit the role inside it, and watch a careless server accept it. Then turn on signature checking.',
+    intro: `After you log in, many sites give your browser a token to prove who you are. A JWT (JSON Web Token) is three chunks joined by dots: header, payload, signature. The payload is just text anyone can read. What stops you from editing it is the signature, if the server actually checks it. Lab only, a pretend server.`,
+    concepts: ['apis-sessions-tokens', 'owasp-top10', 'web-proxies-burp'],
+    steps: [{ id: 'dec', text: 'Decode the token and read the payload', how: 'Press Decode. Find the role field.' }, { id: 'forge', text: 'Change the role to admin and send it (verification OFF)', how: 'Edit "role" in the payload box, press Re-encode and send.' }, { id: 'fix', text: 'Turn signature verification ON and send the forged token again', how: 'Toggle verify, then send the forged token. It must be rejected.' }, { id: 'quiz', text: 'Answer the question', how: 'Is base64 encryption?' }],
+    tea: [
+      { title: 'Three chunks, two are readable', text: `header.payload.signature. The header and payload are base64, which is just a way to write text with safe characters. Anyone can decode it with no key at all. You read your own token: name alice, role user. So never put secrets, passwords or personal data in a JWT payload.` },
+      { title: 'Forging a role', text: `You changed role from user to admin, re-encoded it and sent it. The careless server never checked the signature, so it believed you. The payload is a claim, not a fact, until the signature proves it came from the server.` },
+      { title: 'The signature is the whole point', text: `The signature is computed from the header, payload and a secret only the server knows. Change one letter in the payload and the signature no longer matches, so a server that verifies rejects it, which is what happened when you turned verification on. Real bugs here include servers that accept "alg: none" (no signature), weak signing secrets that can be guessed offline, and tokens that never expire.` },
+      { title: 'Defender checklist', text: `Always verify the signature with a strong secret or key, pin the allowed algorithm, set short expiry times, keep tokens out of URLs, check the role again on the server for sensitive actions, and have a way to revoke tokens when something leaks.` },
+    ],
+    learned: ['A JWT payload is readable by anyone, so keep secrets out.', 'The signature is what makes the claims trustworthy.', 'Servers must verify the signature and pin the algorithm.'],
+    hints: ['Decode first.', 'Edit the JSON role value in the payload box.', 'Verification ON makes the forged token fail.'],
+    build(ctx) {
+      const { h } = ctx; const SECRET = 'lab-only-secret', S = { verify: false }
+      const head = b64u('{"alg":"HS256","typ":"JWT"}'), pay = b64u('{"user":"alice","role":"user","exp":1893456000}'), sig = fakeSig(head + '.' + pay, SECRET)
+      const token = `${head}.${pay}.${sig}`
+      const tokEl = h('pre', { class: 'gk-ed-out', 'data-testid': 'jwt-tok', style: 'white-space:pre-wrap;word-break:break-all' }, token)
+      const hdr = h('pre', { class: 'gk-ed-out', 'data-testid': 'jwt-head' }), body = h('textarea', { 'data-testid': 'jwt-pay', rows: 4, class: 'gk-ed-code', style: 'min-height:80px', spellcheck: 'false', disabled: true }), out = h('pre', { class: 'gk-ed-out', 'data-testid': 'jwt-out' })
+      let forged = null
+      const dec = h('button', { class: 'gk-btn', 'data-testid': 'jwt-dec', onclick: () => { hdr.textContent = 'Header: ' + unb64u(head); body.value = unb64u(pay); body.disabled = false; ctx.mark('dec'); ctx.result('idle', 'Decoded', 'No key needed. That is base64, not encryption.') } }, 'Decode')
+      const send = (tok, label) => {
+        const [a, b, c] = tok.split('.'); const p = unb64u(b); let j; try { j = JSON.parse(p) } catch (e) { out.textContent = '400 Bad token: payload is not valid JSON.'; return }
+        if (S.verify && fakeSig(a + '.' + b, SECRET) !== c) { out.textContent = '401 Unauthorized: invalid signature.'; if (j.role === 'admin') { ctx.mark('fix'); ctx.result('success', 'Forgery rejected', 'The signature no longer matches the edited payload.') } return }
+        out.textContent = `200 OK: welcome ${j.user}, role = ${j.role}.` + (j.role === 'admin' ? '\nAdmin panel unlocked.' : '')
+        if (j.role === 'admin' && !S.verify) { ctx.mark('forge'); ctx.result('fault', 'Forged admin', 'The server never checked the signature.'); ctx.mistake('jwt', 'You promoted yourself to admin by editing text. The server believed the claim.', 'sass') } }
+      const reenc = h('button', { class: 'gk-btn', 'data-testid': 'jwt-send', onclick: () => { if (body.disabled) { out.textContent = 'Decode the token first.'; return } forged = `${head}.${b64u(body.value)}.${sig}`; tokEl.textContent = forged; send(forged) } }, 'Re-encode and send')
+      const sendOrig = h('button', { class: 'gk-btn ghost', 'data-testid': 'jwt-orig', onclick: () => send(token) }, 'Send original token')
+      const vt = h('button', { class: 'gk-btn ghost', 'data-testid': 'jwt-verify', onclick: () => { S.verify = !S.verify; vt.textContent = 'Verify signature: ' + (S.verify ? 'ON' : 'OFF') } }, 'Verify signature: OFF')
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-tag hot' }, 'Your login token (pretend server)'), tokEl, h('div', { class: 'gk-row' }, dec, sendOrig, vt), hdr, h('div', { class: 'gk-tag' }, 'Payload (edit me after decoding)'), body, h('div', { class: 'gk-row' }, reenc), out), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Is base64 encoding the same as encryption?', correct: 1, options: [{ text: 'Yes, nobody can read it without a key', why: 'You just read the payload with no key at all.' }, { text: 'No, it is only a way to write text safely. Anyone can decode it', why: 'Yes. Encoding is not secrecy. Only the signature protects integrity.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'You decoded it without any key.') })
+      ctx.result('idle', 'Token lab', 'Press Decode first.')
+    }
+  })
+
+  /* P7. PRIVESC */
+  M.push({
+    id: 'privesc', title: 'Find the easy road to root', goal: 'Audit a Linux box for sudo, SUID and cron mistakes, then harden them.', teaches: 'sudo -l, SUID binaries, world-writable root scripts, privilege escalation defense',
+    job: 'Order up: you are a low-privilege user on a lab server. Find three common misconfigurations that would let you become root, then fix each one.',
+    intro: `Privilege escalation means going from a normal user to root (the all-powerful account). Attackers rarely need a fancy exploit, they just look for sloppy settings. Defenders audit the same places first. This is your own lab box, so you audit and then harden it.`,
+    concepts: ['privilege-escalation-defense', 'least-privilege-zero-trust', 'command-line-essentials'],
+    steps: [{ id: 'sudo', text: 'Check what you may run as root: sudo -l', how: 'Type  sudo -l . Spot the program that can run without a password.' }, { id: 'suid', text: 'Find SUID files: find / -perm -4000', how: 'Type  find / -perm -4000 . One entry does not belong.' }, { id: 'cron', text: 'Read the cron table and find the writable script', how: 'Type  cat /etc/crontab  then  find / -writable -type f .' }, { id: 'f1', text: 'Fix sudo: fix-sudo vim', how: 'Type  fix-sudo vim  to remove the dangerous rule.' }, { id: 'f2', text: 'Fix SUID: chmod u-s /usr/bin/pkg-tool', how: 'Type  chmod u-s /usr/bin/pkg-tool' }, { id: 'f3', text: 'Fix the script: chmod o-w /opt/backup.sh', how: 'Type  chmod o-w /opt/backup.sh' }],
+    tea: [
+      { title: 'sudo rules that hand over root', text: `sudo lets a user run a command as root. The rule  (ALL) NOPASSWD: /usr/bin/vim  looks harmless, but a text editor can launch a shell, and that shell would be root. Many common programs (editors, pagers, find, python) have this "shell escape" trick, so giving them out with sudo is like handing over the keys. Only allow exactly the commands a user needs.` },
+      { title: 'SUID, the sticky root badge', text: `A file with the SUID bit (the s in -rwsr-xr-x) runs with its owner's powers, usually root. passwd and sudo need it. A custom tool like pkg-tool with SUID set is a red flag, because any bug in it becomes a root bug. List them, know why each exists, and remove the bit from anything you cannot justify.` },
+      { title: 'Writable scripts run by root', text: `cron runs jobs on a schedule. This one runs /opt/backup.sh every minute as root, and the script was world-writable. Anyone could append a command and wait for root to run it within a minute. Rule: anything root executes must be owned by root and writable only by root.` },
+      { title: 'Your audit checklist', text: `sudo -l, SUID/SGID files, cron jobs and the scripts they call, world-writable files, passwords in config files, and kernel patch level. Tools like LinPEAS automate it, and defenders run them on their own servers first. Least privilege is the cure for all of it.` },
+    ],
+    learned: ['sudo rules for editors and pagers can give away root.', 'Unexpected SUID files and writable root scripts are classic escalation paths.', 'Anything root runs must be writable by root only.'],
+    hints: ['sudo -l first.', 'The odd SUID file is under /usr/bin.', 'The cron script is in /opt.'],
+    build(ctx) {
+      const { h } = ctx; const S = { sudoBad: true, suidBad: true, writBad: true }
+      const fs = { home: { rookie: { 'notes.txt': 'Audit this lab server. Look for easy roads to root.\n' } }, etc: { crontab: '# m h dom mon dow user command\n* * * * * root /opt/backup.sh\n' }, opt: { 'backup.sh': '#!/bin/bash\ntar czf /backups/site.tgz /var/www\n' }, usr: { bin: { 'pkg-tool': '(binary)' } } }
+      const t = CodeLab.terminal({ fs, welcome: 'Lab server, user rookie. Try: sudo -l', cmds: {
+        sudo: a => { if (a[0] !== '-l') return { err: 'sudo: this lab only supports  sudo -l  (list what you may run)' }; ctx.mark('sudo'); return 'User rookie may run the following commands on lab-server:\n' + (S.sudoBad ? '    (ALL) NOPASSWD: /usr/bin/vim\n' : '') + '    (ALL) /usr/bin/systemctl status ssh' },
+        find: a => { const s = a.join(' ')
+          if (/-perm\s+-4000/.test(s)) { ctx.mark('suid'); return '/usr/bin/passwd\n/usr/bin/sudo\n' + (S.suidBad ? '/usr/bin/pkg-tool   <- custom tool, why is this SUID root?' : '') }
+          if (/-writable/.test(s)) { return S.writBad ? '/opt/backup.sh   (world-writable, run by root cron)' : '(nothing suspicious is writable)' }
+          return { err: 'find: try  find / -perm -4000   or   find / -writable -type f' } },
+        'fix-sudo': a => { if (a[0] !== 'vim') return { err: 'usage: fix-sudo vim' }; S.sudoBad = false; ctx.mark('f1'); return 'Removed the NOPASSWD vim rule from sudoers.' },
+        chmod: a => { const s = a.join(' ')
+          if (s === 'u-s /usr/bin/pkg-tool') { S.suidBad = false; ctx.mark('f2'); return 'SUID bit removed from pkg-tool.' }
+          if (s === 'o-w /opt/backup.sh') { S.writBad = false; ctx.mark('f3'); return 'backup.sh is no longer world-writable.' }
+          return { err: 'chmod: in this lab try  u-s /usr/bin/pkg-tool  or  o-w /opt/backup.sh' } } },
+      onCommand: (line, out, isErr) => { if (!isErr && /^cat\s+\/etc\/crontab$/.test(line)) ctx.mark('cron0') ; if (!isErr && /^find\s+\/\s+-writable/.test(line) && out.includes('backup.sh')) ctx.mark('cron') } })
+      ctx.el.append(h('div', { class: 'gk-lab' }, t.el)); t.focus(); ctx.result('idle', 'Linux audit', 'Start with sudo -l')
+    }
+  })
+
+  /* P8. KERBEROS */
+  M.push({
+    id: 'kerb', title: 'Service accounts under siege (Kerberoasting)', goal: 'Understand Kerberoasting and harden weak service-account passwords.', teaches: 'SPNs, Kerberos service tickets, offline cracking, gMSA, AES, event 4769',
+    job: 'Order up: audit a pretend Active Directory. Find the service accounts a Kerberoast would target, harden them, and spot the attack in the ticket log.',
+    intro: `In a Windows domain, any user can ask for a ticket to talk to a service, and that ticket is encrypted with the service account's password. Kerberoasting means requesting those tickets and cracking the password offline, with nobody watching. It works because service accounts often have weak passwords nobody ever changes. Lab only, and you defend.`,
+    concepts: ['ad-attack-paths-defense', 'windows-active-directory', 'password-cracking-tools'],
+    steps: [{ id: 'find', text: 'List the service accounts (accounts with an SPN)', how: 'Press List service accounts.' }, { id: 'fix', text: 'Harden svc_sql and svc_web (gMSA or a long random password)', how: 'Pick a fix for each weak account and press Apply.' }, { id: 'aes', text: 'Disable RC4 so tickets use AES', how: 'Press the Disable RC4 toggle.' }, { id: 'spot', text: 'Spot the attacker in the ticket log', how: 'Click the user who requested many service tickets with RC4.' }],
+    tea: [
+      { title: 'How the attack works', text: `Any domain user can request a service ticket (event 4769) for any account that has a service principal name, an SPN. Part of that ticket is encrypted with the service account's password hash. An attacker takes the ticket home and guesses passwords offline, so there are no failed logins and no lockouts. A weak password like Summer2020! falls in minutes.` },
+      { title: 'The fixes', text: `Group managed service accounts (gMSA) have 120-character passwords that Windows rotates by itself, so they are uncrackable in practice. Where you cannot use gMSA, use 25 or more random characters. Disable the old RC4 encryption so tickets use AES, which is far slower to crack. Remove accounts nobody needs, and never make a service account a Domain Admin.` },
+      { title: 'How you would catch it', text: `Look at event 4769. One normal user asking for tickets to a dozen different services in one minute, especially with encryption type 0x17 (RC4), is a Kerberoast. Honeypot service accounts that nobody should ever request make a great tripwire.` },
+      { title: 'Why it ties to the AD path', text: `This is one hop in the attack path graph you drew earlier: a cracked service account with too many rights becomes the road to Domain Admin. Hardening this cuts the path at an early, cheap point.` },
+    ],
+    learned: ['Service tickets can be requested by any user and cracked offline.', 'gMSA, long passwords and AES defeat Kerberoasting.', 'Many 4769 events with RC4 from one user is a red flag.'],
+    hints: ['svc_sql and svc_web are the weak ones.', 'gMSA or a 25 plus character password.', 'The attacker asked for 6 tickets in a minute.'],
+    build(ctx) {
+      const { h } = ctx; const A = [{ n: 'svc_sql', pw: 'Summer2020!', age: '5 years', weak: true, fix: '' }, { n: 'svc_web', pw: 'Welcome1', age: '3 years', weak: true, fix: '' }, { n: 'svc_backup', pw: '(gMSA, 120 chars, auto-rotated)', age: '1 day', weak: false, fix: 'ok' }]
+      const S = { rc4: true, listed: false }
+      const box = h('div'), logBox = h('div'), msg = h('div', { class: 'gk-ed-msg' })
+      const LOG = [['bob', 'HTTP/intranet', '0x12', 1], ['alice', 'CIFS/files', '0x12', 1], ['dave', 'MSSQL/db01', '0x17', 1], ['dave', 'HTTP/web02', '0x17', 1], ['dave', 'MSSQL/db02', '0x17', 1], ['dave', 'FTP/old01', '0x17', 1], ['dave', 'HTTP/crm', '0x17', 1], ['dave', 'MSSQL/bi', '0x17', 1], ['carol', 'CIFS/files', '0x12', 1]]
+      const draw = () => { box.replaceChildren(h('div', { class: 'gk-row' }, h('button', { class: 'gk-btn', 'data-testid': 'kb-list', onclick: () => { S.listed = true; ctx.mark('find'); draw() } }, 'List service accounts'), h('button', { class: 'gk-btn ghost', 'data-testid': 'kb-rc4', onclick: () => { S.rc4 = false; ctx.mark('aes'); draw() } }, 'Disable RC4: ' + (S.rc4 ? 'still on' : 'OFF (AES only)'))),
+        S.listed ? h('div', { class: 'gk-lab', style: 'margin-top:8px' }, ...A.map((a, i) => h('div', { class: 'gk-row' }, h('span', { class: 'gk-tag ' + (a.weak && !a.fix ? 'hot' : '') }, `${a.n}  |  pw: ${a.pw}  |  age: ${a.age}`), a.weak && !a.fix ? h('select', { 'data-testid': 'kb-fix-' + i, style: 'padding:6px;background:#02060a;color:#eafcff;border:1px solid var(--border);border-radius:8px', onchange: e => { a.pick = e.target.value } }, h('option', { value: '' }, 'choose fix...'), h('option', { value: 'gmsa' }, 'Convert to gMSA'), h('option', { value: 'long' }, 'Set 25+ random chars'), h('option', { value: 'lock' }, 'Make it a Domain Admin')) : h('span', { class: 'gk-tag', style: 'color:#2ee6a6' }, a.fix === 'ok' ? 'safe' : 'fixed: ' + a.fix))), h('div', { class: 'gk-row' }, h('button', { class: 'gk-btn', 'data-testid': 'kb-apply', onclick: () => {
+          let bad = false; A.forEach(a => { if (a.weak && !a.fix && a.pick) { if (a.pick === 'lock') { ctx.mistake('kb-da', 'Making a service account a Domain Admin turns a stolen password into total takeover. Never do that.', 'sass'); bad = true } else a.fix = a.pick === 'gmsa' ? 'gMSA' : 'long random password' } })
+          if (!bad && A.every(a => !a.weak || a.fix)) { ctx.mark('fix'); ctx.result('success', 'Hardened', 'Both weak accounts are now very hard to crack.') } draw() } }, 'Apply fixes'))) : null) }
+      const lg = () => { logBox.replaceChildren(h('div', { class: 'gk-tag hot' }, 'Event 4769 log (Kerberos service tickets)'), ...LOG.map(l => h('button', { class: 'gk-mission', style: 'text-align:left;padding:6px 10px;margin:2px 0', 'data-testid': 'kb-log-' + l[0], onclick: () => { if (l[0] === 'dave') { ctx.mark('spot'); msg.className = 'gk-ed-msg good'; msg.textContent = 'dave requested 6 different service tickets, all with RC4, in one minute. That is a Kerberoast.' } else { msg.className = 'gk-ed-msg bad'; msg.textContent = `${l[0]} asked for one ticket. Looks like normal use.`; ctx.mistake('kb-log', 'Look for the user asking for many different services fast.') } } }, `${l[0].padEnd(6)} service=${l[1].padEnd(14)} enc=${l[2]}`))) }
+      ctx.el.append(h('div', { class: 'gk-lab' }, box), h('div', { class: 'gk-lab', style: 'margin-top:8px' }, logBox, msg)); draw(); lg(); ctx.result('idle', 'Domain audit', 'Press List service accounts.')
+    }
+  })
+
+  /* P9. DNS TUNNEL */
+  M.push({
+    id: 'dnstun', title: 'Secrets hiding in DNS', goal: 'Spot DNS tunneling (what DNScat2 does) in a query log.', teaches: 'DNS tunneling, long random subdomains, query volume, blocking at the resolver',
+    job: 'Order up: a DNS log hides a tunnel that smuggles data out. Pick the suspicious queries, then choose the right response.',
+    intro: `DNS turns names into IP addresses, and almost every network lets DNS through. Tools like DNScat2 hide data inside DNS queries, so a computer can talk to an attacker even when other traffic is blocked. This is the defender's side: find the tunnel in the log.`,
+    concepts: ['pivoting-tunnels-defense', 'dns-dhcp', 'monitoring-siem'],
+    steps: [{ id: 'spot', text: 'Mark every tunnel query, then press Check', how: 'Look for very long, random-looking subdomains of the same domain.' }, { id: 'quiz', text: 'Choose the right response', how: 'Block at the resolver and investigate the host.' }],
+    tea: [
+      { title: 'DNS as a smuggling route', text: `A normal query looks like www.acme-lab.example. A tunnel packs data into the name, like 4a6f68...x9.t.evil-lab.example. The attacker's DNS server reads the hidden data out of the name and answers with hidden commands. Firewalls often allow DNS freely, so this is a favorite way to slip out.` },
+      { title: 'The tells', text: `Very long labels, random-looking letters and digits, hundreds of queries to one odd domain, unusual record types like TXT, and one host that does far more DNS than its neighbors. In our log six queries to one domain with 40-plus character random names stood out immediately.` },
+      { title: 'Response', text: `Block the domain at your DNS resolver, isolate the host that was talking and investigate it (it already has malware or a tool installed), and use the indicators (the domain, the host, the timestamps) to hunt for other infected machines. Prevention: force all clients through your own resolver, log DNS, alert on length and volume, and use DNS filtering.` },
+      { title: 'Tunnels are not always evil', text: `Some security products and VPN tools use DNS legitimately, so confirm before you panic. The pattern plus an unknown domain is what makes it suspicious.` },
+    ],
+    learned: ['Tunnels hide data in long random DNS names.', 'One host sending hundreds of queries to an odd domain is a red flag.', 'Block at the resolver and investigate the host.'],
+    hints: ['Look at name length.', 'All six use the same parent domain.', 'The answer is block plus investigate.'],
+    build(ctx) {
+      const { h } = ctx
+      const Q = [['09:00:01', '10.0.0.21', 'www.acme-lab.example', 0], ['09:00:02', '10.0.0.30', 'mail.acme-lab.example', 0], ['09:00:03', '10.0.0.44', 'kj29dkd8f7s6a5d4f3g2h1j0k9l8z7x6c5v4.t.evil-lab.example', 1], ['09:00:03', '10.0.0.44', 'p0o9i8u7y6t5r4e3w2q1a2s3d4f5g6h7j8k9.t.evil-lab.example', 1], ['09:00:04', '10.0.0.21', 'cdn.acme-lab.example', 0], ['09:00:04', '10.0.0.44', 'm1n2b3v4c5x6z7l8k9j0h1g2f3d4s5a6q7w8.t.evil-lab.example', 1], ['09:00:05', '10.0.0.30', 'updates.vendor.example', 0], ['09:00:05', '10.0.0.44', 'z9x8c7v6b5n4m3a2s1d0f9g8h7j6k5l4p3o2.t.evil-lab.example', 1], ['09:00:06', '10.0.0.52', 'intranet.acme-lab.example', 0], ['09:00:06', '10.0.0.44', 'e5r4t3y2u1i0o9p8a7s6d5f4g3h2j1k0l9z8.t.evil-lab.example', 1], ['09:00:07', '10.0.0.44', 'q1w2e3r4t5y6u7i8o9p0a1s2d3f4g5h6j7k8.t.evil-lab.example', 1], ['09:00:07', '10.0.0.21', 'login.acme-lab.example', 0]]
+      const sel = new Set(); const rows = h('div', { 'data-testid': 'dt-rows', style: 'font:12px var(--mono)' }), msg = h('div', { class: 'gk-ed-msg', 'data-testid': 'dt-msg' })
+      const draw = () => rows.replaceChildren(...Q.map((q, i) => h('div', { 'data-testid': 'dt-' + i, style: `display:grid;grid-template-columns:70px 90px 1fr 40px;gap:8px;padding:5px 6px;border-bottom:1px solid var(--border);cursor:pointer;${sel.has(i) ? 'background:rgba(255,45,120,.25)' : ''}`, onclick: () => { sel.has(i) ? sel.delete(i) : sel.add(i); draw() } }, h('span', {}, q[0]), h('span', {}, q[1]), h('span', { style: 'word-break:break-all' }, q[2]), h('span', {}, 'len ' + q[2].length))))
+      const chk = h('button', { class: 'gk-btn', 'data-testid': 'dt-check', onclick: () => { const want = Q.map((q, i) => q[3] ? i : -1).filter(i => i >= 0), ok = want.length === sel.size && want.every(i => sel.has(i)); if (ok) { ctx.mark('spot'); msg.className = 'gk-ed-msg good'; msg.textContent = 'All six tunnel queries found: same domain, long random names, one host (10.0.0.44).' } else { msg.className = 'gk-ed-msg bad'; msg.textContent = sel.size < want.length ? 'You missed some. Look for the same ugly parent domain.' : 'Too many marked. A normal long name is not enough, look for random-looking text on one odd domain.'; ctx.mistake('dt', undefined, 'sass') } } }, 'Check my picks')
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-tag hot' }, 'DNS query log. Click the suspicious rows.'), rows, h('div', { class: 'gk-row' }, chk), msg), quizBox); draw()
+      ctx.quiz(quizBox, [{ q: 'You found the tunnel from host 10.0.0.44. What is the best response?', correct: 1, options: [{ text: 'Ignore it, DNS is always harmless', why: 'DNS is a favorite escape route precisely because people ignore it.' }, { text: 'Block the domain at the resolver and isolate and investigate the host', why: 'Yes. Cut the channel, then find out what is running on that machine.' }, { text: 'Turn DNS off for the whole company', why: 'That breaks everything. Targeted blocking is the answer.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Cut the channel without breaking the business.') })
+      ctx.result('idle', 'DNS log', 'Click the rows that look like a tunnel.')
+    }
+  })
+
+  /* P10. FORENSICS */
+  M.push({
+    id: 'forensics', title: 'Catch the fake timestamp', goal: 'Basic forensics: timelines, timestomping and file hashes.', teaches: 'MAC times, timestomping, stat, hashes, evidence handling',
+    job: 'Order up: you are the investigator. Five files were seized from a hacked PC. Use the timeline and stat to find the one with a faked date, then check its hash.',
+    intro: `Digital forensics is detective work on computers. Files carry timestamps: when they were created, modified and changed. Attackers sometimes fake those dates (timestomping) so a malicious file looks old and boring. The trick is that faking leaves a clue. This is a simulated case, and the first rule is look, never touch the original.`,
+    concepts: ['incident-response', 'indicators-of-compromise', 'malware-analysis-basics'],
+    steps: [{ id: 'cd', text: 'Go to the evidence folder: cd case/evidence', how: 'Type  cd case/evidence  then  ls .' }, { id: 'time', text: 'Build a timeline: timeline', how: 'Type  timeline  to list modified and created dates.' }, { id: 'stat', text: 'Inspect the odd file: stat svch0st.exe', how: 'The file whose modified date is BEFORE it was created.' }, { id: 'hash', text: 'Fingerprint it: sha256sum svch0st.exe', how: 'Type  sha256sum svch0st.exe  and compare with known_good.txt.' }, { id: 'quiz', text: 'Answer the question', how: 'Should you analyze the original?' }],
+    tea: [
+      { title: 'Three kinds of time', text: `Files keep a created time, a modified time (content changed) and a changed time (the file entry itself changed, such as a rename or permission change). Attackers use tools to set the visible modified time back years so the malware blends in. That is timestomping.` },
+      { title: 'The tell', text: `svch0st.exe (note the zero, imitating the real svchost.exe) claims it was modified in 2019, but it was created in October 2026. A file cannot be edited before it exists. The metadata contradicts itself, and the change time still shows the recent moment the file was touched. Fake dates are hard to fake perfectly.` },
+      { title: 'Hashes are fingerprints', text: `A SHA-256 hash is a short fingerprint of a file. Change one byte and the hash changes completely. Comparing the hash with known_good.txt showed it does not match any trusted file, and you can search that hash on threat intelligence sites to see if others have seen it.` },
+      { title: 'Evidence rules', text: `Work on a copy, never the original. Hash the original before and after you copy it to prove nothing changed. Write down every step with the time (chain of custody). Collect volatile data like memory before you power anything off. If it might go to court, you must be able to prove you did not alter it.` },
+    ],
+    learned: ['Timestomping fakes modified times, but metadata often contradicts itself.', 'A hash is a fingerprint of a file.', 'Work on a copy and keep notes of every step.'],
+    hints: ['cd case/evidence.', 'Look for modified earlier than created.', 'stat shows all the times of one file.'],
+    build(ctx) {
+      const { h } = ctx
+      const F = { 'report.docx': ['2026-10-11 09:12', '2026-10-01 15:40', '2026-10-11 09:12'], 'invoice.pdf': ['2026-09-30 14:00', '2026-09-30 13:50', '2026-09-30 14:00'], 'svch0st.exe': ['2019-03-14 08:00', '2026-10-30 02:14', '2026-10-30 02:15'], 'notes.txt': ['2026-10-29 17:30', '2026-10-20 10:00', '2026-10-29 17:30'], 'backup.zip': ['2026-10-28 23:00', '2026-10-28 22:55', '2026-10-28 23:00'] }
+      const fs = { home: { rookie: { case: { evidence: Object.assign({ 'known_good.txt': 'Trusted hashes:\nsvchost.exe  9f2c11ab...\nreport.docx  41de7c02...\n' }, Object.fromEntries(Object.keys(F).map(k => [k, '(file contents)']))) } } } }
+      const t = CodeLab.terminal({ fs, welcome: 'Forensics workstation. Evidence is read-only. Try: cd case/evidence', cmds: {
+        timeline: () => { ctx.mark('time'); return 'FILE            MODIFIED          CREATED\n' + Object.entries(F).map(([k, v]) => `${k.padEnd(15)} ${v[0]}  ${v[1]}`).join('\n') + '\n\nA file cannot be modified before it was created. Watch the dates.' },
+        stat: a => { const f = a[0]; if (!F[f]) return { err: `stat: cannot stat '${f || ''}': No such file` }; const v = F[f]; if (f === 'svch0st.exe') ctx.mark('stat'); return `  File: ${f}\nModify: ${v[0]}\nChange: ${v[2]}\n Birth: ${v[1]}` + (f === 'svch0st.exe' ? '\n\nModify is years BEFORE Birth, but Change is recent. Timestomped.' : '') },
+        sha256sum: a => { if (a[0] === 'svch0st.exe') { ctx.mark('hash'); return 'c0ffee1234deadbeef0badc0de99aa11bb22cc33dd44ee55ff6677889900aabb  svch0st.exe\n(not in known_good.txt, so this is not a trusted file)' } return F[a[0]] ? '41de7c02aa55bb66cc77dd88ee99ff00112233445566778899aabbccddeeff00  ' + a[0] : { err: 'sha256sum: ' + a[0] + ': No such file' } } },
+      onCommand: (line, out, isErr) => { if (!isErr && /^cd\s+(\.\/)?case\/evidence\/?$/.test(line)) ctx.mark('cd') } })
+      const quizBox = h('div'); ctx.el.append(h('div', { class: 'gk-lab' }, t.el), quizBox); t.focus()
+      ctx.quiz(quizBox, [{ q: 'What should you do before analyzing a suspicious file from a seized machine?', correct: 1, options: [{ text: 'Open and run it to see what it does', why: 'That could change it, infect you and wreck the evidence.' }, { text: 'Hash the original, make a copy and work on the copy, noting every step', why: 'Yes. Prove the original is untouched and keep a chain of custody.' }, { text: 'Delete it so it cannot spread', why: 'That destroys evidence. Isolate it, do not delete it.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Think like a detective: keep the original pristine.') })
+      ctx.result('idle', 'Forensics desk', 'Type cd case/evidence')
+    }
+  })
+
   return M
 })()

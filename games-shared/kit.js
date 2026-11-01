@@ -231,12 +231,17 @@ const GameKit = (() => {
 
   function start(cfg) {
     const root = cfg.root; root.classList.add('gk-app'); startBackdrop(cfg.theme)
-    let S = { lessonsDone: [], stars: {}, blunders: 0, seenChapters: [] }
+    let S = { lessonsDone: [], stars: {}, blunders: 0, seenChapters: [], quizzes: {}, exams: {} }
     try { const x = JSON.parse(localStorage.getItem(cfg.saveKey) || 'null'); if (x && x.lessonsDone) { S = { ...S, ...x }; if (!x.seenChapters) S.seenChapters = [...new Set(cfg.missions.filter(m => x.lessonsDone.includes(m.id)).map(m => m.chapter))] } } catch (e) { /* fresh */ }
+    S.quizzes = S.quizzes || {}; S.exams = S.exams || {}
     const save = () => { try { localStorage.setItem(cfg.saveKey, JSON.stringify(S)) } catch (e) { /* ignore */ } }
     const mistakeLog = {}, hintUsed = {}
     let current = null, view = { name: 'home' }
     const missions = cfg.missions, NAR = cfg.narrator.name.charAt(0) + cfg.narrator.name.slice(1).toLowerCase()
+    const CK = cfg.checks || null
+    const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]] } return a }
+    const lessonQs = id => ((CK && CK.bank[id]) || []).filter(q => q.t !== 'py' || typeof MiniPy !== 'undefined').map(q => ({ ...q, mid: id }))
+    const examOpen = n => S.lessonsDone.length >= n * CK.every
     const unlocked = i => i === 0 || S.lessonsDone.includes(missions[i - 1].id)
     const nextMission = () => missions.find(m => !S.lessonsDone.includes(m.id))
     const Stars = n => h('span', { class: 'gk-stars' }, [1, 2, 3].map(i => h('span', { class: i <= n ? 'on' : '' }, '★')))
@@ -261,7 +266,7 @@ const GameKit = (() => {
       top.replaceChildren(
         h('a', { href: cfg.home, title: 'Back to the course' }, '⌂'),
         h('button', { class: 'gk-title', onclick: () => go({ name: 'home' }) }, h('span', { class: 'gk-sigil' }, h('i'), h('i'), h('i'), h('i'), h('b'), h('b')), h('span', {}, ...cfg.title)),
-        h('div', { class: 'gk-chap' }, h('span', {}, cm ? (cm.chapter || 'Mission') : 'Mission board'), h('strong', {}, cm ? `Mission ${cm.no}: ${cm.title}` : 'Pick your next stop')),
+        h('div', { class: 'gk-chap' }, h('span', {}, cm ? (cm.chapter || 'Mission') : view.name === 'quiz' ? 'Lesson quiz' : view.name === 'exam' ? 'Checkpoint exam' : 'Mission board'), h('strong', {}, cm ? `Mission ${cm.no}: ${cm.title}` : view.name === 'quiz' ? (missions.find(x => x.id === view.id) || {}).title : view.name === 'exam' ? `Exam ${view.n}` : 'Pick your next stop')),
         h('span', { class: 'gk-sp' }),
         meterEl,
         h('span', { class: 'gk-chip', title: 'Every mistake teaches you something' }, 'Blunders: ' + S.blunders),
@@ -279,7 +284,7 @@ const GameKit = (() => {
       modal.replaceChildren(h('div', { class: 'gk-layer' }, h('div', { class: 'gk-story', role: 'dialog', 'aria-modal': 'true' }, h('div', { class: 'gk-glyph' }, c.icon || '🧬'), h('span', { class: 'gk-eyebrow' }, c.eyebrow), h('h2', {}, c.title), h('div', { class: 'gk-sbody' }, c.paragraphs.map(p => h('p', {}, p))), h('button', { class: 'gk-btn', 'data-testid': 'story-go', onclick: () => modal.replaceChildren() }, (c.button || 'Start') + ' →'))))
     }
     function go(v) {
-      view = v; current = null; meter = null; modal.replaceChildren(); renderTop(); main.replaceChildren(); v.name === 'home' ? home() : mission(v.id, v.stage); window.scrollTo(0, 0)
+      view = v; current = null; meter = null; modal.replaceChildren(); renderTop(); main.replaceChildren(); v.name === 'home' ? home() : v.name === 'quiz' ? quizView(v.id) : v.name === 'exam' ? examView(v.n) : mission(v.id, v.stage); window.scrollTo(0, 0)
       music(true, depth()); if (v.name === 'mission' && v.stage === 'do') chapterCard(missions.find(x => x.id === v.id))
     }
 
@@ -298,7 +303,8 @@ const GameKit = (() => {
         h('p', { class: 'sub' }, n === 3 ? 'Perfect run: no hints, and you broke things on purpose to learn from them.' : 'Stars: 1 for finishing, 1 for no hints or tea peeks, 1 for making at least two different mistakes on purpose.'),
         h('b', {}, 'You can now:'), h('ul', {}, m.learned.map(x => h('li', {}, x))),
         m.concepts && cfg.concepts ? h('div', { class: 'gk-chips' }, m.concepts.map(id => h('a', { href: cfg.concepts + '#c/' + id }, 'Read more: ' + id.replace(/-/g, ' ')))) : null,
-        h('p', {}, h('button', { class: 'gk-btn', 'data-testid': 'next-mission', onclick: () => nx ? go({ name: 'mission', id: nx.id, stage: 'do' }) : go({ name: 'home' }) }, nx ? `Next: Mission ${nx.no}, ${nx.title} →` : 'Back to the missions →')))
+        CK && lessonQs(m.id).length ? h('p', {}, h('button', { class: 'gk-btn', 'data-testid': 'lesson-quiz', onclick: () => go({ name: 'quiz', id: m.id }) }, S.quizzes[m.id] ? `Retake the 3-question quiz (best ${S.quizzes[m.id].best}/3)` : 'Take the 3-question quiz →')) : null,
+        h('p', {}, h('button', { class: 'gk-btn' + (CK && lessonQs(m.id).length ? ' ghost' : ''), 'data-testid': 'next-mission', onclick: () => nx ? go({ name: 'mission', id: nx.id, stage: 'do' }) : go({ name: 'home' }) }, nx ? `Next: Mission ${nx.no}, ${nx.title} →` : 'Back to the missions →')))
     }
 
     function home() {
@@ -310,10 +316,15 @@ const GameKit = (() => {
       const list = h('div', { class: 'gk-missions' }, missions.map((m, i) => {
         const done = S.lessonsDone.includes(m.id), un = unlocked(i)
         const head = m.chapter && m.chapter !== lastChapter ? (lastChapter = m.chapter, h('h3', { class: 'gk-chapter' }, m.chapter)) : null
+        const qz = CK && done && lessonQs(m.id).length ? h('button', { class: 'gk-link', style: 'margin:0 0 6px 56px', 'data-testid': 'quiz-' + m.id, onclick: () => go({ name: 'quiz', id: m.id }) }, S.quizzes[m.id] ? `📝 Retake quiz (best ${S.quizzes[m.id].best}/3)` : '📝 Take the 3-question quiz') : null
+        const exn = CK && (i + 1) % CK.every === 0 ? (i + 1) / CK.every : 0
+        const ex = exn ? (() => { const open = examOpen(exn), ee = S.exams[exn]; return h('button', { class: 'gk-mission gk-exam ' + (ee && ee.pass ? 'done' : ''), disabled: !open, 'data-testid': 'exam-' + exn, onclick: () => go({ name: 'exam', n: exn }) },
+          h('span', { class: 'gk-no' }, open ? '📝' : '🔒'), h('span', {}, h('strong', {}, `Checkpoint exam ${exn}`), h('small', {}, `${CK.size} random questions from every lesson you passed so far.`), !open ? h('em', { class: 'lock' }, `Locked: pass ${exn * CK.every} lessons first.`) : null),
+          h('span', { class: 'right' }, ee ? `best ${ee.best}/${ee.total}` : open ? 'Take it' : '')) })() : null
         return h('div', {}, head, h('button', { class: 'gk-mission ' + (done ? 'done' : ''), disabled: !un, 'data-testid': 'mission-' + m.id, onclick: () => go({ name: 'mission', id: m.id, stage: 'do' }) },
           h('span', { class: 'gk-no' }, done ? '✓' : un ? m.no : '🔒'),
           h('span', {}, h('strong', {}, m.title), h('small', {}, m.goal), !un ? h('em', { class: 'lock' }, `Locked: finish Mission ${i} first.`) : null),
-          h('span', { class: 'right' }, done ? Stars(S.stars[m.id] || 1) : un ? 'Play' : '')))
+          h('span', { class: 'right' }, done ? Stars(S.stars[m.id] || 1) : un ? 'Play' : '')), qz, ex)
       }))
       main.append(hero, list)
     }
@@ -373,6 +384,7 @@ const GameKit = (() => {
         const nx = missions[idx + 1]
         doneEl.replaceChildren(h('div', { class: 'gk-done' }, h('div', {}, h('strong', {}, fresh ? '🎉 You did it!' : '✓ Already done.'), h('p', {}, fresh ? 'Now the juicy part: ' + NAR + ' explains why all of that worked.' : 'Want the tea again, or move on?')),
           h('button', { class: 'gk-btn', 'data-testid': 'spill', onclick: () => go({ name: 'mission', id: m.id, stage: 'tea' }) }, 'Spill the tea →'),
+          CK && lessonQs(m.id).length ? h('button', { class: 'gk-btn ghost', 'data-testid': 'quiz-now', onclick: () => go({ name: 'quiz', id: m.id }) }, '3-question quiz') : null,
           h('button', { class: 'gk-link', onclick: () => nx ? go({ name: 'mission', id: nx.id, stage: 'do' }) : go({ name: 'home' }) }, nx ? 'Skip to the next mission' : 'Back to the missions')))
       }
       function finish() {
@@ -405,6 +417,54 @@ const GameKit = (() => {
     function openWords() {
       modal.replaceChildren(h('div', { class: 'gk-modal' }, h('div', {}, h('h2', {}, 'Words you will meet'), h('p', { style: 'color:var(--text-muted)' }, 'Plain-English meanings. Keep this open in another tab if you like.'),
         cfg.glossary.map(([t, d]) => h('details', {}, h('summary', {}, t), h('p', {}, d))), h('p', {}, h('button', { class: 'gk-btn', onclick: () => modal.replaceChildren() }, 'Close')))))
+    }
+    /* ---- quizzes: 3 questions after a lesson, a big exam every N lessons ---- */
+    function runSet(title, qs, passPct, onDone, again) {
+      let i = 0, right = 0; const wrong = []
+      const box = h('div', { class: 'gk-qz' }); main.append(box)
+      const finish = () => {
+        const pct = Math.round(right / qs.length * 100), pass = pct >= passPct
+        onDone(right, qs.length, pass); sfx(pass ? 'win' : 'lose'); if (pass) burst(16)
+        const nm = nextMission()
+        box.replaceChildren(h('div', { class: 'gk-card gk-hero', 'data-testid': 'qz-score' }, h('h2', {}, pass ? `Passed: ${right} / ${qs.length}` : `Not yet: ${right} / ${qs.length}`), h('p', {}, pass ? 'Nice. That knowledge is sticking.' : `You need ${passPct}% to pass. Read the tea again and retry, the questions change every time.`),
+          wrong.length ? h('div', {}, h('b', {}, 'Review these:'), ...wrong.map(q => h('div', { class: 'gk-q bad', style: 'margin-top:8px' }, h('p', {}, q.q), h('p', { class: 'why' }, 'Answer: ' + (q.t ? q.ex : q.o[q.a]) + '. ' + q.w), h('span', { class: 'gk-chip' }, 'Lesson: ' + ((missions.find(x => x.id === q.mid) || {}).title || '')))), h('p', { class: 'gk-ed-msg' }, 'Weak spots: ' + [...new Set(wrong.map(q => (missions.find(x => x.id === q.mid) || {}).title))].join(', '))) : null,
+          h('p', {}, h('button', { class: 'gk-btn', 'data-testid': 'qz-again', onclick: again }, 'Try again with new questions'), nm ? h('button', { class: 'gk-btn ghost', 'data-testid': 'qz-next-mission', onclick: () => go({ name: 'mission', id: nm.id, stage: 'do' }) }, `Next: Mission ${nm.no} →`) : null, h('button', { class: 'gk-link', 'data-testid': 'qz-board', onclick: () => go({ name: 'home' }) }, 'Back to the board'))))
+        renderTop()
+      }
+      const draw = () => {
+        if (i >= qs.length) return finish()
+        const q = qs[i]; let answered = false
+        const fb = h('div', { class: 'gk-ed-msg', 'data-testid': 'qz-fb' }), nb = h('button', { class: 'gk-btn', 'data-testid': 'qz-next', style: 'display:none', onclick: () => { i++; draw() } }, i === qs.length - 1 ? 'See my score →' : 'Next question →')
+        const settle = (ok, text) => { if (answered) return; answered = true; if (ok) right++; else wrong.push(q); fb.className = 'gk-ed-msg ' + (ok ? 'good' : 'bad'); fb.textContent = (ok ? '✅ Right. ' : '❌ Not quite. ') + text; nb.style.display = ''; sfx(ok ? 'pickup' : 'lose'); if (!ok) { S.blunders++; save(); renderTop() } }
+        let body
+        if (q.t === 'cmd') {
+          const inp = h('input', { class: 'gk-cmd-in', 'data-testid': 'qz-cmd', autocomplete: 'off', spellcheck: 'false', placeholder: 'type the command' })
+          const chk = () => { if (answered) return; const v = inp.value.trim().replace(/\s+/g, ' '), ok = q.ok.some(r => new RegExp(r, q.ci ? 'i' : '').test(v)); inp.disabled = true; settle(ok, ok ? q.w : `You typed: ${v || '(nothing)'}. A correct answer: ${q.ex}. ${q.w}`) }
+          inp.addEventListener('keydown', e => { if (e.key === 'Enter') chk() })
+          body = h('div', {}, h('div', { class: 'gk-cmd' }, h('span', {}, '$'), inp), h('button', { class: 'gk-btn', 'data-testid': 'qz-check', onclick: chk }, 'Check'))
+        } else if (q.t === 'py') {
+          const ta = h('textarea', { class: 'gk-ed-code', 'data-testid': 'qz-py', rows: 3, spellcheck: 'false', placeholder: 'write Python here' })
+          const chk = () => { if (answered) return; const r = MiniPy.run(ta.value), out = (r.out || '').trim(), ok = !r.err && out === q.out.trim(); ta.disabled = true; settle(ok, ok ? q.w : (r.err ? MiniPy.fmtErr(r.err) : `Your output was: ${out || '(nothing)'}`) + `. A correct answer: ${q.ex}. ${q.w}`) }
+          body = h('div', {}, ta, h('button', { class: 'gk-btn', 'data-testid': 'qz-check', onclick: chk }, 'Run and check'))
+        } else {
+          const order = shuffle(q.o.map((_, k) => k)), btns = order.map((k, pos) => h('button', { 'data-testid': 'qz-opt-' + pos, onclick: () => { if (answered) return; const ok = k === q.a; btns.forEach((b, j) => { b.disabled = true; if (order[j] === q.a) b.className = 'right'; else if (j === pos) b.className = 'wrong' }); settle(ok, q.w) } }, q.o[k]))
+          body = h('div', { class: 'gk-opts' }, btns)
+        }
+        box.replaceChildren(h('div', { class: 'gk-qz-bar' }, h('b', {}, title), h('span', { class: 'gk-chip' }, `Question ${i + 1} / ${qs.length}`), h('i', {}, h('u', { style: `width:${i / qs.length * 100}%` }))),
+          h('div', { class: 'gk-q' }, q.t === 'cmd' ? h('span', { class: 'gk-chip' }, 'TERMINAL QUESTION') : q.t === 'py' ? h('span', { class: 'gk-chip' }, 'CODE QUESTION') : null, h('p', { 'data-testid': 'qz-q' }, q.q), body, fb), nb)
+      }
+      draw()
+    }
+    function quizView(id) {
+      const m = missions.find(x => x.id === id), qs = shuffle(lessonQs(id)).slice(0, 3)
+      main.append(h('div', { class: 'gk-mhead' }, h('span', { class: 'gk-no' }, m.no), h('div', { style: 'flex:1' }, h('h2', {}, `Quiz: ${m.title}`), h('p', {}, '3 questions. Pass mark: 2 right. The questions change every time.'))))
+      if (!qs.length) { main.append(h('p', {}, 'No questions for this lesson yet.')); return }
+      runSet(`Lesson ${m.no} quiz`, qs, 66, (r, t, pass) => { const o = S.quizzes[id] || {}; S.quizzes[id] = { best: Math.max(o.best || 0, r), last: r, pass: pass || !!o.pass }; save() }, () => go({ name: 'quiz', id }))
+    }
+    function examView(n) {
+      const pool = S.lessonsDone.flatMap(lessonQs), qs = shuffle(pool).slice(0, CK.size)
+      main.append(h('div', { class: 'gk-mhead' }, h('span', { class: 'gk-no' }, '📝'), h('div', { style: 'flex:1' }, h('h2', {}, `Checkpoint exam ${n}`), h('p', {}, `${qs.length} random questions from the ${S.lessonsDone.length} lessons you passed. Pass mark: 70%. Terminal and code questions are in the mix.`))))
+      runSet(`Exam ${n}`, qs, 70, (r, t, pass) => { const o = S.exams[n] || {}; S.exams[n] = { best: Math.max(o.best || 0, r), total: t, last: r, pass: pass || !!o.pass }; save() }, () => go({ name: 'exam', n }))
     }
     function openHelp() {
       const nm = nextMission()

@@ -96,7 +96,7 @@ const CodeLab = (() => {
     function drawTabs() { tabs.replaceChildren(...tasks.map((t, i) => h('button', { class: 'gk-ed-tab ' + (i === cur ? 'on ' : '') + (done.has(t.id) ? 'ok' : ''), 'data-testid': 'code-task-' + t.id, onclick: () => pick(i) }, (done.has(t.id) ? '✓ ' : '') + (i + 1) + '. ' + t.title))) }
     function pick(i) { cur = i; const t = tasks[i]; ta.value = code[t.id]; desc.textContent = t.desc; exp.textContent = t.expect ? 'Your output should look like:\n' + t.expect : ''; exp.style.display = t.expect ? '' : 'none'; outEl.textContent = ''; msg.textContent = ''; msg.className = 'gk-ed-msg'; hintEl.textContent = ''; drawTabs() }
     function runIt() {
-      const t = tasks[cur], src = ta.value, res = MiniPy.run((prelude ? prelude + '\n' : '') + src, { inputs: t.inputs })
+      const t = tasks[cur], src = ta.value, res = o.runner ? o.runner(src, t) : MiniPy.run((prelude ? prelude + '\n' : '') + src, { inputs: t.inputs })
       let err = res.err; if (err && err.line) err = { ...err, line: Math.max(1, err.line - preLines) }
       outEl.textContent = (res.out || '') + (err ? (res.out && !res.out.endsWith('\n') ? '\n' : '') + MiniPy.fmtErr(err) : '')
       if (o.onRun) o.onRun(t, res, src)
