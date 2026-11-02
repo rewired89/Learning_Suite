@@ -13,6 +13,7 @@
 <div id="app"></div>
 <script src="../../../games-shared/kit.js"></script>
 <script src="missions.js"></script>
+<script src="missions-gaps.js"></script>
 <script src="quizbank.js"></script>
 <script src="readlist.js"></script>
 <script>
@@ -26,7 +27,7 @@ GameKit.start({
   eyebrow: 'AN INTERACTIVE TRADING ADVENTURE',
   tagline: 'MARKETS, RISK, PSYCHOLOGY, TESTING',
   hook: 'Welcome to the trading floor, rookie. Zero experience needed. Place orders, read candles, size your bets, test a strategy, and survive 100 trades, all with pretend money and simulated prices. A grumpy old bear explains everything after you play. EDUCATIONAL ONLY, NOT FINANCIAL ADVICE.',
-  features: ['Ten short missions', 'Paper money only', 'Risk first', 'Not financial advice'],
+  features: ['Twenty-eight short missions', 'Paper money only', 'Risk first', 'Not financial advice'],
   footer: ['PAPER MONEY ONLY', 'EDUCATIONAL ONLY · NOT FINANCIAL ADVICE · ALL PRICES ARE SIMULATED', 'AUTOSAVES IN THIS BROWSER'],
   disclaimer: 'EDUCATIONAL ONLY. NOT FINANCIAL ADVICE. All prices and results in this game are simulated. Trading real money involves a high risk of loss, and most people who trade actively lose money.',
   narrator: { name: 'BEAR', icon: '🐻' },
@@ -36,7 +37,7 @@ GameKit.start({
   readMore: READ_LIST,
   home: '../../games.html',
   concepts: '../../index.html',
-  intro: 'You are the new rookie on a paper-trading desk, and I am Bear, who has watched every boom and every crash and has opinions about both. I will teach you from zero. You play first, I spill the tea after. Ten short missions, every mistake gets explained, and the golden rule of this desk is: protect your money first. All prices are simulated and this is not financial advice.',
+  intro: 'You are the new rookie on a paper-trading desk, and I am Bear, who has watched every boom and every crash and has opinions about both. I will teach you from zero. You play first, I spill the tea after. Twenty-eight short missions, every mistake gets explained, and the golden rule of this desk is: protect your money first. All prices are simulated and this is not financial advice.',
   ending: ' You placed orders, read candles, sized bets, faced your emotions, tested a strategy and survived 100 trades. Remember: this is education, not advice. Most active traders lose money, so keep paper trading and keep your risk small.',
   glossary: [
     ['Paper trading', 'Practicing with pretend money so mistakes cost nothing.'],
@@ -64,17 +65,40 @@ GameKit.start({
     ['Overfitting', 'Tuning a strategy so closely to past data that it fails on new data.'],
     ['Out-of-sample', 'Data the strategy has never seen, used to test it honestly.'],
     ['Monte Carlo', 'Running many random simulations to see the spread of possible outcomes.'],
+    ['Volume', 'How many shares trade in a period. Busy stocks are easier and cheaper to trade.'],
+    ['Liquidity', 'How easily you can trade at a fair price without moving it.'],
+    ['VIX', 'The fear gauge: expected yearly swings of the S&P 500. Divide by 16 for a typical daily move.'],
+    ['RSI', 'A 0 to 100 momentum number. Above 70 is called overbought, below 30 oversold, but trends ignore that.'],
+    ['Bollinger Bands', 'A moving average with bands two standard deviations away. They widen with volatility.'],
+    ['ATR', 'Average true range: the normal daily move in dollars. Used for stops and sizing.'],
+    ['P/E', 'Price divided by earnings per share. What you pay per dollar of yearly profit.'],
+    ['DCF', 'Discounted cash flow: future cash brought back to today\'s money at a discount rate.'],
+    ['Call and put', 'A call is the right to buy at a strike price, a put the right to sell. One contract is 100 shares.'],
+    ['Premium', 'The price you pay for an option. The most a buyer can lose.'],
+    ['Delta, theta, vega', 'How an option price reacts to the stock price, to time passing, and to volatility.'],
+    ['Implied volatility', 'The swings the option market expects. It often collapses after big events (IV crush).'],
+    ['Futures and margin', 'A contract with a fixed size, bought with a small deposit (margin) that controls a big exposure.'],
+    ['Slippage', 'The gap between the price you expected and the price you got.'],
+    ['Z-score', 'How many standard deviations a value is from its average.'],
+    ['Correlation', 'How much two assets move together, from -1 to +1. Lower means better diversification.'],
+    ['Fat tails', 'Extreme days happen far more often than a bell curve says.'],
+    ['Stablecoin', 'A coin aiming to stay at one dollar. The peg can break.'],
   ],
   chapters: {
     'Markets 101': { icon: '📊', eyebrow: 'CHAPTER 1 / MARKETS 101', title: 'Prices, orders and candles.', paragraphs: ['Okay so welcome to the desk, rookie. I am Bear, I have seen it all, and I will tell you the truth up front: most active traders lose money. This game is about not being one of them.', 'You will place your first orders with paper money, read a candlestick, and find a support level. All prices are simulated, and nothing here is financial advice.'], button: 'Open the market' },
-    'Risk first': { icon: '🛡️', eyebrow: 'CHAPTER 2 / RISK FIRST', title: 'Protect the money, then worry about profit.', paragraphs: ['Plot twist: professionals think about how much they can LOSE before they think about how much they can win. The traders who last are the ones who survive their bad streaks.', 'You will size a position, learn why win rate is not enough, do the comeback math on losses, and see what leverage really does.'], button: 'Learn risk' },
-    'Mind and method': { icon: '🧠', eyebrow: 'CHAPTER 3 / MIND AND METHOD', title: 'The hard part is you.', paragraphs: ['Charts are easy. Emotions are not. Fear, greed and revenge destroy more accounts than bad analysis ever will. And even a strategy that looks great on paper can be a mirage.', 'You will face three emotional traps and test a strategy the honest way.'], button: 'Face the traps' },
-    'The finale': { icon: '🏁', eyebrow: 'CHAPTER 4 / THE FINALE', title: 'Survive 100 trades.', paragraphs: ['Twenty traders, one real edge, different bet sizes. Who is still standing?', 'This is the lesson that ties the whole desk together. Press run and watch.'], button: 'Run the experiment' },
+    'Risk first': { icon: '🛡️', eyebrow: 'CHAPTER 3 / RISK FIRST', title: 'Protect the money, then worry about profit.', paragraphs: ['Plot twist: professionals think about how much they can LOSE before they think about how much they can win. The traders who last are the ones who survive their bad streaks.', 'You will size a position, learn why win rate is not enough, do the comeback math on losses, and see what leverage really does.'], button: 'Learn risk' },
+    'Reading charts': { icon: '📈', eyebrow: 'CHAPTER 2 / READING CHARTS', title: 'Pictures in the noise.', paragraphs: ['Okay so indicators and patterns look scientific. Here you test them on random data and see what they really tell you.', 'Spoiler: they describe the past, they do not predict the future.'], button: 'Open the charts' },
+    'Fundamentals and macro': { icon: '🏦', eyebrow: 'CHAPTER 4 / FUNDAMENTALS AND MACRO', title: 'What is it actually worth?', paragraphs: ['The tea on companies and economies: statements, P/E, discounted cash, interest rates and the fear gauge.', 'Be humble, every number here depends on guesses.'], button: 'Read the books' },
+    'Options': { icon: '🎟️', eyebrow: 'CHAPTER 5 / OPTIONS', title: 'Rights, premiums and melting ice.', paragraphs: ['Options are contracts with a clock on them. You can lose the whole premium fast.', 'Paper trade these, and know your max loss first.'], button: 'Open the options chain' },
+    'Portfolio and crypto': { icon: '🧺', eyebrow: 'CHAPTER 7 / PORTFOLIO AND CRYPTO', title: 'Many bets, one account.', paragraphs: ['How positions interact, and the wild west of crypto where transfers cannot be undone.'], button: 'Zoom out' },
+    'Mind and method': { icon: '🧠', eyebrow: 'CHAPTER 6 / MIND AND METHOD', title: 'The hard part is you.', paragraphs: ['Charts are easy. Emotions are not. Fear, greed and revenge destroy more accounts than bad analysis ever will. And even a strategy that looks great on paper can be a mirage.', 'You will face three emotional traps and test a strategy the honest way.'], button: 'Face the traps' },
+    'The finale': { icon: '🏁', eyebrow: 'CHAPTER 8 / THE FINALE', title: 'Survive 100 trades.', paragraphs: ['Twenty traders, one real edge, different bet sizes. Who is still standing?', 'This is the lesson that ties the whole desk together. Press run and watch.'], button: 'Run the experiment' },
   },
   missions: (() => {
-    const ORDER = ['orders', 'candles', 'trend', 'size', 'rr', 'dd', 'lev', 'fomo', 'backtest', 'ruin']
-    const CH = id => (['orders', 'candles', 'trend'].includes(id) ? 'Markets 101' : ['size', 'rr', 'dd', 'lev'].includes(id) ? 'Risk first' : id === 'ruin' ? 'The finale' : 'Mind and method')
-    return ORDER.map((id, i) => { const m = TRADE_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
+    const LV = { 'Markets 101': ['odds', 'orders', 'assets', 'volume', 'candles', 'trend'], 'Reading charts': ['patterns', 'rsi', 'bands'], 'Risk first': ['size', 'rr', 'dd', 'returns', 'lev', 'futures'], 'Fundamentals and macro': ['fundamentals', 'macro', 'fear'], 'Options': ['options', 'greeks'], 'Mind and method': ['fomo', 'journal', 'backtest', 'rules', 'pairs'], 'Portfolio and crypto': ['portfolio', 'crypto'], 'The finale': ['ruin'] }
+    const ORDER = [].concat(...Object.values(LV))
+    const ALL = TRADE_MISSIONS.concat(TRADE_GAPS)
+    return ORDER.map((id, i) => { const m = ALL.find(x => x.id === id); m.no = i + 1; m.chapter = Object.keys(LV).find(k => LV[k].includes(id)); return m })
   })()
 })
 </script>
