@@ -15,6 +15,7 @@
 <script src="missions.js"></script>
 <script src="missions-more.js"></script>
 <script src="missions-micro.js"></script>
+<script src="missions-gaps.js"></script>
 <script src="quizbank.js"></script>
 <script src="readlist.js"></script>
 <script>
@@ -26,7 +27,7 @@ GameKit.start({
   eyebrow: 'AN INTERACTIVE SCIENCE ADVENTURE',
   tagline: 'CHEMISTRY, BIOLOGY, MICROBIOLOGY',
   hook: 'Your first day at the Acheron lab. Zero science needed. Build atoms, grow bacteria, flip genes, and store a 0 or a 1 inside a living bug. A talkative lab rat explains everything after you play.',
-  features: ['Twenty short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
+  features: ['Thirty short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
   chapters: {
     'Chemistry basics': { icon: '⚛️', eyebrow: 'CHAPTER 1 / CHEMISTRY BASICS', title: 'Everything is atoms. Even your coffee.', paragraphs: ['Okay so welcome to the lab, intern. I am Bacillus, I am a rat, and yes, I am the one in charge. Before we touch a single bacterium, we need the tiny building blocks of everything: atoms.', 'You will build one, read the periodic table like a seating chart, make water and salt, and balance a reaction. Zero homework, only clicking. I explain after you play.'], button: 'Build my first atom' },
     'Biology basics': { icon: '🧬', eyebrow: 'CHAPTER 2 / BIOLOGY BASICS', title: 'Atoms walked into a cell.', paragraphs: ['Plot twist: you now know enough chemistry to understand life. Cells are just very busy bags of the stuff you just played with.', 'Next up: what is inside a cell, how DNA stores instructions, how those turn into proteins, and why shape is everything. Same rules, nobody is graded.'], button: 'Open the cell' },
@@ -39,12 +40,12 @@ GameKit.start({
   readMore: READ_LIST,
   home: '../../games.html',
   concepts: '../../index.html',
-  intro: 'You are the new intern at the Acheron lab, and your mission is to store a 0 or a 1 in a living bacterium. But first you need the basics of chemistry and biology, so I am Bacillus, the talkative lab rat, and I will teach you from zero. You play first, I spill the tea after. Twenty short missions, and every mistake gets explained.',
+  intro: 'You are the new intern at the Acheron lab, and your mission is to store a 0 or a 1 in a living bacterium. But first you need the basics of chemistry and biology, so I am Bacillus, the talkative lab rat, and I will teach you from zero. You play first, I spill the tea after. Thirty short missions, and every mistake gets explained.',
   ending: ' You stored a bit in a bug and killed one on purpose. Remember: this is a simulation of the idea, not a lab result.',
   missions: (() => {
-    const ORDER = ['atom', 'periodic', 'bonds', 'ionic', 'balance', 'ph', 'polymer', 'cell', 'osmosis', 'dna', 'dogma', 'fold', 'enzymes', 'punnett', 'grow', 'plasmid', 'operon', 'dials', 'feedback', 'toggle']
-    const CHAPTER = id => (['atom', 'periodic', 'bonds', 'ionic', 'balance', 'ph', 'polymer'].includes(id) ? 'Chemistry basics' : id === 'toggle' ? 'The Acheron finale' : ['grow', 'plasmid', 'operon', 'dials', 'feedback'].includes(id) ? 'Microbiology' : 'Biology basics')
-    const all = BIO_MISSIONS.concat(BIO_MORE, BIO_MICRO)
+    const ORDER = ['atom', 'periodic', 'bonds', 'ionic', 'balance', 'ph', 'polymer', 'solutions', 'equilibrium', 'gibbs', 'organic', 'lipids', 'cell', 'osmosis', 'energy', 'dna', 'replicate', 'dogma', 'fold', 'enzymes', 'punnett', 'crispr', 'grow', 'plasmid', 'operon', 'dials', 'feedback', 'marbles', 'redundancy', 'toggle']
+    const CHAPTER = id => (['atom', 'periodic', 'bonds', 'ionic', 'balance', 'ph', 'polymer', 'solutions', 'equilibrium', 'gibbs', 'organic', 'lipids'].includes(id) ? 'Chemistry basics' : ['toggle', 'marbles', 'redundancy'].includes(id) ? 'The Acheron finale' : ['grow', 'plasmid', 'operon', 'dials', 'feedback'].includes(id) ? 'Microbiology' : 'Biology basics')
+    const all = BIO_MISSIONS.concat(BIO_MORE, BIO_MICRO, BIO_GAPS)
     return ORDER.map((id, i) => { const m = all.find(x => x.id === id); m.no = i + 1; m.chapter = CHAPTER(id); return m })
   })()
 })
