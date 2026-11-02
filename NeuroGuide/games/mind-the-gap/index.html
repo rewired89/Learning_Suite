@@ -14,6 +14,7 @@
 <script src="../../../games-shared/kit.js"></script>
 <script src="missions.js"></script>
 <script src="quizbank.js"></script>
+<script src="readlist.js"></script>
 <script>
 GameKit.start({
   root: document.getElementById('app'),
@@ -25,15 +26,16 @@ GameKit.start({
   eyebrow: 'AN INTERACTIVE NEUROSCIENCE ADVENTURE',
   tagline: 'NEURONS, SYNAPSES, BRAINS, BCI',
   hook: 'Welcome to the brain lab, intern. Zero neuroscience needed. Build a neuron, fire a spike, cross a synapse, and finish by moving a cursor with simulated brain signals. A talkative axon explains everything after you play.',
-  features: ['Thirty-six short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
+  features: ['Forty-five short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
   narrator: { name: 'AXEL', icon: '⚡' },
   fx: ['⚡', '🧠', '✨', '💙', '🔬', '🔌'],
   saveKey: 'mind-the-gap-save-v1',
   checks: { bank: GAME_QUIZ, every: 6, size: 25 },
+  readMore: READ_LIST,
   home: '../../games.html',
   concepts: '../../index.html',
   intro: 'You are the new intern at a brain lab, and your mission is to learn how neurons talk well enough to build a brain-computer interface. I am Axel, the talkative axon, and I will teach you from zero. You play first, I spill the tea after. Nine short missions, and every mistake gets explained.',
-  ending: ' You built a neuron, fired a spike, crossed a synapse and decoded a mind, then you tuned brainwave bands, grew alpha, imagined a hand movement and placed electrodes, then you sampled, filtered, averaged and classified a brain signal, learned the electronics that catch it, and designed your own wearable. Remember: these are simulations of the ideas, not lab results.',
+  ending: ' You built a neuron, fired a spike, crossed a synapse and decoded a mind, then you tuned brainwave bands, grew alpha, imagined a hand movement and placed electrodes, then you sampled, filtered, averaged and classified a brain signal, learned the electronics that catch it, and designed your own wearable, and met the famous BCI paradigms. Remember: these are simulations of the ideas, not lab results.',
   glossary: [
     ['Ion', 'An atom with a charge, because it lost or gained electrons. Positive ions lost electrons, negative ones gained them.'],
     ['Na+ (sodium)', 'The salt ion. Positive. A neuron keeps lots of it outside and lets it rush in to make a spike.'],
@@ -97,6 +99,14 @@ GameKit.start({
     ['Ground plane', 'An unbroken copper sheet on a circuit board that gives signals a short return path and shields them.'],
     ['SPS, DRDY', 'Samples per second. DRDY is the data-ready line that tells the microcontroller a fresh sample is waiting.'],
     ['Noise floor, calibration', 'The noise a board makes with no input, and correcting a known gain error using a test signal.'],
+    ['Neurotransmitter roles', 'Dopamine: reward and wanting. Serotonin: mood and sleep. Acetylcholine: muscles and attention. Noradrenaline: alarm and alertness.'],
+    ['Sleep stages', 'Wake (alpha and beta), N1 (theta), N2 (spindles), N3 (big delta waves), REM (looks like wake).'],
+    ['CAR, Laplacian, CSP', 'Spatial filters that mix channels. CAR subtracts the average, Laplacian subtracts neighbors, CSP learns the best mix to separate two tasks.'],
+    ['Latency', 'The delay between a brain event and the feedback the user sees. Under about 300 ms feels instant.'],
+    ['P300', 'A small bump about 300 ms after a rare, important stimulus. Used in speller BCIs.'],
+    ['SSVEP', 'Steady-state visual evoked potential. Staring at a flicker puts the same frequency into the visual cortex EEG.'],
+    ['Neurofeedback', 'Showing someone a live measure of their own brain activity and rewarding a change. Needs sham controls to judge.'],
+    ['ITR', 'Information transfer rate in bits per minute. Combines number of targets, accuracy and speed.'],
   ],
   chapters: {
     'Meet the neuron': { icon: '🧠', eyebrow: 'CHAPTER 1 / THE NEURON', title: 'One cell, one battery, one shout.', paragraphs: ['Okay so welcome to the lab, intern. I am Axel, an axon with opinions. Everything your brain does starts with one kind of cell, the neuron, and it works like a tiny gossip with a battery.', 'You will find its parts, meet the ions it runs on, charge its battery, and make it fire a spike. No homework, only clicking. I explain after you play.'], button: 'Meet the neuron' },
@@ -106,10 +116,12 @@ GameKit.start({
     'Signal processing': { icon: '📈', eyebrow: 'CHAPTER 5 / SIGNAL PROCESSING', title: 'From squiggles to decisions.', paragraphs: ['Plot twist: the raw EEG is basically unreadable. The magic is the math you put in between. Slice it, filter it, average it and turn it into numbers a computer can decide with.', 'You will sample a wave and meet aliasing, unmix a signal with Fourier, watch frequency change over time, clean it with filters, average out noise, and teach a computer left from right.'], button: 'Open the math lab' },
     'Electronics for BCI': { icon: '🔧', eyebrow: 'CHAPTER 6 / ELECTRONICS FOR BCI', title: 'The hardware that hears a microvolt.', paragraphs: ['Plot twist: the hardest part of a BCI is not the brain, it is catching a signal a million times weaker than a battery without drowning it in hum and noise.', 'You will light an LED with Ohm\'s law, split voltages, build a filter from a resistor and a capacitor, amplify with op-amps, beat the mains hum, turn volts into numbers, fight noise and keep the head safe. All of it in simulations, safety first.'], button: 'Pick up the soldering iron' },
     'Build your wearable': { icon: '🧢', eyebrow: 'CHAPTER 7 / BUILD YOUR WEARABLE', title: 'Put it all in one headset.', paragraphs: ['Plot twist: you now know every block. Time to design the whole machine, from skin to laptop, and prove it tells the truth.', 'You will draw the five blocks, pick the chips, place the electrodes, power it quietly, lay out the board, move the bytes without losing any, and test the build. Education only, never a medical device.'], button: 'Start the build' },
+    'Real BCIs and ethics': { icon: '🎛️', eyebrow: 'CHAPTER 8 / REAL BCIS AND ETHICS', title: 'What people actually build, and how to be honest about it.', paragraphs: ['You have the whole stack. Now see the famous paradigms: spelling with a P300, steering with flicker, training your own alpha, and scoring them fairly in bits per minute.', 'And the part nobody wants to skip: hype, privacy and the duty of care when you touch someone\'s brain data.'], button: 'Meet the real BCIs' },
   },
   missions: (() => {
-    const ORDER = ['neuron', 'ions', 'rest', 'spike', 'synapse', 'sum', 'plasticity', 'regions', 'bci', 'eegwhat', 'bands', 'alpha', 'mu', 'artifacts', 'tentwenty', 'sampling', 'fourier', 'spectro', 'dfilter', 'epoch', 'classify', 'ohm', 'divider', 'rc', 'opamp', 'inamp', 'adc', 'noise', 'safety', 'blueprint', 'chips', 'placement', 'power', 'layout', 'firmware', 'testing']
-    const CH = id => (['neuron', 'ions', 'rest', 'spike'].includes(id) ? 'Meet the neuron' : ['synapse', 'sum', 'plasticity'].includes(id) ? 'Neurons talk' : ['eegwhat', 'bands', 'alpha', 'mu', 'artifacts', 'tentwenty'].includes(id) ? 'Brainwaves and EEG' : ['sampling', 'fourier', 'spectro', 'dfilter', 'epoch', 'classify'].includes(id) ? 'Signal processing' : ['ohm', 'divider', 'rc', 'opamp', 'inamp', 'adc', 'noise', 'safety'].includes(id) ? 'Electronics for BCI' : ['blueprint', 'chips', 'placement', 'power', 'layout', 'firmware', 'testing'].includes(id) ? 'Build your wearable' : 'Brains and BCI')
+    const ORDER = ['neuron', 'ions', 'rest', 'spike', 'synapse', 'transmitters', 'sum', 'plasticity', 'regions', 'bci', 'eegwhat', 'bands', 'alpha', 'mu', 'artifacts', 'tentwenty', 'sleep', 'sampling', 'fourier', 'spectro', 'dfilter', 'spatial', 'epoch', 'classify', 'realtime', 'ohm', 'divider', 'rc', 'opamp', 'inamp', 'adc', 'noise', 'safety', 'blueprint', 'chips', 'placement', 'power', 'layout', 'firmware', 'testing', 'p300', 'ssvep', 'neurofeedback', 'itr', 'ethics']
+    const LV = [[['neuron', 'ions', 'rest', 'spike'], 'Meet the neuron'], [['synapse', 'transmitters', 'sum', 'plasticity'], 'Neurons talk'], [['eegwhat', 'bands', 'alpha', 'mu', 'artifacts', 'tentwenty', 'sleep'], 'Brainwaves and EEG'], [['sampling', 'fourier', 'spectro', 'dfilter', 'spatial', 'epoch', 'classify', 'realtime'], 'Signal processing'], [['ohm', 'divider', 'rc', 'opamp', 'inamp', 'adc', 'noise', 'safety'], 'Electronics for BCI'], [['blueprint', 'chips', 'placement', 'power', 'layout', 'firmware', 'testing'], 'Build your wearable'], [['p300', 'ssvep', 'neurofeedback', 'itr', 'ethics'], 'Real BCIs and ethics']]
+    const CH = id => (LV.find(l => l[0].includes(id)) || [0, 'Brains and BCI'])[1]
     return ORDER.map((id, i) => { const m = NEURO_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
   })()
 })

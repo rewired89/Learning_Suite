@@ -1730,5 +1730,353 @@ const NEURO_MISSIONS = (() => {
     }
   })
 
+  /* ============ EXTRA LESSONS: close the gaps ============ */
+  const seeded = a => { let s = a >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 } }
+  const gz = r => { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()) }
+  const sel2 = (h, id, opts, fn) => h('select', { 'data-testid': id, style: 'padding:6px;background:#02060a;color:#eafcff;border:1px solid var(--border);border-radius:8px;max-width:100%', onchange: e => fn(e.target.value) }, h('option', { value: '' }, 'choose...'), ...opts.map(([v, l]) => h('option', { value: v }, l)))
+
+  /* TRANSMITTERS */
+  M.push({
+    id: 'transmitters', title: 'Meet the brain chemicals', goal: 'Dopamine, serotonin, acetylcholine, noradrenaline, and how caffeine and alcohol nudge an EEG.', teaches: 'Neurotransmitter roles, effects of caffeine and alcohol on EEG bands',
+    job: 'Order up: match four chemical messengers to their jobs, then see what a coffee and a drink do to the brainwave bands.',
+    intro: `Okay so you know neurons talk across the gap with chemicals. Different chemicals do different jobs, like different departments in a gossip network. Dopamine is the hype man, serotonin the mood dial, acetylcholine runs muscles and attention, and noradrenaline is the alarm bell. And because your EEG depends on the brain state, what you drink can shift your bands.`,
+    concepts: ['dopamine', 'serotonin', 'acetylcholine', 'noradrenaline', 'drugs-and-eeg'],
+    steps: [
+      { id: 'match', text: 'Match all four chemicals to their jobs, then press Check', how: 'Dopamine wants and rewards, serotonin mood, acetylcholine muscles and attention, noradrenaline alarm.' },
+      { id: 'coffee', text: 'Give the brain a coffee and read the bands', how: 'Press Caffeine. Watch alpha and beta.' },
+      { id: 'drink', text: 'Now try alcohol and compare', how: 'Press Alcohol. Notice the slow bands.' },
+      { id: 'quiz', text: 'Answer the question', how: 'What should you do before recording?' },
+    ],
+    tea: [
+      { title: 'Four messengers, four jobs', text: `Dopamine is about wanting, motivation and reward prediction, the "this will be good" chemical, not simply pleasure. Serotonin helps regulate mood, sleep and appetite. Acetylcholine drives muscles at the neuromuscular junction and helps attention and learning. Noradrenaline is the alarm bell: alertness, arousal and stress. Real brains use them in overlapping ways, so these are labels for main themes, not rigid boxes.` },
+      { title: 'Chemistry reshapes the EEG', text: `Caffeine tends to make you more alert, and in EEG you often see less alpha and a bit more beta. Alcohol tends to slow the brain: more slow activity such as theta, and changes in alpha. These are general tendencies, they vary by person, dose and timing. Many medicines change EEG too, and that is why clinics ask what you took.` },
+      { title: 'Why BCI builders care', text: `If you calibrate a BCI after a double espresso and use it after a sleepless night, the bands moved and your decoder is wrong. Track caffeine, sleep and time of day in your lab notebook, record at similar times, and recalibrate when conditions change. Alertness changes everything about your baseline.` },
+      { title: 'A safe attitude', text: `This is education, not a guide to taking substances. Do not self-experiment with drugs to alter your EEG. If medication or health is involved, ask a doctor. And remember the take-home: your brain chemistry is part of your signal.` },
+    ],
+    learned: ['Dopamine is reward and motivation, serotonin mood and sleep, acetylcholine muscles and attention, noradrenaline alarm.', 'Caffeine and alcohol shift EEG bands in typical directions.', 'Record conditions in your notebook and recalibrate when they change.'],
+    hints: ['Noradrenaline is the alarm bell.', 'Caffeine lowers alpha, raises beta.', 'Alcohol adds slow activity.'],
+    build(ctx) {
+      const { h, ns } = ctx; const pick = {}
+      const JOBS = [['rew', 'Reward, wanting and motivation'], ['mood', 'Mood, sleep and appetite'], ['mus', 'Muscles and attention'], ['alarm', 'Alarm and alertness']]
+      const TX = [['Dopamine', 'rew'], ['Serotonin', 'mood'], ['Acetylcholine', 'mus'], ['Noradrenaline', 'alarm']]
+      const msg = h('div', { class: 'gk-ed-msg', 'data-testid': 'tr-msg' })
+      const rows = TX.map(([n, k], i) => h('div', { class: 'gk-row' }, h('b', { style: 'min-width:120px' }, n), sel2(h, 'tr-sel-' + i, JOBS, v => { pick[i] = v })))
+      const chk = h('button', { class: 'gk-btn', 'data-testid': 'tr-check', onclick: () => { const bad = TX.filter((t, i) => pick[i] !== t[1]).length; if (bad) { msg.className = 'gk-ed-msg bad'; msg.textContent = `${bad} wrong or empty. Alarm bell: noradrenaline. Hype man: dopamine.`; ctx.mistake('tr', undefined, 'sass') } else { msg.className = 'gk-ed-msg good'; msg.textContent = 'All four match.'; ctx.mark('match') } } }, 'Check')
+      const svg = ns('svg', { viewBox: '0 0 460 150', class: 'gk-svg', style: 'max-height:200px' }), g = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'tr-tag' })
+      svg.append(g)
+      const base = { delta: 1, theta: 1, alpha: 2, beta: 1.2 }, eff = { none: [1, 1, 1, 1], coffee: [.9, .8, .6, 1.6], alcohol: [1.3, 1.8, 1.5, .8] }
+      let cur = 'none'
+      const draw = () => { g.replaceChildren(); Object.keys(base).forEach((b, i) => { const v = base[b] * eff[cur][i]; g.append(ns('rect', { x: 30 + i * 105, y: 125 - v * 38, width: 70, height: v * 38, fill: [ROSE, VIO, CYAN, MINT][i], opacity: .8 }), txt(ns, 40 + i * 105, 143, b + ' ' + v.toFixed(1))) }); tag.textContent = { none: 'Sober baseline', coffee: 'After caffeine: alpha down, beta up', alcohol: 'After alcohol: slow bands up, beta down' }[cur] }
+      const mk = (k, l) => h('button', { class: 'gk-btn ghost', 'data-testid': 'tr-' + k, onclick: () => { cur = k; draw(); if (k === 'coffee') ctx.mark('coffee'); if (k === 'alcohol') ctx.mark('drink') } }, l)
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, ...rows, h('div', { class: 'gk-row' }, chk), msg), h('div', { class: 'gk-lab', style: 'margin-top:8px' }, svg, tag, h('div', { class: 'gk-row' }, mk('none', 'Sober'), mk('coffee', 'Caffeine'), mk('alcohol', 'Alcohol'))), quizBox); draw()
+      ctx.quiz(quizBox, [{ q: 'Why note caffeine and sleep in your EEG lab notebook?', correct: 1, options: [{ text: 'So the notebook looks serious', why: 'It is practical, not decoration.' }, { text: 'They shift your bands, so your baseline and decoder may change between sessions', why: 'Yes. Alertness and substances move the baseline.' }, { text: 'Because EEG cannot be recorded after coffee', why: 'It can, the bands just move.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Think about calibrating on one day and using on another.') })
+      ctx.result('idle', 'Four messengers', 'Match them to their jobs.')
+    }
+  })
+
+  /* SLEEP STAGES */
+  M.push({
+    id: 'sleep', title: 'Read a night of sleep', goal: 'Sleep stages from EEG: wake, N1, N2, N3 and REM.', teaches: 'Sleep stages, delta waves, theta, spindles, REM',
+    job: 'Order up: five 30 second slices of an overnight EEG are mixed up. Name each stage by the shape of its brainwaves.',
+    intro: `Okay so sleep is not one state, it cycles. Awake you see fast, small waves with alpha. Light sleep slows to theta. Deeper sleep adds little bursts called spindles. Deep sleep is dominated by huge slow delta waves. And REM, where you dream, looks surprisingly like being awake. Doctors read exactly these shapes to score a night.`,
+    concepts: ['sleep-stages-eeg', 'frequency-bands', 'delta-theta'],
+    steps: [{ id: 'label', text: 'Name all five traces, then press Check', how: 'Slow and huge is deep sleep. Fast and small is wake or REM.' }, { id: 'quiz', text: 'Answer the question', how: 'Where do you find the biggest, slowest waves?' }],
+    tea: [
+      { title: 'Wake: small and fast', text: `Awake, especially eyes closed, you see alpha at about 10 Hz mixed with faster beta, in small amplitudes. Many different brain areas are busy, so nothing is perfectly in sync and the waves stay small.` },
+      { title: 'N1 and N2: slowing down', text: `N1 is light drowsiness, with theta (4 to 8 Hz) taking over. N2 is real light sleep, with a theta background plus sleep spindles (short bursts around 12 to 15 Hz) and K-complexes. Spindles are believed to help protect sleep and store memories.` },
+      { title: 'N3: the big slow waves', text: `Deep or slow wave sleep is dominated by large delta waves under 4 Hz. Neurons fire in giant synchronized swings, so the EEG amplitude is the biggest of the night. It is the hardest stage to wake from, and important for recovery.` },
+      { title: 'REM: the trickster', text: `In REM the brain is active again and the EEG looks like wake, small and mixed fast, but the body muscles are switched off and the eyes dart. Dreams are most vivid here. Wearable sleep trackers guess stages from movement and heart rate, EEG is the real reference, and a BCI can read sleep stages with a couple of electrodes.` },
+    ],
+    learned: ['Wake has fast, small waves with alpha, N1 has theta, N2 has spindles, N3 has large delta, REM looks like wake.', 'Deep sleep has the biggest amplitudes because neurons sync in slow swings.', 'EEG is the gold standard for sleep staging.'],
+    hints: ['N3 has the biggest slowest waves.', 'N2 has short fast bursts called spindles.', 'REM looks a lot like wake.'],
+    build(ctx) {
+      const { h, ns } = ctx; const r = seeded(4); const pick = {}
+      const order = ['n3', 'wake', 'rem', 'n2', 'n1']
+      const gen = k => i => { const t = i / 300 * 2, n = (r() - .5)
+        if (k === 'wake') return .5 * Math.sin(2 * Math.PI * 10 * t) + .5 * Math.sin(2 * Math.PI * 20 * t + 1) + n * .6
+        if (k === 'n1') return .8 * Math.sin(2 * Math.PI * 6 * t) + n * .4
+        if (k === 'n2') return .6 * Math.sin(2 * Math.PI * 5 * t) + (t > .8 && t < 1.2 ? 1.1 * Math.sin(2 * Math.PI * 13 * t) * Math.sin(Math.PI * (t - .8) / .4) : 0) + n * .3
+        if (k === 'n3') return 2.8 * Math.sin(2 * Math.PI * 1.1 * t) + .6 * Math.sin(2 * Math.PI * 2.4 * t) + n * .3
+        return .45 * Math.sin(2 * Math.PI * 9 * t) + .5 * Math.sin(2 * Math.PI * 17 * t + 2) + n * .7 }
+      const rows = order.map((k, i) => { const svg = ns('svg', { viewBox: '0 0 460 80', class: 'gk-svg', style: 'max-height:90px' }); svg.append(ns('line', { x1: 0, x2: 460, y1: 40, y2: 40, stroke: DIM }), ns('polyline', { fill: 'none', stroke: CYAN, 'stroke-width': 1.5, points: Array.from({ length: 301 }, (_, j) => `${j / 300 * 450 + 5},${40 - gen(k)(j) * 10}`).join(' ') }))
+        return h('div', {}, h('div', { class: 'gk-row' }, h('b', {}, 'ABCDE'[i]), sel2(h, 'sl-sel-' + 'ABCDE'[i], [['wake', 'Wake'], ['n1', 'N1 (drowsy)'], ['n2', 'N2 (light sleep)'], ['n3', 'N3 (deep sleep)'], ['rem', 'REM (dreaming)']], v => { pick[k] = v })), svg) })
+      const msg = h('div', { class: 'gk-ed-msg', 'data-testid': 'sl-msg' })
+      const chk = h('button', { class: 'gk-btn', 'data-testid': 'sl-check', onclick: () => { const bad = order.filter(k => pick[k] !== k).length; if (bad) { msg.className = 'gk-ed-msg bad'; msg.textContent = `${bad} wrong or empty. Biggest and slowest is N3. Short bursts mean N2. Wake and REM are both small and fast, REM is a bit more jumbled.`; ctx.mistake('sl', undefined, 'sass') } else { msg.className = 'gk-ed-msg good'; msg.textContent = 'All five staged correctly.'; ctx.mark('label') } } }, 'Check')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, ...rows, h('div', { class: 'gk-row' }, chk), msg), quizBox)
+      ctx.quiz(quizBox, [{ q: 'In which sleep stage do you see the largest, slowest EEG waves?', correct: 1, options: [{ text: 'REM', why: 'REM looks like being awake.' }, { text: 'N3, deep slow wave sleep', why: 'Yes. Huge synchronized delta swings under 4 Hz.' }, { text: 'Wake with eyes open', why: 'That one is fast and small.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Delta is under 4 Hz.') })
+      ctx.result('idle', 'Five sleep slices', 'Name each one.')
+    }
+  })
+
+  /* SPATIAL FILTERS */
+  M.push({
+    id: 'spatial', title: 'Filter in space, not time', goal: 'Common average reference, Laplacian and CSP: use many electrodes to cancel noise and sharpen a source.', teaches: 'CAR, Laplacian, CSP, common noise vs local signal',
+    job: 'Order up: eight electrodes share one big drifting noise, but the brain rhythm under C3 is local. Combine the channels to clean it.',
+    intro: `Okay so so far we filtered each channel over time. Spatial filters mix channels together instead. Common average reference (CAR) subtracts the average of all channels, so noise that hits every channel the same way disappears. A Laplacian subtracts the nearby neighbors, so only the local source remains. CSP goes further and learns the best mix for telling two tasks apart.`,
+    concepts: ['spatial-filters', 'artifact-removal', 'mu-beta-rhythm'],
+    steps: [
+      { id: 'car', text: 'Apply CAR and watch the common noise at C3 collapse', how: 'Press "CAR". Look at the common noise number.' },
+      { id: 'lap', text: 'Apply the Laplacian and watch leakage from far away shrink', how: 'Press "Laplacian at C3". Look at the leakage number.' },
+      { id: 'csp', text: 'Press "Learn a CSP filter" and compare how well it separates left from right', how: 'Compare the variance bars.' },
+      { id: 'quiz', text: 'Answer the question', how: 'What does CAR remove?' },
+    ],
+    tea: [
+      { title: 'Same noise everywhere: subtract it', text: `Drift, hum and a shaky reference electrode hit all channels together. The average of all channels is mostly that common noise, so subtracting it (CAR) removes it, and the local rhythm stays. Common noise at C3 fell from 30 to about 1.5 µV. Careful: if one channel is very noisy it pollutes the average and spreads to all the others.` },
+      { title: 'Laplacian: only the neighbors', text: `Subtract the average of the four nearest neighbors from C3 and you cancel everything that is broad and smooth, including signals from far away that spread through the skull by volume conduction. What remains is the narrow local source under C3. That is why motor imagery BCIs love small Laplacian derivations.` },
+      { title: 'CSP: learn the best mix', text: `Common Spatial Patterns is a smart spatial filter learned from labeled trials. It finds a mix of channels whose variance (band power) is highest for left-hand imagery and lowest for right-hand imagery. The bars show the raw channel separating the classes weakly (1.0 vs 0.6) and the CSP component strongly (1.0 vs 0.15). It is a classic tool for motor imagery.` },
+      { title: 'More channels, more power', text: `Spatial filtering is why more electrodes help even when you only care about one spot: the extra channels let you cancel noise and isolate sources. With only one or two channels you cannot do any of this, which is a limit of headband-style devices.` },
+    ],
+    learned: ['CAR subtracts the average of all channels to remove common noise.', 'A Laplacian subtracts neighbors to isolate the local source.', 'CSP learns the channel mix that best separates two tasks.'],
+    hints: ['Common noise is the same on every channel.', 'Far-away leakage is broad.', 'CSP uses labeled trials.'],
+    build(ctx) {
+      const { h, ns } = ctx; let mode = 'raw'; const seen = {}
+      const svg = ns('svg', { viewBox: '0 0 460 180', class: 'gk-svg', style: 'max-height:260px' }), line = ns('polyline', { fill: 'none', stroke: CYAN, 'stroke-width': 2.2 }), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'sp-tag' }), tag2 = h('span', { class: 'gk-tag', 'data-testid': 'sp-tag2' }), csp = h('div', { class: 'gk-row', 'data-testid': 'sp-csp' })
+      svg.append(txt(ns, 6, 12, 'signal at C3'), ns('line', { x1: 0, x2: 460, y1: 95, y2: 95, stroke: DIM }), line)
+      const common = { raw: 30, car: 1.5, lap: 1 }, leak = { raw: 40, car: 40, lap: 5 }
+      const draw = () => { const k = mode, amp = k === 'raw' ? 30 : 5
+        line.setAttribute('points', Array.from({ length: 231 }, (_, i) => { const t = i / 230; return `${i * 2},${95 - (k === 'raw' ? 30 * Math.sin(2 * Math.PI * .8 * t + 1) * .9 : 0) - 5 * Math.sin(2 * Math.PI * 10 * t * 1.0 * 1.5) * 4 - (k === 'car' ? 3 : 0) * Math.sin(2 * Math.PI * 3 * t)}` }).join(' '))
+        tag.textContent = `View: ${{ raw: 'raw channel', car: 'after CAR', lap: 'after Laplacian' }[k]} | common noise at C3: ${common[k]} µV | leakage from far sources: ${leak[k]}%`
+        tag2.textContent = 'Local mu rhythm (5 µV, 10 Hz) is what we want to keep' }
+      const mk = (k, l) => h('button', { class: 'gk-btn ghost', 'data-testid': 'sp-' + k, onclick: () => { mode = k; draw(); if (k === 'car') ctx.mark('car'); if (k === 'lap') ctx.mark('lap') } }, l)
+      const cspBtn = h('button', { class: 'gk-btn', 'data-testid': 'sp-csp-btn', onclick: () => { csp.replaceChildren(h('span', { class: 'gk-tag', style: 'border-color:#ff7a90' }, 'Raw C3 variance: left 1.0, right 0.6 (weak difference)'), h('span', { class: 'gk-tag', style: 'border-color:#2ee6a6' }, 'CSP component variance: left 1.0, right 0.15 (strong difference)')); ctx.mark('csp') } }, 'Learn a CSP filter')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), tag2, h('div', { class: 'gk-row' }, mk('raw', 'Raw'), mk('car', 'CAR'), mk('lap', 'Laplacian at C3'), cspBtn), csp), quizBox); draw()
+      ctx.quiz(quizBox, [{ q: 'Which noise does a common average reference (CAR) remove best?', correct: 0, options: [{ text: 'Noise that hits every channel about equally, like a drifting reference', why: 'Yes. It is in the average, so subtracting the average removes it.' }, { text: 'Noise on one electrode only', why: 'That noise stays, and even leaks into the average.' }, { text: 'The 10 Hz brain rhythm', why: 'The local rhythm is what we want to keep.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Common means the same on all channels.') })
+      ctx.result('idle', 'Raw channel', 'Press CAR.')
+    }
+  })
+
+  /* REAL-TIME LOOP */
+  const RT = { win: 1000, proc: 20, radio: 60, disp: 16 }
+  M.push({
+    id: 'realtime', title: 'Beat the latency budget', goal: 'The real-time BCI loop: window, processing, radio and display add up to feedback delay.', teaches: 'Latency budget, window length vs accuracy, real-time loop',
+    job: 'Order up: a cursor must feel instant, under about 300 ms. Tune the window, the processing, the radio and the display, and watch the accuracy trade-off.',
+    intro: `Okay so a real BCI is a loop: record, window, process, decode, send, draw, repeat. The user sees the result only after all of that, and feedback that arrives late feels sluggish and makes the brain harder to train. Latency (delay) is the budget you must spend carefully. Short windows react fast but decode worse, long windows decode well but feel slow.`,
+    concepts: ['realtime-loop', 'classification', 'firmware-streaming'],
+    steps: [
+      { id: 'fast', text: 'Get total latency at or under 300 ms while keeping accuracy at 80% or more', how: 'Window around 400 ms, with small processing, radio and display times.' },
+      { id: 'slow', text: 'Break it: push the latency over 1,000 ms and feel the lag', how: 'Raise the window, processing or radio time.' },
+      { id: 'short', text: 'Squeeze the window under 200 ms and watch the accuracy fall', how: 'Slide the window down.' },
+      { id: 'quiz', text: 'Answer the question', how: 'What is the trade-off in window length?' },
+    ],
+    tea: [
+      { title: 'Everything adds up', text: `Total delay is about half the window (the newest sample is already half a window old on average) plus the time to compute, the radio hop, and the screen update. With a 400 ms window, 20 ms of processing, 30 ms of radio and 16 ms of display, you land near 266 ms. Every stage matters, even a laggy screen.` },
+      { title: 'Accuracy needs data', text: `A longer window averages more signal and noise, so the decoder is more accurate. At 400 ms accuracy was around 80 percent, at 100 ms much lower, and it approaches the ceiling near 1 second. So the trade-off: fast and twitchy, or slow and sure. Games and cursors choose speed, spellers choose accuracy.` },
+      { title: 'Why latency hurts learning', text: `The brain learns from feedback, and feedback that arrives hundreds of milliseconds late is hard to link to the thought that caused it. That is why neurofeedback and cursor control aim for well under half a second. Jitter, when the delay changes randomly, is even worse than a steady delay.` },
+      { title: 'Practical tricks', text: `Use overlapping windows (update every 100 ms with a 500 ms window), keep the processing light, use a fast radio mode, avoid heavy graphics, and measure the real end-to-end delay with a test pulse. You cannot improve what you do not measure.` },
+    ],
+    learned: ['Latency is about half a window plus processing, radio and display time.', 'Longer windows give better accuracy but more lag.', 'Late feedback makes the brain harder to train.'],
+    hints: ['400 ms window gives around 80 percent.', 'Over 1,000 ms feels laggy.', 'Under 200 ms the accuracy drops.'],
+    build(ctx) {
+      const { h } = ctx
+      Object.assign(RT, { win: 1000, proc: 20, radio: 60, disp: 16 })
+      const tag = h('span', { class: 'gk-tag hot', 'data-testid': 'rt-tag' }), tag2 = h('span', { class: 'gk-tag hot', 'data-testid': 'rt-tag2' }), bar = h('div', { style: 'height:16px;background:#0a101c;border:1px solid var(--border);border-radius:8px;overflow:hidden' }, h('div', { 'data-testid': 'rt-bar', style: 'height:100%;width:0;background:#2ee6a6' }))
+      const draw = () => { const lat = RT.win / 2 + RT.proc + RT.radio + RT.disp, acc = 50 + 45 * (1 - Math.exp(-RT.win / 350))
+        tag.textContent = `Latency = ${RT.win / 2} (half window) + ${RT.proc} (processing) + ${RT.radio} (radio) + ${RT.disp} (display) = ${lat.toFixed(0)} ms | ${lat <= 300 ? 'feels instant' : lat <= 600 ? 'noticeable lag' : 'sluggish'}`
+        tag2.textContent = `Decoder accuracy with a ${RT.win} ms window: ${acc.toFixed(0)}%`
+        bar.firstChild.style.width = Math.min(100, lat / 1200 * 100) + '%'; bar.firstChild.style.background = lat <= 300 ? '#2ee6a6' : lat <= 600 ? '#ffd166' : '#ff4d6d'
+        if (lat <= 300 && acc >= 80) ctx.mark('fast'); if (lat >= 1000) ctx.mark('slow'); if (RT.win < 200) ctx.mark('short'); ctx.refresh() }
+      const sl4 = (id, lab, min, max, step, k) => h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, lab), slider(h, id, min, max, step, RT[k], v => { RT[k] = v; draw() }))
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, tag, bar, tag2, h('div', { class: 'gk-row' }, sl4('rt-win', 'Window length (ms)', 100, 2000, 50, 'win'), sl4('rt-proc', 'Processing (ms)', 5, 400, 5, 'proc')), h('div', { class: 'gk-row' }, sl4('rt-radio', 'Radio hop (ms)', 10, 400, 10, 'radio'), sl4('rt-disp', 'Display (ms)', 8, 120, 2, 'disp'))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'You shorten the analysis window from 1 second to 200 ms. What do you trade?', correct: 1, options: [{ text: 'Lower latency and higher accuracy', why: 'Less data means less accuracy, not more.' }, { text: 'Lower latency, but lower decoder accuracy', why: 'Yes. Short windows react fast but have less signal to work with.' }, { text: 'Nothing, it is free', why: 'There is always a price.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Less data per decision.') })
+      draw(); ctx.result('idle', '1 second window', 'Slide the window down.')
+    }
+  })
+
+  /* P300 SPELLER */
+  let P3N = 0
+  M.push({
+    id: 'p300', title: 'Spell with your brain (P300)', goal: 'The P300 speller: flash rows and columns, average the response, pick the letter.', teaches: 'P300, oddball, averaging flashes, accuracy vs speed',
+    job: 'Order up: you stare at a letter while rows and columns flash. The brain gives a P300 bump when YOUR letter flashes. Choose how many repeats to average, and see accuracy against speed.',
+    intro: `Okay so the P300 speller is a famous BCI. A 6 by 6 grid of letters flashes row by row and column by column. You focus on one letter. When your letter's row or column flashes, it is a rare, important event for you, so about 300 ms later your EEG shows a small bump, the P300. The computer averages the responses of every row and column and picks the biggest. That is the epoch averaging you already know.`,
+    concepts: ['p300-speller', 'epoching-averaging', 'information-transfer-rate'],
+    steps: [
+      { id: 'few', text: 'Spell the target letter with only 1 repeat and see how reliable it is', how: 'Leave repeats at 1 and press "Spell". It often guesses wrong.' },
+      { id: 'many', text: 'Raise the repeats to 10 or more and spell a letter correctly', how: 'Slide repeats to 10, press "Spell" until you get it right.' },
+      { id: 'speed', text: 'Read how long one letter takes at high repeats', how: 'Look at the seconds per letter.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Why average?' },
+    ],
+    tea: [
+      { title: 'The oddball effect', text: `A rare event you care about triggers a P300, a positive bump about 300 ms after the stimulus. Out of six rows, only one contains your letter, so that flash is the rare, meaningful one. Every other flash is boring. The brain's response difference is what the decoder looks for.` },
+      { title: 'Averaging rescues a tiny bump', text: `A single P300 is only a few microvolts under much bigger noise, just like the lesson on averaging. With 1 repeat the winner is often wrong. With 10 repeats, noise dropped by over 3 times and the right row and column win most of the time. Each flash is an epoch, and you average the epochs belonging to the same row or column.` },
+      { title: 'Accuracy costs time', text: `A full pass flashes 12 times (6 rows and 6 columns), about 2 seconds with typical timing. Ten repeats is about 20 seconds for a single letter. That is the speed versus accuracy trade-off. Spellers help people who cannot speak or move, for whom even a few letters a minute is a huge win.` },
+      { title: 'Honest limits', text: `Tired, distracted or movement-impaired users produce weaker P300s, so accuracy varies a lot between people and days. Good systems adapt the number of repeats on the fly, stopping early when one choice clearly wins. It is the same classifier honesty lesson: test on new sessions.` },
+    ],
+    learned: ['A P300 is a bump about 300 ms after a rare, important flash.', 'Averaging more repeats makes the choice more accurate but slower.', 'A speller picks the row and column with the biggest response.'],
+    hints: ['Raise the repeats.', 'Press Spell several times.', 'Each repeat adds 12 flashes.'],
+    build(ctx) {
+      const { h } = ctx; let reps = 1; const target = 'N'
+      const GRID = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789_'.slice(0, 36).split('')
+      const tag = h('span', { class: 'gk-tag hot', 'data-testid': 'p3-tag' }), out = h('pre', { class: 'gk-ed-out', 'data-testid': 'p3-out' }), grid = h('div', { style: 'display:grid;grid-template-columns:repeat(6,34px);gap:4px' })
+      const tIdx = GRID.indexOf(target), tr = Math.floor(tIdx / 6), tc = tIdx % 6
+      GRID.forEach((c, i) => grid.append(h('div', { style: `text-align:center;padding:6px 0;border:1px solid ${i === tIdx ? '#ffd166' : 'var(--border)'};border-radius:6px;${i === tIdx ? 'background:rgba(255,209,102,.25)' : ''}` }, c)))
+      const info = () => { tag.textContent = `Target letter: ${target} (gold) | repeats averaged: ${reps} | flashes: ${reps * 12} | time per letter about ${(reps * 12 * .175).toFixed(0)} seconds`; ctx.refresh(); if (reps >= 10 && reps * 12 * .175 >= 20) ctx.mark('speed') }
+      const spell = h('button', { class: 'gk-btn', 'data-testid': 'p3-spell', onclick: () => {
+        P3N++; const r = seeded(31 + P3N * 7), score = n => { let s = 0; for (let i = 0; i < reps; i++) s += gz(r) * 1.0 + (n ? .8 : 0); return s / reps }
+        const rows = Array.from({ length: 6 }, (_, i) => score(i === tr)), cols = Array.from({ length: 6 }, (_, i) => score(i === tc))
+        const br = rows.indexOf(Math.max(...rows)), bc = cols.indexOf(Math.max(...cols)), got = GRID[br * 6 + bc], okk = got === target
+        out.textContent = `Row scores: ${rows.map(v => v.toFixed(1)).join(' ')}\nColumn scores: ${cols.map(v => v.toFixed(1)).join(' ')}\nThe computer picks ${got}. ${okk ? 'Correct!' : 'Wrong, the target was ' + target + '.'}`
+        if (reps <= 1) ctx.mark('few'); if (reps >= 10 && okk) { ctx.mark('many'); ctx.result('success', 'Letter ' + target, 'Ten averaged repeats found the P300 reliably.') } else if (!okk) ctx.mistake('p3', undefined, 'sass'); info() } }, 'Spell')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, grid, tag, h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Repeats averaged (1 to 15)'), slider(h, 'p3-n', 1, 15, 1, 1, v => { reps = v; info() })), spell), out), quizBox); info()
+      ctx.quiz(quizBox, [{ q: 'Why does a P300 speller average several repeats of each row and column?', correct: 0, options: [{ text: 'One P300 is tiny under big noise, averaging makes it stand out', why: 'Yes. Signal repeats, noise cancels.' }, { text: 'To make flashes brighter', why: 'Brightness is not the point.' }, { text: 'To slow the user down', why: 'It costs time, it is not a goal.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Remember the epoch averaging lesson.') })
+      ctx.result('idle', 'Target N', 'Press Spell with 1 repeat.')
+    }
+  })
+
+  /* SSVEP */
+  M.push({
+    id: 'ssvep', title: 'Flicker your way to control (SSVEP)', goal: 'Steady-state visual evoked potentials: staring at a flickering light shows its frequency in your EEG.', teaches: 'SSVEP, flicker frequency in the spectrum, window length vs reliability',
+    job: 'Order up: four buttons flicker at different speeds. Stare at one and the same frequency appears in the back of your head. Decode which one, then fight noise with a longer window.',
+    intro: `Okay so here is a BCI that works almost too well. If you stare at a light flickering at 12 Hz, your visual cortex (at O1, Oz, O2) starts to oscillate at 12 Hz too, plus its harmonics. Give each button a different flicker rate and the one with the biggest peak in your spectrum is the one you are looking at. This is the Fourier lesson used as a button.`,
+    concepts: ['ssvep', 'fft-psd', 'alpha-rhythm'],
+    steps: [
+      { id: 'look', text: 'Look at the 12 Hz button and record 2 seconds', how: 'Press "Look at 12 Hz", then "Record". The 12 Hz bar wins.' },
+      { id: 'noisy', text: 'Turn the noise up and use a short window to see the decoder fail', how: 'Move the noise slider to high and the window to 1 second, then Record several times.' },
+      { id: 'long', text: 'Use a window of 4 seconds or more to make it reliable again', how: 'Raise the window length, and Record.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Where on the head do you place electrodes?' },
+    ],
+    tea: [
+      { title: 'The brain follows the flicker', text: `The visual cortex responds to a flickering light at the same frequency, so a 12 Hz flicker gives a clear 12 Hz peak in the EEG, plus some at 24 Hz. Different targets get different rates (here 8, 10, 12 and 15 Hz), and the decoder just checks which of those four frequencies has the biggest power. No training to speak of, which is why SSVEP is the fastest BCI.` },
+      { title: 'Why the window matters', text: `Frequency detail is 1 over the record length, so a longer window has a sharper peak and averages more noise. At high noise with a 1 second window the decoder confused neighbors. With 4 seconds the right peak won nearly every time. Speed against reliability, again.` },
+      { title: 'Where to place electrodes', text: `The response is strongest over the visual cortex at the back: O1, Oz, O2, with Pz as a backup, from the placement lesson. A forehead headband cannot do SSVEP well. Use a good reference and keep contact low-impedance.` },
+      { title: 'Watch out', text: `Flicker at certain rates can trigger seizures in people with photosensitive epilepsy, and prolonged staring is tiring. Use safe frequencies, short sessions, screen-based stimuli with proper timing, and never test it on someone with a history of seizures. Also remember SSVEP only works if the user can look at things, it needs eye control.` },
+    ],
+    learned: ['Staring at a flicker puts that frequency into the visual cortex EEG.', 'The decoder picks the target frequency with the biggest power.', 'Longer windows make SSVEP decoding more reliable.'],
+    hints: ['Choose 12 Hz then Record.', 'High noise and 1 second breaks it.', 'Four seconds or more fixes it.'],
+    build(ctx) {
+      const { h, ns } = ctx; let target = 12, noise = 1, T = 2, run = 0
+      const F = [8, 10, 12, 15]
+      const svg = ns('svg', { viewBox: '0 0 460 190', class: 'gk-svg', style: 'max-height:260px' }), g = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'ss-tag' }), msg = h('div', { class: 'gk-ed-msg', 'data-testid': 'ss-msg' })
+      svg.append(g)
+      const show = (amps, win) => { g.replaceChildren(txt(ns, 6, 12, 'power at each target frequency')); F.forEach((f, i) => { const v = amps ? amps[i] : 0, hh = Math.min(140, v * 70); g.append(ns('rect', { x: 40 + i * 105, y: 165 - hh, width: 60, height: hh, fill: amps && win === i ? '#2ee6a6' : '#4d9bff', opacity: .85 }), txt(ns, 50 + i * 105, 182, f + ' Hz')) }) }
+      const upd = () => { tag.textContent = `Looking at ${target} Hz | noise ${noise.toFixed(1)} | window ${T} s`; ctx.refresh() }
+      const rec = h('button', { class: 'gk-btn', 'data-testid': 'ss-rec', onclick: () => {
+        run++; const r = seeded(100 + run * 13), amps = F.map(f => Math.abs((f === target ? 1.4 : 0) + gz(r) * noise / T) + .1), best = amps.indexOf(Math.max(...amps)), ok = F[best] === target
+        show(amps, best); msg.className = 'gk-ed-msg ' + (ok ? 'good' : 'bad'); msg.textContent = `Decoded: ${F[best]} Hz. ${ok ? 'Correct.' : 'Wrong, you were looking at ' + target + ' Hz.'}`
+        if (target === 12 && ok && T >= 2 && noise < 1.5) ctx.mark('look'); if (noise >= 2.5 && T <= 1 && !ok) { ctx.mark('noisy'); ctx.mistake('ss', 'Short window and high noise: the right peak did not win.', 'sass') } if (T >= 4 && ok) ctx.mark('long') } }, 'Record')
+      const tg = f => h('button', { class: 'gk-btn ghost', 'data-testid': 'ss-t' + f, onclick: () => { target = f; upd() } }, `Look at ${f} Hz`)
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, tag, h('div', { class: 'gk-row' }, ...F.map(tg)), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:160px' }, h('div', { class: 'gk-tag' }, 'Noise'), slider(h, 'ss-noise', .5, 4, .5, noise, v => { noise = v; upd() })), h('div', { style: 'flex:1;min-width:160px' }, h('div', { class: 'gk-tag' }, 'Window (seconds)'), slider(h, 'ss-T', 1, 6, 1, T, v => { T = v; upd() })), rec), msg), quizBox); show(null); upd()
+      ctx.quiz(quizBox, [{ q: 'Where do you put electrodes for SSVEP?', correct: 1, options: [{ text: 'Over the motor strip, C3 and C4', why: 'That is for motor imagery.' }, { text: 'At the back, over the visual cortex (O1, Oz, O2)', why: 'Yes. The flicker response lives in the visual cortex.' }, { text: 'On the forehead only', why: 'A forehead headband barely sees the visual cortex.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Which lobe handles vision?') })
+      ctx.result('idle', 'Four flickering targets', 'Look at 12 Hz and Record.')
+    }
+  })
+
+  /* NEUROFEEDBACK */
+  M.push({
+    id: 'neurofeedback', title: 'Train your own waves', goal: 'Neurofeedback: a reward when a brain rhythm crosses a threshold, and the honesty questions around it.', teaches: 'Neurofeedback, thresholds, reward, controls and placebo, honest expectations',
+    job: 'Order up: a bar follows your alpha power and you earn a point whenever it beats a threshold. Raise the bar, then see what a fake feedback does.',
+    intro: `Okay so neurofeedback shows you a live measure of your own brain activity, like alpha power, and rewards you when it moves the way you want. The idea is that the brain learns, through plasticity, to produce that state more often. People use it for relaxation and attention training, though the science is mixed. Let us see how the loop works, and where the cheating can sneak in.`,
+    concepts: ['neurofeedback', 'alpha-rhythm', 'plasticity'],
+    steps: [
+      { id: 'reward', text: 'Earn 10 rewards by relaxing (raise the Relax slider) with the threshold at its default', how: 'Slide Relax up and wait. Each time the bar beats the line you score.' },
+      { id: 'hard', text: 'Raise the threshold and earn 5 more rewards at the harder level', how: 'Move the threshold up and keep relaxing.' },
+      { id: 'fake', text: 'Switch on FAKE feedback and notice the rewards no longer depend on you', how: 'Press the Fake feedback button and watch.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Why a placebo control?' },
+    ],
+    tea: [
+      { title: 'The training loop', text: `Measure alpha power, compare it with a threshold, and give a reward (a tone or a brighter screen) when it is above. The user cannot say how they do it, but the brain explores until the reward comes more often. This is operant conditioning on your own brainwaves, and it needs fast, honest feedback, as in the latency lesson.` },
+      { title: 'Adaptive thresholds', text: `If the threshold is too low you get rewarded for nothing, too high and you give up. Good systems keep the reward rate around 60 to 70 percent by moving the threshold gently. You raised it and earned fewer points, which is exactly why it is raised gradually.` },
+      { title: 'The honesty problem', text: `When the feedback was random (fake), you still scored points, and still felt good. Placebo effects, relaxation, and expectation are strong, so a trial must compare real feedback against sham feedback, ideally double-blind. Many neurofeedback claims have not survived that test, so be careful about large promises.` },
+      { title: 'A sensible use', text: `For learning, play and curiosity, neurofeedback is a fun way to feel your own brain states and to test a homemade BCI. For health conditions, talk to a clinician and do not replace treatment. Record your baseline and compare, and be skeptical, including of your own improvement.` },
+    ],
+    learned: ['Neurofeedback rewards you when a rhythm crosses a threshold.', 'Adaptive thresholds keep it challenging but possible.', 'Sham feedback controls are needed to separate real effects from placebo.'],
+    hints: ['Raise the Relax slider.', 'A higher threshold earns fewer rewards.', 'Fake mode pays regardless of your brain.'],
+    build(ctx) {
+      const { h, ns } = ctx; const st = { relax: 20, thr: 2.0, fake: false, rew: 0, hard: 0, fakeRew: 0 }
+      const svg = ns('svg', { viewBox: '0 0 460 150', class: 'gk-svg', style: 'max-height:210px' }), g = ns('g'), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'nf-tag' }); svg.append(g)
+      const hist = []; const r = seeded(9)
+      tick(ctx, 400, () => {
+        const alpha = Math.max(0, .8 + st.relax / 25 + (r() - .5) * 1.2), rewarded = st.fake ? r() < .55 : alpha > st.thr
+        hist.push([alpha, rewarded]); if (hist.length > 30) hist.shift()
+        if (rewarded) { if (st.fake) st.fakeRew++; else { st.rew++; if (st.thr >= 3) st.hard++ } }
+        g.replaceChildren(ns('line', { x1: 0, x2: 460, y1: 140 - st.thr * 26, y2: 140 - st.thr * 26, stroke: GOLD, 'stroke-dasharray': '4 3' }), txt(ns, 6, 140 - st.thr * 26 - 3, 'threshold', { fill: GOLD }))
+        hist.forEach(([a, rw], i) => g.append(ns('rect', { x: 8 + i * 14.5, y: 140 - a * 26, width: 11, height: a * 26, fill: rw ? '#2ee6a6' : '#4d9bff', opacity: .85 })))
+        tag.textContent = `Relax ${st.relax} | threshold ${st.thr.toFixed(1)} | feedback: ${st.fake ? 'FAKE (random)' : 'real'} | rewards: ${st.rew} real, ${st.fakeRew} fake`
+        if (st.rew >= 10) ctx.mark('reward'); if (st.hard >= 5) ctx.mark('hard'); if (st.fake && st.fakeRew >= 5) { ctx.mark('fake'); ctx.result('fault', 'Rewards from nothing', 'You are getting points no matter what your brain does. Sham feedback is how studies catch placebo.') } ctx.refresh() })
+      const fk = h('button', { class: 'gk-btn ghost', 'data-testid': 'nf-fake', onclick: () => { st.fake = !st.fake; fk.textContent = st.fake ? 'Back to real feedback' : 'Fake feedback' } }, 'Fake feedback')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, tag, h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:170px' }, h('div', { class: 'gk-tag' }, 'Relax (your effort)'), slider(h, 'nf-relax', 0, 100, 5, st.relax, v => { st.relax = v })), h('div', { style: 'flex:1;min-width:170px' }, h('div', { class: 'gk-tag' }, 'Threshold'), slider(h, 'nf-thr', 1, 5, .5, st.thr, v => { st.thr = v })), fk)), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Why do neurofeedback studies need a sham (fake feedback) control group?', correct: 1, options: [{ text: 'To save electrodes', why: 'The reason is scientific honesty.' }, { text: 'To separate real learning from placebo and expectation effects', why: 'Yes. People improve when they believe in a treatment, so you must compare.' }, { text: 'Fake feedback is more accurate', why: 'It is random by definition.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Think about the rewards you got in fake mode.') })
+      ctx.result('idle', 'Alpha bar', 'Raise the Relax slider.')
+    }
+  })
+
+  /* ITR */
+  const IT = { n: 4, p: .8, t: 4 }
+  M.push({
+    id: 'itr', title: 'How fast is a BCI?', goal: 'Information transfer rate in bits per minute: targets, accuracy and trial time.', teaches: 'Bits, information transfer rate (Wolpaw), targets, accuracy, chance level',
+    job: 'Order up: score a BCI in bits per minute. Change the number of targets, the accuracy and the time per selection and see what really buys speed.',
+    intro: `Okay so how do you compare a 2 target motor imagery BCI with a 36 letter speller? Use information transfer rate, ITR, in bits per minute. A bit is one yes or no answer. Bits per selection = log2(N) + P x log2(P) + (1 - P) x log2((1 - P) / (N - 1)), where N is the number of targets and P the accuracy. Multiply by selections per minute. Calculator below.`,
+    concepts: ['information-transfer-rate', 'classification', 'p300-speller'],
+    steps: [
+      { id: 'base', text: 'Read the ITR for 4 targets at 80% accuracy and 4 seconds per selection', how: 'Leave the settings and read the bits per minute.' },
+      { id: 'beat', text: 'Reach 30 bits per minute or more', how: 'Add targets, raise accuracy, or shorten the time per selection.' },
+      { id: 'chance', text: 'Find chance level: 2 targets at 50% accuracy gives exactly zero bits', how: 'Set targets 2 and accuracy 50%.' },
+      { id: 'quiz', text: 'Answer the question', how: 'What does 100% accuracy on 2 targets give per selection?' },
+    ],
+    tea: [
+      { title: 'A fair scoreboard', text: `Accuracy alone is misleading: 90 percent on 2 targets is much less impressive than 90 percent on 36. ITR combines the number of choices, the accuracy and the speed into one fair number, in bits per minute. A bit is the information in one fair coin flip.` },
+      { title: 'The formula', text: `Bits per selection B = log2(N) + P log2(P) + (1 - P) log2((1 - P) / (N - 1)). With N = 4 and P = 0.8 that is about 1.0 bit. At 4 seconds per selection (15 per minute) that is about 15 bits per minute. 100 percent on 2 targets is exactly 1 bit. And 50 percent on 2 targets is a coin toss, 0 bits.` },
+      { title: 'Three ways to go faster', text: `More targets raise log2(N), higher accuracy raises the bits, and shorter selection time raises the number of selections per minute. But they fight each other: more targets are harder to tell apart, and faster decisions lower accuracy. SSVEP spellers have reached over 100 bits per minute in labs, P300 spellers far less, motor imagery BCIs with 2 or 3 classes less still.` },
+      { title: 'Look beyond the number', text: `ITR ignores the cost of errors, fatigue, setup time and the need for correction. A slower, very reliable system can be better for a person than a fast, error-prone one. Use ITR to compare, then ask who will use it and for what.` },
+    ],
+    learned: ['Information transfer rate (bits per minute) combines targets, accuracy and speed.', 'Chance level gives zero bits.', 'More targets, higher accuracy and shorter time all raise ITR, but they trade off.'],
+    hints: ['2 targets at 50% is a coin flip.', 'Try 8 targets at 85% and 3 seconds.', 'B = log2(N) at 100% accuracy.'],
+    build(ctx) {
+      const { h } = ctx
+      Object.assign(IT, { n: 4, p: .8, t: 4 })
+      const tag = h('span', { class: 'gk-tag hot', 'data-testid': 'it-tag' })
+      const bits = (N, P) => (P >= 1 ? Math.log2(N) : Math.log2(N) + P * Math.log2(P) + (1 - P) * Math.log2((1 - P) / (N - 1)))
+      const draw = () => { const b = Math.max(0, bits(IT.n, IT.p)), bpm = b * 60 / IT.t
+        tag.textContent = `${IT.n} targets, ${(IT.p * 100).toFixed(0)}% accuracy, ${IT.t} s per selection | ${b.toFixed(2)} bits per selection | ${bpm.toFixed(1)} bits per minute`
+        if (IT.n === 4 && Math.abs(IT.p - .8) < .01 && IT.t === 4) ctx.mark('base'); if (bpm >= 30) ctx.mark('beat'); if (IT.n === 2 && Math.abs(IT.p - .5) < .01) { ctx.mark('chance'); ctx.result('fault', 'Chance level', 'Two targets at 50 percent is just a coin flip: zero bits of information.') } ctx.refresh() }
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, tag, h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:150px' }, h('div', { class: 'gk-tag' }, 'Targets'), slider(h, 'it-n', 2, 36, 1, IT.n, v => { IT.n = v; draw() })), h('div', { style: 'flex:1;min-width:150px' }, h('div', { class: 'gk-tag' }, 'Accuracy'), slider(h, 'it-p', .5, 1, .05, IT.p, v => { IT.p = v; draw() })), h('div', { style: 'flex:1;min-width:150px' }, h('div', { class: 'gk-tag' }, 'Seconds per selection'), slider(h, 'it-t', 1, 10, 1, IT.t, v => { IT.t = v; draw() })))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'A BCI with 2 targets is 100% accurate. How many bits does each selection carry?', correct: 1, options: [{ text: '2 bits', why: 'log2 of 2 is 1, not 2.' }, { text: '1 bit', why: 'Yes. One perfect yes or no answer is exactly one bit.' }, { text: '0 bits', why: 'Zero bits is what a coin flip gives.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'log2(2) = 1.') })
+      draw(); ctx.result('idle', '4 targets at 80%', 'Slide the settings.')
+    }
+  })
+
+  /* ETHICS AND REALITY */
+  M.push({
+    id: 'ethics', title: 'Hype, privacy and honesty', goal: 'What BCIs are really good for, and the ethics of brain data.', teaches: 'Realistic BCI uses, hype detection, neural privacy, consent, data handling',
+    job: 'Order up: four real situations a BCI builder will face. Pick the honest, careful choice each time.',
+    intro: `Okay so you now know how a brain-computer interface really works, which makes you the person who gets asked the awkward questions. Can it read my thoughts? Can I sell this data? Is the headband company telling the truth? Honest builders need honest answers. Choose the best answer in each situation.`,
+    concepts: ['neuroethics-privacy', 'applications-reality', 'testing-validation'],
+    steps: [
+      { id: 's1', text: 'A friend says your EEG headset reads thoughts. Pick the honest reply', how: 'Think about what an EEG at the scalp can actually decode.' },
+      { id: 's2', text: 'A company wants to store raw EEG from users. Pick the careful approach', how: 'Brain data is sensitive.' },
+      { id: 's3', text: 'A tester feels dizzy during a session. What do you do?', how: 'Safety first.' },
+      { id: 's4', text: 'A product claims it cures a disease. What do you do?', how: 'Ask for evidence.' },
+    ],
+    tea: [
+      { title: 'What BCIs are really good for', text: `Real, proven uses: letting severely paralyzed people communicate, move a cursor or a prosthetic arm, rehabilitation after stroke, research, and sleep and seizure monitoring. EEG can detect states like attention, drowsiness, a motor imagery choice or a P300, within limits. It cannot read private thoughts, words or images from the scalp.` },
+      { title: 'Brain data is personal', text: `EEG can reveal things about health, attention and emotional state, even if it cannot read thoughts. So treat it like medical data: get informed consent, collect the minimum, store it encrypted, strip names, let people delete it, and do not sell it or share it quietly. Laws on neural data are still catching up, so set a higher standard than the minimum.` },
+      { title: 'Stop when someone is unwell', text: `Participant welfare beats any experiment. If a tester feels dizzy, anxious or sees flashing lights causing trouble, stop right away, remove the electrodes, and let them recover. Obtain consent before, and let people quit at any time with no pressure.` },
+      { title: 'Be the honest voice', text: `Medical claims need clinical evidence and regulation. Ask how a product was tested, whether there was a control group, who funded it, and what the error rates were. You learned about overfitting, sham controls and noise floors, so you can see through most hype. Be honest about what your own project can and cannot do.` },
+    ],
+    learned: ['Real BCI uses: communication, control, rehabilitation, research and monitoring, not mind reading.', 'Treat brain data as sensitive: consent, minimal data, encryption, deletion.', 'Participant welfare comes first, and big claims need evidence.'],
+    hints: ['EEG cannot read private thoughts.', 'Collect the minimum and protect it.', 'Stop the session and check on the person.'],
+    build(ctx) {
+      const { h } = ctx
+      const SC = [['s1', 'A friend says: "so your headset can read my thoughts?"', [['No, it detects a few brain states like attention or a movement choice, not private thoughts', 1], ['Yes, give it a few years and it can read everything', 0], ['Yes, I can already read your memories', 0]], 'Honest and specific: EEG decodes a few states, not thoughts.'], ['s2', 'Your app wants to save raw EEG from users.', [['Ask clear consent, store the minimum encrypted, allow deletion, never sell it', 1], ['Save everything forever, data is valuable', 0], ['Share it with advertisers to pay the bills', 0]], 'Brain data is sensitive health-like data.'], ['s3', 'During a test, the participant says they feel dizzy.', [['Stop immediately, remove the electrodes and check on them', 1], ['Ask them to push through, we are almost done', 0], ['Increase the flicker speed', 0]], 'Welfare beats the experiment.'], ['s4', 'A headband company claims its device cures a disease.', [['Ask for clinical evidence, controls and regulation, and be skeptical', 1], ['Believe it, it is on the website', 0], ['Buy it for your family right away', 0]], 'Medical claims need real evidence.']]
+      const rows = SC.map(([id, q, opts, why]) => { const box = h('div', { class: 'gk-q' }), fb = h('p', { class: 'why' }); box.append(h('p', {}, q), h('div', { class: 'gk-opts' }, opts.map((o, i) => [o, i]).sort(() => Math.random() - .5).map(([[t, ok], i]) => h('button', { 'data-testid': `es-${id}-${ok ? 'ok' : 'bad' + i}`, onclick: () => { if (ok) { fb.textContent = '✅ ' + why; box.className = 'gk-q ok'; ctx.mark(id) } else { fb.textContent = '❌ Not the careful choice. ' + why; box.className = 'gk-q bad'; ctx.mistake('es-' + id, undefined, 'sass') } } }, t))), fb); return box })
+      ctx.el.append(h('div', { class: 'gk-lab' }, ...rows)); ctx.result('idle', 'Four situations', 'Pick the honest, careful choice in each.')
+    }
+  })
+
   return M
 })()

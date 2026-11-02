@@ -14,6 +14,7 @@
 <script src="../../../games-shared/kit.js"></script>
 <script src="missions.js"></script>
 <script src="quizbank.js"></script>
+<script src="readlist.js"></script>
 <script>
 GameKit.start({
   root: document.getElementById('app'),
@@ -30,6 +31,7 @@ GameKit.start({
   fx: ['➕', '✖️', 'π', '✨', '📈', '🔢'],
   saveKey: 'plot-twist-save-v1',
   checks: { bank: GAME_QUIZ, every: 6, size: 25 },
+  readMore: READ_LIST,
   home: '../../games.html',
   concepts: '../../index.html',
   intro: 'You are the new intern at a math lab, and I am Pi, the number that never ends, and I will teach you from zero. You play first, I spill the tea after. Eleven short missions, and every mistake gets explained.',
