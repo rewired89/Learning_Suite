@@ -72,8 +72,8 @@
       '<div class="gmeta"><span>CONTROLS: ' + g.controls + '</span></div>' +
       '<div class="gprog"><i style="width:' + (n / total * 100) + '%"></i></div><div class="note">' + n + ' of ' + total + ' training missions finished on this computer</div>' +
       '<div class="gsub">TRAINING MISSIONS AND THE CONCEPTS THEY TEACH</div>' +
-      g.missions.map((m, i) => '<div class="grow ' + (d.indexOf(lessonIds[i]) >= 0 ? 'done' : '') + '"><div class="no">' + (d.indexOf(lessonIds[i]) >= 0 ? '✓' : m.no) + '</div><div><h3>' + m.title + '</h3><p>' + m.goal + '</p>' + chips(m.concepts) + '</div></div>').join('') +
-      '<div class="gsub">THE STORY MISSIONS (USE EVERYTHING YOU LEARNED)</div>' +
+      g.missions.map((m, i) => { const lid = m.id || lessonIds[i]; return '<div class="grow ' + (d.indexOf(lid) >= 0 ? 'done' : '') + '"><div class="no">' + (d.indexOf(lid) >= 0 ? '✓' : m.no) + '</div><div><h3>' + m.title + '</h3><p>' + m.goal + '</p>' + chips(m.concepts) + '</div></div>' }).join('') +
+      (g.story.length ? '<div class="gsub">THE STORY MISSIONS (USE EVERYTHING YOU LEARNED)</div>' : '') +
       g.story.map((m, i) => '<div class="grow"><div class="no">' + String.fromCharCode(65 + i) + '</div><div><h3>' + m.title + '</h3><p>' + m.goal + '</p>' + chips(m.concepts) + '</div></div>').join('');
     root.appendChild(el);
   });

@@ -8,6 +8,7 @@ const GAMES = [
   { course: 'PhysicsGuide', game: 'escape-velocity', suffix: 'physics' },
   { course: 'MathGuide', game: 'plot-twist', suffix: 'math' },
   { course: 'TradeGuide', game: 'paper-trader', suffix: 'trading basics' },
+  { course: 'CircuitGuide', game: 'live-wire', suffix: 'electronics' },
 ]
 const OVERRIDE = JSON.parse(fs.readFileSync(path.join(__dirname, 'readlist-queries.json'), 'utf8'))
 const load = (file, name) => { const src = fs.readFileSync(file, 'utf8'); return new Function(src + '; return ' + name)() }

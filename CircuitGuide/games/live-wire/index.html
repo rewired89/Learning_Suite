@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIVE WIRE | CircuitGuide</title>
+<link rel="stylesheet" href="../../style.css">
+<link rel="stylesheet" href="../../../games-shared/kit.css">
+<style>body{overflow-y:auto}#bgCanvas{display:none}</style>
+</head>
+<body>
+<div class="glow-field"></div>
+<div id="app"></div>
+<script src="../../../games-shared/kit.js"></script>
+<script src="missions-c1.js"></script>
+<script src="missions-c2.js"></script>
+<script src="missions-c3.js"></script>
+<script src="quizbank.js"></script>
+<script src="readlist.js"></script>
+<script>
+GameKit.start({
+  root: document.getElementById('app'),
+  theme: 'gk-indigo',
+  art: 'orbit',
+  title: ['LIVE WIRE'],
+  titleLines: ['LIVE', 'WIRE'],
+  kicker: 'CIRCUITGUIDE BENCH / SECOND SHIFT',
+  eyebrow: 'MORE CIRCUIT LESSONS TO PLAY',
+  tagline: 'PARTS, SIGNALS, CODE, ROBOTS, CONTROL',
+  hook: 'Welcome back to the bench. Dead Signal got you out of the room, now go deeper. Charge capacitors, tune radios, tame op-amps, sample waves, steer robots and tune a PID. A cheerful spark named Sparky explains everything after you play.',
+  features: ['Thirty-eight short lessons', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
+  narrator: { name: 'SPARKY', icon: '⚡' },
+  fx: ['⚡', '🔌', '✨', '🔋', '🤖', '📡'],
+  saveKey: 'live-wire-save-v1',
+  checks: { bank: GAME_QUIZ, every: 6, size: 25 },
+  readMore: READ_LIST,
+  home: '../../games.html',
+  concepts: '../../index.html',
+  intro: 'You finished the basics in Dead Signal, so now you get the full bench. I am Sparky, a spark with opinions. You play first, I spill the tea after. Thirty-eight short lessons, every mistake gets explained, and everything is a simulation, so nothing can burn. Real hardware safety comes in the last lesson.',
+  ending: ' You measured, filtered, sampled, programmed, steered and tuned. Remember: these are small simulations of real circuits. Build the real thing safely, one change at a time.',
+  glossary: [
+    ['Voltage (V)', 'The push on charge, in volts.'],
+    ['Current (A)', 'How much charge flows past a point each second, in amps. A milliamp (mA) is a thousandth.'],
+    ['Resistance (ohm)', 'How much a part fights the flow. V = I x R.'],
+    ['Power (W)', 'Voltage times current, the heat you make. Parts have a power rating.'],
+    ['AC and DC', 'DC is steady in one direction. AC swings back and forth like a sine wave.'],
+    ['RMS', 'The steady DC value that would heat a lamp the same as the AC wave. Peak divided by 1.414.'],
+    ['Capacitor', 'Two plates that store charge. Charging time constant is R x C.'],
+    ['Inductor', 'A coil that resists changes in current and can make a voltage spike.'],
+    ['Transistor', 'A switch controlled by a tiny signal. BJT uses base current, MOSFET uses gate voltage.'],
+    ['Op-amp', 'A chip that amplifies the difference between its inputs. Resistors set its gain.'],
+    ['Cutoff frequency', 'Where a filter drops the signal to 71 percent.'],
+    ['Resonance', 'A circuit or string ringing big when driven at its natural frequency.'],
+    ['Gain and dB', 'Output over input. Decibels are 20 x log10 of the gain.'],
+    ['Logic gate', 'A circuit that turns 0s and 1s into a 0 or 1 by a rule like AND or XOR.'],
+    ['ADC', 'Analog to digital converter. Turns a voltage into a number of counts.'],
+    ['Nyquist', 'Sample faster than twice the highest frequency or you get aliasing.'],
+    ['PWM', 'Switching a pin on and off fast so the average acts like an analog voltage.'],
+    ['Baud', 'Bits per second on a serial line.'],
+    ['I2C and SPI', 'Two kinds of bus for connecting many chips. I2C uses addresses on two wires, SPI uses more wires and is faster.'],
+    ['SNR', 'Signal-to-noise ratio. Averaging N samples cuts random noise by the square root of N.'],
+    ['Interrupt', 'A hardware event that makes the CPU jump to a short handler immediately.'],
+    ['Feedback', 'Measuring the result and correcting the error.'],
+    ['PID', 'Proportional, integral and derivative terms that turn error into a command.'],
+    ['Kinematics', 'The geometry of motion. Inverse kinematics finds joint angles for a target position.'],
+  ],
+  chapters: {
+    'Electricity rules': { icon: '⚡', eyebrow: 'CHAPTER 1 / ELECTRICITY RULES', title: 'Volts, amps and the loop.', paragraphs: ['Okay so before anything fancy: the rules every circuit obeys. Ohm, Kirchhoff, AC and a map to read them.'], button: 'Flip the switch' },
+    'Parts that store and switch': { icon: '🔋', eyebrow: 'CHAPTER 2 / PARTS THAT STORE AND SWITCH', title: 'Meet the components.', paragraphs: ['Capacitors, coils, transistors and amplifiers: the small parts that do clever things. Plus how sensors and batteries fit in.'], button: 'Open the parts bin' },
+    'Circuits that do things': { icon: '🎛️', eyebrow: 'CHAPTER 3 / CIRCUITS THAT DO THINGS', title: 'Put parts to work.', paragraphs: ['Filters, tuners, power supplies, amps, gates and a famous timer chip.'], button: 'Build circuits' },
+    'Signals': { icon: '📡', eyebrow: 'CHAPTER 4 / SIGNALS', title: 'Numbers, pulses and radio.', paragraphs: ['How the analog world becomes numbers, how chips talk to each other, and how to fight noise.'], button: 'Tune in' },
+    'Microcontroller brains': { icon: '🧠', eyebrow: 'CHAPTER 5 / MICROCONTROLLER BRAINS', title: 'Programming the board.', paragraphs: ['Reading knobs, keeping time, structuring code, saving power, choosing a board and debugging.'], button: 'Boot up' },
+    'Robots': { icon: '🤖', eyebrow: 'CHAPTER 6 / ROBOTS', title: 'Put it on wheels.', paragraphs: ['Power budgets, motors, steering and arms.'], button: 'Roll out' },
+    'Control': { icon: '🎚️', eyebrow: 'CHAPTER 7 / CONTROL', title: 'Make it behave.', paragraphs: ['Feedback, PID, delay and filtering: how machines stay on target.'], button: 'Close the loop' },
+    'Build it for real': { icon: '🛠️', eyebrow: 'CHAPTER 8 / BUILD IT FOR REAL', title: 'From breadboard to bench.', paragraphs: ['Soldering, boards and staying safe.'], button: 'Pick up the iron' },
+  },
+  missions: (() => {
+    const LV = { 'Electricity rules': ['ohm', 'kirchhoff', 'acdc', 'schem'], 'Parts that store and switch': ['cap', 'ind', 'transistor', 'opamp', 'sensors', 'power'], 'Circuits that do things': ['rc', 'rlc', 'rect', 'amp', 'logic', 'latch'], 'Signals': ['analogdig', 'pwm', 'uart', 'i2c', 'wireless', 'noise'], 'Microcontroller brains': ['adc', 'timers', 'firmware', 'sleep', 'board', 'debug'], 'Robots': ['robot', 'motors', 'diffdrive', 'ik'], 'Control': ['feedback', 'pid', 'tf', 'est'], 'Build it for real': ['pcb', 'safety'] }
+    const ORDER = [].concat(...Object.values(LV))
+    const ALL = CIRC_C1.concat(CIRC_C2, CIRC_C3)
+    return ORDER.map((id, i) => { const m = ALL.find(x => x.id === id); m.no = i + 1; m.chapter = Object.keys(LV).find(k => LV[k].includes(id)); return m })
+  })()
+})
+</script>
+</body>
+</html>
