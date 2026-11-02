@@ -13,6 +13,7 @@
 <div id="app"></div>
 <script src="../../../games-shared/kit.js"></script>
 <script src="missions.js"></script>
+<script src="missions-gaps.js"></script>
 <script src="quizbank.js"></script>
 <script src="readlist.js"></script>
 <script>
@@ -26,7 +27,7 @@ GameKit.start({
   eyebrow: 'AN INTERACTIVE MATH ADVENTURE',
   tagline: 'NUMBERS, ALGEBRA, GRAPHS, CHANCE',
   hook: 'Welcome to the math lab, intern. Zero math needed. Slice pizzas, balance equations, draw lines, watch a penny explode, roll dice, and crack a secret code. A talkative pi explains everything after you play.',
-  features: ['Eleven short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
+  features: ['Twenty-five short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
   narrator: { name: 'PI', icon: 'π' },
   fx: ['➕', '✖️', 'π', '✨', '📈', '🔢'],
   saveKey: 'plot-twist-save-v1',
@@ -61,6 +62,18 @@ GameKit.start({
     ['Radian', 'An angle unit based on the radius. A full circle is 2π radians, about 6.28.'],
     ['Modulo (mod)', 'The remainder after dividing. On a 12-hour clock, 15 mod 12 = 3.'],
     ['Cipher', 'A secret code that scrambles a message using a rule and a key.'],
+    ['Prime, GCD, LCM', 'A prime only divides by 1 and itself. GCD is the biggest shared divisor, LCM the smallest shared multiple. GCD x LCM = a x b.'],
+    ['Inequality', 'A statement with less-than or greater-than. Its answer is a whole region. Flip the sign when you multiply or divide by a negative.'],
+    ['System of equations', 'Several equations that must all be true together. Two lines cross once (one answer), are parallel (none) or are the same line (infinite).'],
+    ['Conditional probability, Bayes', 'P(A|B) is the chance of A given B. Bayes updates a prior belief with evidence. The base rate matters a lot.'],
+    ['p-value', 'The chance of seeing data this extreme if nothing special is going on. It is not the chance that nothing is going on.'],
+    ['Asymptote', 'A line a graph gets closer and closer to without touching it.'],
+    ['Dot product', 'Multiplies two vectors into one number, |a||b|cos(theta). Zero means perpendicular.'],
+    ['Matrix, determinant', 'A grid of numbers that transforms the plane. The determinant ad - bc is the area scale, 0 means flattened.'],
+    ['Eigenvector', 'A direction a matrix only stretches, never turns. A v = lambda v.'],
+    ['Derivative, integral', 'The derivative is the slope at a point, the limit of secant slopes. The integral adds up thin slices to get an area. They are inverse operations.'],
+    ['Phred score', 'A sequencer quality score Q = -10 log10(error chance). Q30 means 99.9 percent accurate.'],
+    ['Km, Kd, Hill exponent', 'Km is the substrate level for half speed, Kd the level for half bound. A Hill exponent above 1 makes the curve a sharper switch.'],
   ],
   chapters: {
     'Numbers': { icon: '🔢', eyebrow: 'CHAPTER 1 / NUMBERS', title: 'Math has grammar rules. Learn them first.', paragraphs: ['Okay so welcome to the lab, intern. I am Pi, the number that never ends, and yes, I talk a lot. Math is just a language for describing patterns, and like any language it has rules.', 'You will crack the order of operations and slice a pizza into fractions. Zero homework, only clicking. I explain after you play.'], button: 'Start with numbers' },
@@ -68,11 +81,15 @@ GameKit.start({
     'Growth and logs': { icon: '🚀', eyebrow: 'CHAPTER 3 / GROWTH AND LOGS', title: 'Some things explode. Logs tame them.', paragraphs: ['Doubling is the sneakiest idea in math. It looks harmless, then buries you. Logarithms are the tool that lets us measure things that grow like that.', 'You will race a penny against a steady salary and then count zeros the way mathematicians do.'], button: 'Watch it grow' },
     'Chance and data': { icon: '🎲', eyebrow: 'CHAPTER 4 / CHANCE AND DATA', title: 'Randomness has patterns.', paragraphs: ['One roll of a die is chaos. A thousand rolls is a pattern you can bet on. Probability and statistics are how we turn messy reality into numbers we can trust, and spot when they lie.', 'You will roll dice and meet a CEO who ruins an average.'], button: 'Roll the dice' },
     'Angles and secrets': { icon: '🔐', eyebrow: 'CHAPTER 5 / ANGLES AND SECRETS', title: 'Circles make waves, clocks make codes.', paragraphs: ['Last chapter. A spinning point on a circle draws a wave, the same wave behind sound, light and brain signals. And counting on a clock, modular arithmetic, is the root of secret codes.', 'Finale: crack a secret message with nothing but clock math.'], button: 'Spin and crack' },
+    'Vectors and matrices': { icon: '🧭', eyebrow: 'CHAPTER 6 / VECTORS AND MATRICES', title: 'Arrows and grids that move the world.', paragraphs: ['Plot twist: nearly every modern tool, from EEG filters to neural networks, is made of arrows and grids of numbers. Learn their moves and half of data science opens up.', 'You will multiply arrows with the dot product, then squash and stretch a whole plane with a matrix.'], button: 'Grab the grid' },
+    'Calculus': { icon: '📈', eyebrow: 'CHAPTER 7 / CALCULUS', title: 'The math of change.', paragraphs: ['Calculus asks two questions: how fast is something changing right now, and what does it all add up to? Slopes and areas, linked by one beautiful theorem.', 'You will zoom in to a slope, find the best fence, and add up thin slices of an area.'], button: 'Start the calculus' },
+    'Math for biology': { icon: '🧬', eyebrow: 'CHAPTER 8 / MATH FOR BIOLOGY', title: 'Numbers that run living things.', paragraphs: ['Biology is full of counting, logs and curves that flatten. You will count DNA words, read a sequencer quality score, and tune enzyme and switch curves. It is the math behind the biochemistry game.'], button: 'Into the cell' },
   },
   missions: (() => {
-    const ORDER = ['order', 'pizza', 'balance', 'line', 'parab', 'growth', 'logs', 'dice', 'stats', 'trig', 'cipher']
-    const CH = id => (['order', 'pizza'].includes(id) ? 'Numbers' : ['balance', 'line', 'parab'].includes(id) ? 'Algebra and graphs' : ['growth', 'logs'].includes(id) ? 'Growth and logs' : ['dice', 'stats'].includes(id) ? 'Chance and data' : 'Angles and secrets')
-    return ORDER.map((id, i) => { const m = MATH_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
+    const ORDER = ['order', 'pizza', 'primes', 'balance', 'inequal', 'systems', 'line', 'parab', 'graphs', 'growth', 'logs', 'dice', 'bayes', 'stats', 'pvalue', 'trig', 'trigid', 'cipher', 'vectors', 'matrix', 'deriv', 'optim', 'integral', 'bioseq', 'kinetics']
+    const LV = [[['order', 'pizza', 'primes'], 'Numbers'], [['balance', 'inequal', 'systems', 'line', 'parab', 'graphs'], 'Algebra and graphs'], [['growth', 'logs'], 'Growth and logs'], [['dice', 'bayes', 'stats', 'pvalue'], 'Chance and data'], [['trig', 'trigid', 'cipher'], 'Angles and secrets'], [['vectors', 'matrix'], 'Vectors and matrices'], [['deriv', 'optim', 'integral'], 'Calculus'], [['bioseq', 'kinetics'], 'Math for biology']]
+    const CH = id => (LV.find(l => l[0].includes(id)) || [0, 'Numbers'])[1]
+    return ORDER.map((id, i) => { const m = MATH_MISSIONS.concat(MATH_GAPS).find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
   })()
 })
 </script>
