@@ -13,6 +13,9 @@
 <div id="app"></div>
 <script src="../../../games-shared/kit.js"></script>
 <script src="missions.js"></script>
+<script src="missions-g1.js"></script>
+<script src="missions-g2.js"></script>
+<script src="missions-g3.js"></script>
 <script src="quizbank.js"></script>
 <script src="readlist.js"></script>
 <script>
@@ -26,7 +29,7 @@ GameKit.start({
   eyebrow: 'AN INTERACTIVE PHYSICS ADVENTURE',
   tagline: 'MOTION, FORCE, ENERGY, WAVES',
   hook: 'Welcome to the physics lab, intern. Zero physics needed. Drive a car, drop a feather, fire a cannon, launch a satellite, and finish by cleaning a brain signal. A talkative apple explains everything after you play.',
-  features: ['Sixteen short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
+  features: ['Fifty short missions', 'Play first, tea after', 'Every mistake explained', 'Autosaves in this browser'],
   narrator: { name: 'ISAAC', icon: '🍎' },
   fx: ['🚀', '⚡', '✨', '🍎', '🌍', '🔭'],
   saveKey: 'escape-velocity-save-v1',
@@ -72,18 +75,55 @@ GameKit.start({
     ['Tunneling', 'A particle leaking through an energy wall it cannot climb, because its wave fades but does not stop inside the wall.'],
     ['Uncertainty principle', 'You cannot know a particle position and momentum perfectly at the same time. Squeeze one and the other blows up.'],
     ['Momentum', 'Mass times velocity. How hard something is moving, and in which direction.'],
+    ['Scientific notation', 'Writing numbers as a x 10^n, so 384,000,000 m is 3.84 x 10^8 m.'],
+    ['Weight and normal force', 'Weight is gravity pulling on mass. The normal force is the floor pushing back, which is what a scale reads.'],
+    ['Work (joule)', 'Force times distance along the force. Moving energy from one place to another.'],
+    ['Power (watt)', 'Work divided by time. One watt is one joule per second.'],
+    ['Torque', 'A twisting force: force times the distance from the pivot.'],
+    ['Moment of inertia', 'How hard something is to spin. Mass far from the axis counts a lot more.'],
+    ['Angular momentum', 'The spin version of momentum, I x w. It is conserved.'],
+    ['Decibel (dB)', 'A log scale for loudness. Every +10 dB is ten times the power.'],
+    ['Resonance', 'Pushing a system at its natural frequency so the wiggle grows huge.'],
+    ['Doppler effect', 'Pitch or color shifting because the source is moving toward or away from you.'],
+    ['Electric field', 'The map of push a charge creates in space.'],
+    ['Voltage (volt)', 'Energy per unit of charge. A hill for charges.'],
+    ['Current (ampere)', 'How much charge flows past a point each second.'],
+    ['Resistance (ohm)', 'How much a material fights the flow. V = I x R.'],
+    ['Capacitor', 'Two plates that store charge and energy in the field between them.'],
+    ['Induction', 'A changing magnetic field makes a voltage in a coil.'],
+    ['Refraction', 'Light bending when it changes speed entering a new material.'],
+    ['Total internal reflection', 'Light trapped inside glass because it hits the surface too steeply.'],
+    ['Polarization', 'Which sideways direction a light wave wiggles in.'],
+    ['Specific heat and latent heat', 'Energy to warm a kilogram by one degree, and energy to melt or boil it with no temperature change.'],
+    ['Entropy', 'A count of how many arrangements a situation has. It only goes up.'],
+    ['Kelvin', 'Temperature starting at absolute zero. Celsius plus 273.'],
+    ['Gamma factor', 'How much time stretches at high speed, 1 over the square root of (1 minus v squared over c squared).'],
+    ['Event horizon', 'The edge of a black hole, the point of no return.'],
+    ['Half-life', 'The time for half of a radioactive pile to decay.'],
+    ['Quark and lepton', 'The two families of matter particles. Protons are made of quarks, the electron is a lepton.'],
+    ['Nernst potential', 'The voltage an ion concentration difference creates across a membrane.'],
+    ['Dipole', 'A pair of equal and opposite charges or currents, like a tiny battery.'],
+    ['Bit', 'One yes or no answer. Choosing among 8 options is 3 bits.'],
   ],
   chapters: {
     'Motion': { icon: '🚗', eyebrow: 'CHAPTER 1 / MOTION', title: 'Everything moves. Start with how.', paragraphs: ['Okay so welcome to the lab, intern. I am Isaac, I am an apple, and yes, I know what you are thinking. Physics is just the rules of how stuff moves and why. No equations needed to start, just clicks.', 'First up: drive a car, drop a ball and a feather, and fire a cannon. I explain after you play.'], button: 'Start the engine' },
     'Forces': { icon: '💪', eyebrow: 'CHAPTER 2 / FORCES', title: 'Why anything moves at all.', paragraphs: ['Plot twist: nothing speeds up or slows down on its own. Something has to push or pull it. That something is a force.', 'You will push a block, push off a friend on ice, and then launch a satellite and discover that an orbit is just falling and missing.'], button: 'Feel the forces' },
     'Energy and momentum': { icon: '🔋', eyebrow: 'CHAPTER 3 / ENERGY AND MOMENTUM', title: 'Two things that never disappear.', paragraphs: ['Energy and momentum are the two big bookkeeping rules of physics. They never get created or destroyed, only moved around.', 'You will swing a pendulum and watch energy trade places, then crash carts together and watch momentum get shared.'], button: 'Keep the books' },
     'Waves and signals': { icon: '🌊', eyebrow: 'CHAPTER 4 / WAVES AND SIGNALS', title: 'Wiggles that carry information.', paragraphs: ['Sound, light, radio and even brain signals are all waves. Learn their language and you can read, clean and combine them.', 'Finale: clean a messy brain recording by separating it into its frequencies. That is where physics meets BCI.'], button: 'Ride the waves' },
+    'The toolkit': { icon: '📏', eyebrow: 'WARM UP / THE TOOLKIT', title: 'Numbers first.', paragraphs: ['Okay so before motion, a quick tool run: units, powers of ten and honest measuring.'], button: 'Grab the ruler' },
+    'Rotation': { icon: '🌀', eyebrow: 'ROTATION', title: 'Things that spin.', paragraphs: ['Turning has its own versions of force, mass and momentum: torque, moment of inertia and angular momentum.'], button: 'Spin up' },
+    'Electricity': { icon: '⚡', eyebrow: 'ELECTRICITY', title: 'Charges, voltage and circuits.', paragraphs: ['Plot twist: nearly everything you touch is electric force at work. Here are the rules, from one charge to a circuit.'], button: 'Flip the switch' },
+    'Magnets and light': { icon: '🧲', eyebrow: 'MAGNETS AND LIGHT', title: 'Fields, waves and lenses.', paragraphs: ['Magnets make electricity, electricity makes magnets, and together they make light. Then we bend that light.'], button: 'Turn on the lamp' },
+    'Heat': { icon: '🔥', eyebrow: 'HEAT', title: 'Jiggling atoms.', paragraphs: ['Heat, temperature, gases and why time only runs one way.'], button: 'Light the stove' },
+    'Modern physics': { icon: '🌌', eyebrow: 'MODERN PHYSICS', title: 'Relativity, black holes and the nucleus.', paragraphs: ['Now the 20th century: time that stretches, space that bends and an atom that holds a sun.'], button: 'Launch' },
+    'Brains and physics': { icon: '🧠', eyebrow: 'BRAINS AND PHYSICS', title: 'The physics of a thought.', paragraphs: ['Neurons are batteries, EEG is dipole physics and a BCI is limited by information theory.'], button: 'Plug in' },
     'Quantum': { icon: '🎲', eyebrow: 'CHAPTER 5 / QUANTUM', title: 'Now the really weird part.', paragraphs: ['Plot twist: very small things do not follow the rules of baseballs. Light comes in packets, electrons act like waves, and nature refuses to let you know everything at once.', 'You will shoot light at metal, fire electrons at two slits, squeeze a particle, trap a wave in a box, measure a quantum coin, and walk through a wall. Every unit gets explained the first time.'], button: 'Enter the quantum zone' },
   },
   missions: (() => {
-    const ORDER = ['drive', 'fall', 'cannon', 'push', 'skate', 'orbit', 'swing', 'crash', 'waves', 'filter', 'photo', 'duality', 'uncertainty', 'well', 'entangle', 'tunnel']
-    const CH = id => (['drive', 'fall', 'cannon'].includes(id) ? 'Motion' : ['push', 'skate', 'orbit'].includes(id) ? 'Forces' : ['swing', 'crash'].includes(id) ? 'Energy and momentum' : ['photo', 'duality', 'uncertainty', 'well', 'entangle', 'tunnel'].includes(id) ? 'Quantum' : 'Waves and signals')
-    return ORDER.map((id, i) => { const m = PHYS_MISSIONS.find(x => x.id === id); m.no = i + 1; m.chapter = CH(id); return m })
+    const LV = { 'The toolkit': ['units'], 'Motion': ['drive', 'fall', 'cannon', 'relmotion'], 'Forces': ['push', 'weight', 'skate', 'orbit'], 'Energy and momentum': ['swing', 'work', 'crash', 'rocket', 'com'], 'Rotation': ['torque', 'spin'], 'Waves and signals': ['waves', 'sound', 'resonance', 'doppler', 'filter'], 'Electricity': ['coulomb', 'voltage', 'ohm', 'circuits', 'cap'], 'Magnets and light': ['magnet', 'induction', 'maxwell', 'refract', 'lens', 'young', 'polar'], 'Heat': ['heat', 'transfer', 'gas', 'entropy'], 'Quantum': ['photo', 'duality', 'uncertainty', 'well', 'entangle', 'tunnel'], 'Modern physics': ['relativity', 'grav', 'nuclear', 'standard'], 'Brains and physics': ['nernst', 'dipole', 'shannon'] }
+    const ORDER = [].concat(...Object.values(LV))
+    const ALL = PHYS_MISSIONS.concat(PHYS_G1, PHYS_G2, PHYS_G3)
+    return ORDER.map((id, i) => { const m = ALL.find(x => x.id === id); m.no = i + 1; m.chapter = Object.keys(LV).find(k => LV[k].includes(id)); return m })
   })()
 })
 </script>
