@@ -1443,5 +1443,292 @@ const NEURO_MISSIONS = (() => {
     }
   })
 
+  /* ============ CHAPTER 7: BUILD YOUR WEARABLE BCI ============ */
+  const selBox = (h, id, opts, onchange) => h('select', { 'data-testid': id, style: 'padding:6px;background:#02060a;color:#eafcff;border:1px solid var(--border);border-radius:8px;max-width:100%', onchange: e => onchange(e.target.value) }, h('option', { value: '' }, 'choose...'), ...opts.map(([v, l]) => h('option', { value: v }, l)))
+
+  /* 30. BLUEPRINT */
+  M.push({
+    id: 'blueprint', title: 'Draw the five blocks', goal: 'The whole wearable BCI on one page: electrodes, AFE, ADC, MCU and host.', teaches: 'System blueprint, signal flow, debugging one block at a time',
+    job: 'Order up: put the five blocks of a BCI in order, then play detective: five symptoms, each one hiding in exactly one block.',
+    intro: `Okay so here is the whole machine on one page. Electrodes touch the skin. The analog front end (AFE) amplifies and filters. The ADC turns volts into numbers. The microcontroller (MCU) packs the numbers into packets. The host, your laptop or phone, shows and decodes them. Every bug you will ever have lives in exactly one of these five blocks. Your job is to find which one is lying.`,
+    concepts: ['bci-blueprint', 'choosing-chips', 'testing-validation'],
+    steps: [
+      { id: 'flow', text: 'Click the five blocks in the order the signal travels', how: 'Start at the skin: Electrodes, AFE, ADC, MCU, Host.' },
+      { id: 'map', text: 'Match each symptom to the block that causes it, then press Check', how: 'Pick a block in each drop-down.' },
+      { id: 'quiz', text: 'Answer the question', how: 'How do you debug a chain?' },
+    ],
+    tea: [
+      { title: 'A chain with five links', text: `Brain voltage goes: electrodes, analog front end (amplify, filter, reject hum), ADC (numbers), microcontroller (packets and radio), host (plots, filters, decoding). A weak link anywhere ruins everything after it, and nothing downstream can fix a lie told upstream.` },
+      { title: 'Where each symptom lives', text: `Pops and slow slides are electrode contact. A signal flat against the rail is too much gain in the front end. Coarse stairs are too few ADC bits or too little gain. Jumping packet numbers are firmware or radio trouble in the MCU. Wrong units or odd filters are host software. Learn these five fingerprints and most debugging gets short.` },
+      { title: 'Test one block at a time', text: `Do not plug the whole thing into a head on day one. Test the ADC and front end with a known sine wave first. Then test the link. Then electrodes on yourself. When a block passes alone, you can trust it when the others are added. Raw data first, fancy decoding last.` },
+      { title: 'Start small', text: `Two to four channels are enough to learn nearly everything in this course: alpha at the back (O1, O2) and mu at the motor strip (C3, C4). Every extra channel costs more power, more wires and more places for noise to sneak in.` },
+    ],
+    learned: ['Five blocks: electrodes, AFE, ADC, MCU, host.', 'Each symptom has a fingerprint pointing at one block.', 'Test one block at a time with a known signal.'],
+    hints: ['The signal starts at the skin.', 'Out of order packets mean the MCU.', 'Pops mean contact.'],
+    build(ctx) {
+      const { h } = ctx
+      const BLK = [['electrodes', 'Electrodes'], ['afe', 'Analog front end (AFE)'], ['adc', 'ADC'], ['mcu', 'Microcontroller (MCU)'], ['host', 'Host computer']]
+      let pos = 0; const picks = {}
+      const bar = h('div', { class: 'gk-row' }), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'bp-tag' }, 'Click the blocks in order')
+      const draw = () => bar.replaceChildren(...BLK.map(([k, l], i) => h('button', { class: 'gk-btn' + (i < pos ? '' : ' ghost'), 'data-testid': 'bp-b-' + k, onclick: () => { if (BLK[pos] && BLK[pos][0] === k) { pos++; draw(); if (pos === BLK.length) { ctx.mark('flow'); ctx.result('success', 'Signal path complete', 'Skin, amplifier, numbers, packets, laptop.') } } else ctx.mistake('bp-flow', 'Follow the signal: it starts at the skin.', 'sass') } }, (i < pos ? '✓ ' : '') + l)))
+      const SY = [['The trace pops and then slowly slides back', 'electrodes'], ['The output sits flat against the supply rail', 'afe'], ['Only a few coarse steps, the wave looks like stairs', 'adc'], ['Packet numbers jump: 41, 42, 44, 47', 'mcu'], ['The plot shows the wrong units and an odd filter', 'host']]
+      const msg = h('div', { class: 'gk-ed-msg', 'data-testid': 'bp-msg' })
+      const rows = SY.map(([s, k], i) => h('div', { class: 'gk-row' }, h('span', { style: 'flex:1;min-width:230px' }, (i + 1) + '. ' + s), selBox(h, 'bp-sel-' + i, BLK.map(([v, l]) => [v, l]), v => { picks[i] = v })))
+      const chk = h('button', { class: 'gk-btn', 'data-testid': 'bp-check', onclick: () => { const bad = SY.filter((s, i) => picks[i] !== s[1]).length; if (bad) { msg.className = 'gk-ed-msg bad'; msg.textContent = `${bad} of 5 are wrong or empty. Think about which block can cause each one.`; ctx.mistake('bp', undefined, 'sass') } else { msg.className = 'gk-ed-msg good'; msg.textContent = 'All five match.'; ctx.mark('map') } } }, 'Check')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-tag hot' }, 'Step 1: the signal path'), bar), h('div', { class: 'gk-lab', style: 'margin-top:8px' }, h('div', { class: 'gk-tag hot' }, 'Step 2: which block is lying?'), ...rows, h('div', { class: 'gk-row' }, chk), msg), quizBox); draw()
+      ctx.quiz(quizBox, [{ q: 'A new homemade amplifier gives garbage. What is the smartest first move?', correct: 1, options: [{ text: 'Plug it into a head and see', why: 'Too many unknowns at once, and a person is attached.' }, { text: 'Test one block at a time with a known test signal like a sine wave', why: 'Yes. A passed block can then be trusted when the rest is added.' }, { text: 'Rewrite all the software', why: 'You do not know that the software is the problem.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Isolate the unknown.') })
+      ctx.result('idle', 'Five blocks', 'Start with the electrodes.')
+    }
+  })
+
+  /* 31. CHOOSING CHIPS */
+  M.push({
+    id: 'chips', title: 'Pick the chips', goal: 'Choose an EEG front end and a microcontroller for an all-day wearable.', teaches: 'ADS1299, ESP32, nRF52, SPI, Bluetooth Low Energy vs Wi-Fi, build vs reuse',
+    job: 'Order up: your wearable needs 4 clean channels, 24 bits and a battery that lasts all day. Choose the front end and the brain chip, then read your build sheet.',
+    intro: `Okay so you do not design an amplifier from scratch. Proven chips already did the hard part. The ADS1299 is an 8 channel, 24-bit EEG chip with gain 1 to 24 and a built-in driven right leg, talking over SPI. For the brain of the board you need a microcontroller: an ESP32 has Wi-Fi and Bluetooth but drinks power, an nRF52 sips power for Bluetooth Low Energy (BLE). OpenBCI is a ready-made reference design.`,
+    concepts: ['choosing-chips', 'bci-blueprint', 'power-design'],
+    steps: [
+      { id: 'afe', text: 'Choose the front end: a dedicated EEG chip', how: 'Pick the ADS1299 in the front-end drop-down.' },
+      { id: 'mcu', text: 'Choose the microcontroller for an all-day Bluetooth wearable', how: 'Pick the low-power one: nRF52.' },
+      { id: 'sheet', text: 'Press "Build it" with the right choices and read the sheet', how: 'Check the noise floor and battery hours.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Why not just use the sound card?' },
+    ],
+    tea: [
+      { title: 'Use the chip that was born for it', text: `The ADS1299 puts the instrumentation amplifiers, a 24-bit converter, a driven right leg drive and a clean 250 samples per second output into one chip, built for EEG. A DIY op-amp chain with a 10-bit microcontroller ADC could not get below tens of microvolts of noise, so the brain signal would sit under the noise. A sound card cuts off the slow frequencies EEG lives in and has no hum protection.` },
+      { title: 'Match the brain chip to the job', text: `A Wi-Fi ESP32 is great on a desk with a wall socket, and it can stream much more data, but its radio swallows tens of milliamps. An nRF52 is built for Bluetooth Low Energy and sips a few milliamps, so a small battery lasts all day. An Arduino Uno has no radio at all and a clunky ADC, so it would need wires to a computer, a bad idea on a head.` },
+      { title: 'SPI, in one line', text: `The microcontroller talks to the ADS1299 over SPI, a simple four-wire bus: a clock, data in, data out and a chip-select. A DRDY (data ready) line tells the microcontroller when a fresh sample is waiting. You will see this in the firmware lesson.` },
+      { title: 'Reuse before you reinvent', text: `OpenBCI Cyton and Ganglion are open designs built on the same chips. Studying their schematics is the fastest way to learn what a working EEG board looks like, and starting from a reference board saves months. Understand it, then change it.` },
+    ],
+    learned: ['The ADS1299 is a ready-made 8 channel, 24-bit EEG front end with a driven right leg.', 'nRF52 suits all-day Bluetooth, ESP32 suits desk Wi-Fi.', 'Start from an open reference design.'],
+    hints: ['ADS1299 for the front end.', 'nRF52 for all-day battery.', 'Check hours on the build sheet.'],
+    build(ctx) {
+      const { h } = ctx; const S = { afe: '', mcu: '' }
+      const AFE = { ads: { l: 'ADS1299 (8 channels, 24-bit, built-in DRL)', bits: 24, noise: 1.0, mA: 6 }, diy: { l: 'DIY op-amp chain plus the microcontroller 10-bit ADC', bits: 10, noise: 25, mA: 4 }, snd: { l: 'A computer sound card line input', bits: 16, noise: 40, mA: 0 } }
+      const MCU = { nrf: { l: 'nRF52 (low-power Bluetooth)', mA: 5 }, esp: { l: 'ESP32 (Wi-Fi and Bluetooth)', mA: 80 }, uno: { l: 'Arduino Uno (no radio)', mA: 45 } }
+      const out = h('pre', { class: 'gk-ed-out', 'data-testid': 'ch-out' }), msg = h('div', { class: 'gk-ed-msg', 'data-testid': 'ch-msg' })
+      const chk = () => { if (S.afe === 'ads') ctx.mark('afe'); if (S.mcu === 'nrf') ctx.mark('mcu') }
+      const build = h('button', { class: 'gk-btn', 'data-testid': 'ch-build', onclick: () => {
+        if (!S.afe || !S.mcu) { msg.className = 'gk-ed-msg bad'; msg.textContent = 'Pick both chips first.'; return }
+        const a = AFE[S.afe], m = MCU[S.mcu], hrs = 400 / (a.mA + m.mA)
+        out.textContent = `BUILD SHEET\nFront end: ${a.l}\nBrain: ${m.l}\nResolution: ${a.bits} bits | noise floor about ${a.noise} µV rms\nRuntime on a 400 mAh battery: ${hrs.toFixed(1)} hours\n` + (S.afe === 'ads' && S.mcu === 'nrf' ? '\nVerdict: clean EEG and an all-day battery. This is the recipe.' : '\nVerdict: ' + (S.afe !== 'ads' ? 'noise is far above a 20 µV alpha rhythm. ' : '') + (S.mcu !== 'nrf' ? 'the battery will not last the day or there is no radio. ' : ''))
+        if (S.afe === 'ads' && S.mcu === 'nrf') { ctx.mark('sheet'); msg.className = 'gk-ed-msg good'; msg.textContent = 'Great combination.' } else { msg.className = 'gk-ed-msg bad'; msg.textContent = 'Not the best combination for an all-day wearable. Read the verdict.'; ctx.mistake('ch', undefined, 'sass') } } }, 'Build it')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-row' }, h('b', {}, 'Front end'), selBox(h, 'ch-afe', Object.entries(AFE).map(([k, v]) => [k, v.l]), v => { S.afe = v; chk() })), h('div', { class: 'gk-row' }, h('b', {}, 'Brain chip'), selBox(h, 'ch-mcu', Object.entries(MCU).map(([k, v]) => [k, v.l]), v => { S.mcu = v; chk() })), h('div', { class: 'gk-row' }, build), out, msg), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Why is a normal sound card input a poor EEG front end?', correct: 0, options: [{ text: 'It blocks the slow frequencies EEG lives in and has no hum protection', why: 'Yes. Audio inputs filter out the low end and are not built for microvolts.' }, { text: 'It has too many bits', why: 'Bits are not the problem.' }, { text: 'It is too cheap to work', why: 'Price is not the reason.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Think about what frequencies EEG uses.') })
+      ctx.result('idle', 'Pick two chips', 'Choose from the drop-downs.')
+    }
+  })
+
+  /* 32. PLACEMENT */
+  const PLE = { alpha: ['O1', 'O2'], motor: ['C3', 'Cz', 'C4'], p300: ['Pz', 'Cz'], focus: ['Fp1', 'Fp2'] }
+  M.push({
+    id: 'placement', title: 'Place electrodes for the experiment', goal: 'Choose electrode sites by what you want to measure, and see what a headband cannot reach.', teaches: 'Sites for alpha, motor imagery, P300, focus and blinks, reference electrode, headband limits',
+    job: 'Order up: for each experiment, click the right electrodes on the head. Then put a headband on and see how limited it is.',
+    intro: `Okay so where you stick the electrodes decides what your device can do. Pick the spot for the experiment, not the other way round. You already know the naming code: letters for the lobe, odd left, even right, z the middle. Now use it. Pick an experiment, click its sites, press Check.`,
+    concepts: ['electrode-placement-diy', 'ten-twenty-system', 'mu-beta-rhythm'],
+    steps: [
+      { id: 'alpha', text: 'Alpha with eyes closed: click O1 and O2, then Check', how: 'Pick the Alpha experiment, click the two back-of-the-head sites.' },
+      { id: 'motor', text: 'Motor imagery: click C3, Cz and C4, then Check', how: 'Pick Motor imagery, click the three central sites.' },
+      { id: 'band', text: 'Put on the headband, then try the motor experiment and see what is reachable', how: 'Press "Headband mode", pick Motor imagery, press Check.' },
+      { id: 'quiz', text: 'Answer the question', how: 'What is the reference electrode for?' },
+    ],
+    tea: [
+      { title: 'Experiment picks the sites', text: `Alpha with eyes closed is strongest at the back: O1 and O2. Motor imagery needs the hand motor strip: C3 and C4, with Cz on the midline. A P300 (the surprise response from the epoch lesson) is biggest at Pz and Cz. Focus and blinks show best at the forehead, Fp1 and Fp2. The same hardware can do all of them, if the electrodes are in the right place.` },
+      { title: 'The reference completes the circuit', text: `EEG measures a voltage difference, so every channel needs a reference to compare with, often an earlobe or the mastoid bone behind the ear (a quiet place with no brain activity under it). Together with the driven right leg electrode, that is two more wires, which is why a "4 channel" system really has about 6 electrodes.` },
+      { title: 'The headband compromise', text: `A headband is easy and comfortable, but it only reaches the forehead, so it can do blinks, focus and some frontal rhythms. It cannot see alpha at the back or mu at the motor strip. When a headband toy claims to read your movement thoughts, ask which electrode sees the motor cortex. It does not.` },
+      { title: 'Practicalities', text: `Hair blocks contact, so dry electrodes work best on the forehead and worse at the scalp, where gel or spiky dry electrodes help. Mark positions with a measured cap rather than guessing, and check contact before every session. Good contact beats clever code.` },
+    ],
+    learned: ['Alpha at O1, O2; motor imagery at C3, Cz, C4; P300 at Pz, Cz; focus at Fp1, Fp2.', 'Every channel needs a reference, often earlobe or mastoid.', 'A headband only reaches the forehead.'],
+    hints: ['O is occipital, at the back.', 'C is central, across the top.', 'A headband stays in front.'],
+    build(ctx) {
+      const { h, ns } = ctx
+      let exp = 'alpha', sel = new Set(), band = false; const done = new Set()
+      const svg = ns('svg', { viewBox: '-1.3 -1.3 2.6 2.6', class: 'gk-svg', style: 'max-height:380px' }), tag = h('span', { class: 'gk-tag hot', 'data-testid': 'pl-tag' }), msg = h('div', { class: 'gk-ed-msg', 'data-testid': 'pl-msg' })
+      const NAME = { alpha: 'Alpha with eyes closed', motor: 'Motor imagery', p300: 'P300 response', focus: 'Focus and blinks' }
+      const draw = () => {
+        svg.replaceChildren(ns('circle', { cx: 0, cy: 0, r: 1, fill: '#0b1627', stroke: BLUE, 'stroke-width': .03 }), ns('polygon', { points: '-.12,-1 0,-1.12 .12,-1', fill: BLUE }), txt(ns, -.07, -1.17, 'nose', { 'font-size': .08 }))
+        if (band) svg.append(ns('rect', { x: -1.02, y: -.95, width: 2.04, height: .32, rx: .08, fill: 'rgba(255,209,102,.25)', stroke: GOLD, 'stroke-width': .015 }))
+        Object.entries(SITES).forEach(([n, [x, y]]) => { const g = ns('g', { 'data-testid': 'pl-site-' + n, style: 'cursor:pointer' }), on = sel.has(n); g.append(ns('circle', { cx: x, cy: y, r: .075, fill: on ? '#2ee6a6' : '#1c2a4a', stroke: CYAN, 'stroke-width': .02 }), txt(ns, x - .06, y + .025, n, { 'font-size': .065, fill: on ? '#04101f' : '#e0ebff', 'pointer-events': 'none' })); g.addEventListener('click', () => { if (band && !['Fp1', 'Fp2'].includes(n)) { msg.className = 'gk-ed-msg bad'; msg.textContent = 'The headband cannot reach that site.'; return } sel.has(n) ? sel.delete(n) : sel.add(n); draw() }); svg.append(g) })
+        tag.textContent = `Experiment: ${NAME[exp]} | selected: ${[...sel].join(', ') || 'none'} | headband: ${band ? 'ON' : 'off'}`
+      }
+      const expBtn = k => h('button', { class: 'gk-btn ghost', 'data-testid': 'pl-exp-' + k, onclick: () => { exp = k; sel = new Set(); msg.textContent = ''; msg.className = 'gk-ed-msg'; draw() } }, NAME[k])
+      const chk = h('button', { class: 'gk-btn', 'data-testid': 'pl-check', onclick: () => {
+        const need = PLE[exp], ok = need.length === sel.size && need.every(s => sel.has(s))
+        if (band && ['alpha', 'motor', 'p300'].includes(exp)) { msg.className = 'gk-ed-msg bad'; msg.textContent = `A headband only reaches the forehead. It cannot see ${exp === 'motor' ? 'C3, Cz and C4 over the motor strip' : exp === 'alpha' ? 'O1 and O2 at the back' : 'Pz and Cz'}.`; if (exp === 'motor') ctx.mark('band'); ctx.result('fault', 'Out of reach', 'Choose the experiment to fit the hardware, or the hardware to fit the experiment.'); return }
+        if (ok) { msg.className = 'gk-ed-msg good'; msg.textContent = `Correct: ${need.join(', ')}.`; if (exp === 'alpha') ctx.mark('alpha'); if (exp === 'motor') ctx.mark('motor') } else { msg.className = 'gk-ed-msg bad'; msg.textContent = `Not quite. Think about which lobe the signal comes from. You picked: ${[...sel].join(', ') || 'nothing'}.`; ctx.mistake('pl', undefined, 'sass') } } }, 'Check')
+      const bandBtn = h('button', { class: 'gk-btn ghost', 'data-testid': 'pl-band', onclick: () => { band = !band; sel = new Set(); bandBtn.textContent = band ? 'Take the headband off' : 'Headband mode'; draw() } }, 'Headband mode')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, expBtn('alpha'), expBtn('motor'), expBtn('p300'), expBtn('focus')), h('div', { class: 'gk-row' }, chk, bandBtn), msg), quizBox); draw()
+      ctx.quiz(quizBox, [{ q: 'What does the reference electrode (earlobe or mastoid) do?', correct: 1, options: [{ text: 'It reads the brain at the motor strip', why: 'That job belongs to C3, Cz and C4.' }, { text: 'It gives every channel a quiet point to compare against, since EEG is a voltage difference', why: 'Yes. Pick a spot with little brain activity beneath it.' }, { text: 'It powers the amplifier', why: 'Power comes from the battery.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'EEG is a difference between two points.') })
+      ctx.result('idle', 'Alpha with eyes closed', 'Click the right sites, then Check.')
+    }
+  })
+
+  /* 33. POWER */
+  const PW = { mAh: 200, radio: 'wifi', reg: 'sw', caps: false }
+  M.push({
+    id: 'power', title: 'Power it quietly', goal: 'Battery life as mAh over mA, and why a noisy regulator ruins a microvolt signal.', teaches: 'LiPo battery, runtime = mAh / mA, LDO vs switching regulator, decoupling capacitors, radio current',
+    job: 'Order up: pick the battery size and the radio so it lasts a full day, then pick a quiet regulator so the power supply does not drown the brain signal.',
+    intro: `Okay so a noisy power supply goes straight into your brain signal. No filter, no mercy. Two jobs: make the battery last, and keep the supply quiet. Battery hours = capacity in milliamp-hours (mAh) divided by current draw in milliamps (mA). And the radio is a hungry, bursty guest. A LiPo battery is 3.7 V nominal.`,
+    concepts: ['power-design', 'battery-safety', 'noise-snr'],
+    steps: [
+      { id: 'hours', text: 'Reach at least 10 hours of runtime', how: 'Raise the battery size or choose the Bluetooth Low Energy radio.' },
+      { id: 'ldo', text: 'Switch the analog supply to a low-noise LDO regulator and watch the noise floor drop', how: 'Press the regulator button to change from switching to LDO.' },
+      { id: 'caps', text: 'Add 0.1 µF decoupling at each supply pin and push the noise under 1 µV', how: 'Press "Add decoupling capacitors".' },
+      { id: 'quiz', text: 'Answer the question', how: 'Which regulator is quieter?' },
+    ],
+    tea: [
+      { title: 'Hours = mAh / mA', text: `A 200 mAh battery feeding a board that draws 100 mA lasts 2 hours. With Bluetooth Low Energy the draw dropped to about 20 mA and it lasted 10. The radio was the big current hog: Wi-Fi or Bluetooth bursts can pull hundreds of milliamps for a moment, so a battery must also handle peaks without its voltage sagging.` },
+      { title: 'Why the regulator matters for noise', text: `A switching regulator is efficient but spits out ripple, tiny fast voltage jumps, that leak into the amplifier as hundreds of microvolts of fake signal. A low-dropout (LDO) regulator is lazier and a bit wasteful, but very quiet. The standard trick: efficient switcher up front for the bulk, then an LDO for the analog rail that feeds the amplifier.` },
+      { title: 'Separate and decouple', text: `Keep the analog supply separate from the digital one, so the microcontroller's switching does not ride into the amplifier. Put a 0.1 µF ceramic capacitor right at every supply pin: it is a tiny local bucket that absorbs fast spikes before they spread. It cost almost nothing and saved most of the remaining noise here.` },
+      { title: 'Safety link', text: `A small lithium battery also cuts mains pickup and keeps worst-case currents low. Treat LiPo cells with respect though: do not short them, do not puncture them, charge them with a proper charger, and never leave one charging unattended.` },
+    ],
+    learned: ['Runtime in hours = capacity in mAh / current in mA.', 'Switching regulators add noise, LDOs are quiet, so use an LDO on the analog rail.', 'Decouple every supply pin with 0.1 µF.'],
+    hints: ['BLE draws far less than Wi-Fi.', 'LDO is quieter than a switcher.', '0.1 µF at each supply pin.'],
+    build(ctx) {
+      const { h } = ctx
+      Object.assign(PW, { mAh: 200, radio: 'wifi', reg: 'sw', caps: false })
+      const tag = h('span', { class: 'gk-tag hot', 'data-testid': 'pw-tag' }), tag2 = h('span', { class: 'gk-tag hot', 'data-testid': 'pw-tag2' })
+      const draw = () => {
+        const I = 12 + 4 + (PW.radio === 'wifi' ? 90 : 8), hrs = PW.mAh / I, noise = (PW.reg === 'sw' ? 120 : 3) * (PW.caps ? .25 : 1)
+        tag.textContent = `${PW.mAh} mAh battery | AFE 12 mA + MCU 4 mA + radio ${PW.radio === 'wifi' ? 90 : 8} mA = ${I} mA | runtime ${hrs.toFixed(1)} hours`
+        tag2.textContent = `Analog regulator: ${PW.reg === 'sw' ? 'switching (noisy)' : 'LDO (quiet)'}${PW.caps ? ' + decoupling' : ''} | supply noise reaching the signal: ${noise.toFixed(noise < 10 ? 2 : 0)} µV`
+        if (hrs >= 10) ctx.mark('hours'); if (PW.reg === 'ldo') ctx.mark('ldo'); if (PW.reg === 'ldo' && PW.caps && noise < 1) ctx.mark('caps'); ctx.refresh()
+      }
+      const rad = h('button', { class: 'gk-btn ghost', 'data-testid': 'pw-radio', onclick: () => { PW.radio = PW.radio === 'wifi' ? 'ble' : 'wifi'; rad.textContent = 'Radio: ' + (PW.radio === 'wifi' ? 'Wi-Fi (90 mA)' : 'Bluetooth Low Energy (8 mA)'); draw() } }, 'Radio: Wi-Fi (90 mA)')
+      const reg = h('button', { class: 'gk-btn ghost', 'data-testid': 'pw-reg', onclick: () => { PW.reg = PW.reg === 'sw' ? 'ldo' : 'sw'; reg.textContent = 'Analog regulator: ' + (PW.reg === 'sw' ? 'switching' : 'LDO'); draw(); if (PW.reg === 'sw') ctx.result('fault', 'Noisy rail', 'The switching ripple lands right in the EEG band.') } }, 'Analog regulator: switching')
+      const cap = h('button', { class: 'gk-btn ghost', 'data-testid': 'pw-caps', onclick: () => { PW.caps = !PW.caps; cap.textContent = PW.caps ? 'Remove decoupling' : 'Add decoupling capacitors'; draw() } }, 'Add decoupling capacitors')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, tag, tag2, h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:220px' }, h('div', { class: 'gk-tag' }, 'Battery size (mAh)'), slider(h, 'pw-mah', 100, 1000, 50, PW.mAh, v => { PW.mAh = v; draw() })), rad), h('div', { class: 'gk-row' }, reg, cap)), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Which regulator should feed the analog amplifier supply?', correct: 0, options: [{ text: 'A low-noise LDO', why: 'Yes. Quiet matters more than efficiency on the analog rail.' }, { text: 'A switching regulator, it is more efficient', why: 'Its ripple lands in the EEG band.' }, { text: 'Straight from the radio supply', why: 'Radio bursts are the loudest noise of all.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Quiet wins on the analog rail.') })
+      draw(); ctx.result('idle', '200 mAh, Wi-Fi', 'Choose the radio, the regulator and the capacitors.')
+    }
+  })
+
+  /* 34. LAYOUT */
+  M.push({
+    id: 'layout', title: 'Lay out the board', goal: 'PCB layout rules that keep hum and noise out of a microvolt amplifier.', teaches: 'Short symmetric differential traces, ground plane, analog and digital separation, shielding, antenna placement',
+    job: 'Order up: a freshly drawn board picks up 400 microvolts of hum and noise. Apply the layout rules one at a time and watch the pickup fall.',
+    intro: `Okay so on a board with microvolt signals, where you put a wire matters as much as which chip you chose. Placement is everything, just like at a dinner party. Every long wire is an antenna and every shared ground is a gossip line. Apply the five rules below and watch the noise meter drop.`,
+    concepts: ['pcb-layout', 'common-mode-drl', 'power-design'],
+    steps: [
+      { id: 'three', text: 'Apply at least three rules to get the pickup under 20 µV', how: 'Press the rule buttons. Each one multiplies the noise down.' },
+      { id: 'all', text: 'Apply all five rules to get the pickup under 2 µV', how: 'Do not forget to move the antenna away.' },
+      { id: 'break', text: 'Break it: put the antenna right next to the inputs again', how: 'Press the antenna button back to "next to inputs" after fixing the others.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Why a solid ground plane?' },
+    ],
+    tea: [
+      { title: 'Short and symmetric', text: `The two electrode inputs should travel the same short path, side by side, so any interference lands on both equally (common-mode) and the instrumentation amplifier cancels it. A long, uneven pair turns hum into a fake difference signal that the amplifier happily amplifies. This single rule cut the noise by about 4 times.` },
+      { title: 'A solid ground plane', text: `One unbroken sheet of copper under the board gives every signal a short, low-resistance return path, and shields the layers above. Chopped-up grounds make return currents wander and pick up noise. It is cheap, and it helped by roughly 3 times.` },
+      { title: 'Keep digital away from analog', text: `The microcontroller switches millions of times a second, and that clatter sneaks into the amplifier through shared traces and ground. Put the analog parts in their own corner, and let the digital return current have its own path. Together with a shielded cable (grounded at one end only) and twisted pairs on the electrode leads, hum pickup falls another 10 times.` },
+      { title: 'The antenna is a loudspeaker', text: `The radio antenna sends strong signals, so keep it far from the inputs. Put it right next to the amplifier and the noise jumped back up. Layout is the art of keeping loud things away from quiet things. Check the datasheet's example layout before you invent your own.` },
+    ],
+    learned: ['Short symmetric input traces turn hum into common-mode noise that cancels.', 'A solid ground plane and separate analog and digital areas cut noise.', 'Keep the antenna far from the amplifier inputs.'],
+    hints: ['Three rules are enough for under 20 µV.', 'All five give under 2 µV.', 'Antenna near the inputs spoils everything.'],
+    build(ctx) {
+      const { h } = ctx
+      const R = { diff: { l: 'Short, symmetric input traces', f: .25 }, plane: { l: 'Solid ground plane', f: .3 }, split: { l: 'Analog and digital kept apart', f: .4 }, shield: { l: 'Shielded, twisted electrode cable', f: .3 }, ant: { l: 'Antenna far from the inputs', f: .25 } }
+      const on = {}; let seenFar = false; const tag = h('span', { class: 'gk-tag hot', 'data-testid': 'ly-tag' }), bar = h('div', { style: 'height:16px;background:#0a101c;border:1px solid var(--border);border-radius:8px;overflow:hidden' }, h('div', { 'data-testid': 'ly-bar', style: 'height:100%;width:100%;background:linear-gradient(90deg,#2ee6a6,#ffd166,#ff7a90)' }))
+      const btns = {}
+      const draw = () => {
+        const pick = Object.keys(R).reduce((p, k) => p * (on[k] ? R[k].f : 1), 400), n = Object.values(on).filter(Boolean).length
+        tag.textContent = `Rules applied: ${n} of 5 | noise and hum picked up: ${pick.toFixed(pick < 10 ? 1 : 0)} µV`
+        bar.firstChild.style.width = Math.min(100, pick / 400 * 100) + '%'
+        Object.entries(btns).forEach(([k, b]) => { b.className = 'gk-btn' + (on[k] ? '' : ' ghost'); b.textContent = (k === 'ant' ? (on[k] ? 'Antenna far from the inputs' : 'Antenna next to the inputs') : (on[k] ? '✓ ' : '') + R[k].l) })
+        if (n >= 3 && pick <= 20) ctx.mark('three'); if (n === 5 && pick <= 2) { ctx.mark('all'); ctx.result('success', 'Quiet board', 'Under 2 µV of pickup. Now a 20 µV alpha rhythm is easy to see.') }
+        if (on.ant) seenFar = true; if (seenFar && !on.ant && ['diff', 'plane', 'split', 'shield'].every(k => on[k])) { ctx.mark('break'); ctx.result('fault', 'Antenna spike', 'With the antenna next to the inputs, the radio bursts pour straight into the amplifier.') } ctx.refresh()
+      }
+      const mk = k => (btns[k] = h('button', { class: 'gk-btn ghost', 'data-testid': 'ly-' + k, onclick: () => { on[k] = !on[k]; draw() } }, R[k].l))
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, tag, bar, h('div', { class: 'gk-row' }, mk('diff'), mk('plane'), mk('split')), h('div', { class: 'gk-row' }, mk('shield'), mk('ant'))), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Why should the two electrode input traces be short and symmetric?', correct: 1, options: [{ text: 'To make the board look neat', why: 'Looks do not matter, noise does.' }, { text: 'So interference hits both equally and the instrumentation amplifier cancels it as common-mode', why: 'Yes. Uneven traces turn hum into a fake difference signal.' }, { text: 'To save copper', why: 'The reason is noise.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Think about common-mode versus difference.') })
+      draw(); ctx.result('idle', '400 µV of pickup', 'Apply the layout rules.')
+    }
+  })
+
+  /* 35. FIRMWARE AND STREAMING */
+  const FW = { ch: 4, sps: 250 }
+  M.push({
+    id: 'firmware', title: 'Move the numbers without losing any', goal: 'Data rate, radio limits and packet counters in the firmware.', teaches: '24 bits = 3 bytes, data rate = channels x bytes x samples per second, radio throughput, packet counters, DRDY',
+    job: 'Order up: the firmware is a courier. Work out how many bytes per second it must deliver, find the radio limit, and then catch the packets that went missing.',
+    intro: `Okay so the firmware has exactly one job: move numbers from the ADC to the laptop without dropping or reordering any. Each 24-bit sample is 3 bytes. Eight channels at 250 samples per second (SPS) is 8 x 3 x 250 = 6,000 bytes every second. A radio can only carry so much, so you must check the math. Every packet also carries a counter, so the laptop can spot gaps.`,
+    concepts: ['firmware-streaming', 'sampling-nyquist', 'adc-resolution'],
+    steps: [
+      { id: 'rate', text: 'Set 8 channels at 250 SPS and read the data rate (6,000 bytes per second)', how: 'Slide channels to 8 and samples per second to 250.' },
+      { id: 'over', text: 'Push the settings above the radio limit and watch packets get dropped', how: 'Raise samples per second until the bar goes red.' },
+      { id: 'gap', text: 'Find the missing packet numbers in the stream and type them', how: 'Look at the counter list, find the skipped numbers, type them separated by commas, press Check.' },
+      { id: 'quiz', text: 'Answer the question', how: 'Why a counter in every packet?' },
+    ],
+    tea: [
+      { title: 'Count the bytes', text: `Data rate = channels x 3 bytes x samples per second. 4 channels at 250 SPS is 3,000 bytes per second, 8 channels is 6,000, and 8 channels at 1,000 SPS is 24,000. Add a few bytes of header per packet. Always do this sum before you pick the radio, not after.` },
+      { title: 'Radios have limits', text: `Bluetooth Low Energy carries only a few kilobytes per second in practice (we used 10,000 as a round number), while Wi-Fi can carry far more but costs a lot of battery. When the data rate beats the radio limit, the buffer overflows and samples are simply lost. The fixes: fewer channels, a lower sample rate, bigger packets sent less often, or smarter packing.` },
+      { title: 'Counters expose the gaps', text: `Each packet carries a number that goes up by one. The laptop sees 105, 106, 108 and instantly knows 107 never arrived. You can then log it, interpolate a tiny gap, or throw away that epoch. Without a counter, dropped samples silently shift your timing and ruin filters, spectra and every timing-based analysis.` },
+      { title: 'The courier workflow', text: `The ADS1299 pulls a DRDY (data ready) line low when a fresh sample is ready. The microcontroller reads it over SPI, stamps a counter, packs bytes and hands the packet to the radio. On the laptop side, tools like BrainFlow, Lab Streaming Layer (LSL) and MNE in Python receive the stream. Always log the raw data to a file, and process a copy.` },
+    ],
+    learned: ['Data rate = channels x 3 bytes x samples per second.', 'If data beats the radio limit, samples drop.', 'A counter in every packet exposes missing data.'],
+    hints: ['8 x 3 x 250 = 6,000.', 'The radio limit here is about 10,000 bytes per second.', 'Missing numbers are 107 and 113.'],
+    build(ctx) {
+      const { h } = ctx
+      Object.assign(FW, { ch: 4, sps: 250 })
+      const tag = h('span', { class: 'gk-tag hot', 'data-testid': 'fw-tag' }), bar = h('div', { style: 'height:16px;background:#0a101c;border:1px solid var(--border);border-radius:8px;overflow:hidden' }, h('div', { 'data-testid': 'fw-bar', style: 'height:100%;width:0;background:#2ee6a6' }))
+      const draw = () => { const B = FW.ch * 3 * FW.sps, lim = 10000, over = B > lim; bar.firstChild.style.width = Math.min(100, B / lim * 100) + '%'; bar.firstChild.style.background = over ? '#ff4d6d' : '#2ee6a6'
+        tag.textContent = `${FW.ch} channels x 3 bytes x ${FW.sps} SPS = ${B.toLocaleString()} bytes per second | radio limit about ${lim.toLocaleString()} | ${over ? `OVER by ${(B - lim).toLocaleString()}: packets are being dropped` : 'fits'}`
+        if (FW.ch === 8 && FW.sps === 250) ctx.mark('rate'); if (over) { ctx.mark('over'); ctx.result('fault', 'Dropping packets', 'The radio cannot carry that much. Reduce channels or sample rate.') } ctx.refresh() }
+      const SEQ = [101, 102, 103, 104, 105, 106, 108, 109, 110, 111, 112, 114, 115, 116], inp = h('input', { 'data-testid': 'fw-gap', placeholder: 'e.g. 150, 160', style: 'padding:8px;background:#02060a;color:#eafcff;border:1px solid var(--border);border-radius:8px;font-family:var(--mono)' }), msg = h('div', { class: 'gk-ed-msg', 'data-testid': 'fw-msg' })
+      const chk = h('button', { class: 'gk-btn', 'data-testid': 'fw-check', onclick: () => { const v = inp.value.split(/[ ,]+/).filter(Boolean).map(Number).sort((a, b) => a - b).join(','); if (v === '107,113') { msg.className = 'gk-ed-msg good'; msg.textContent = '107 and 113 never arrived. That is exactly what the counter is for.'; ctx.mark('gap') } else { msg.className = 'gk-ed-msg bad'; msg.textContent = 'Look for numbers that are skipped in the list.'; ctx.mistake('fw', undefined, 'sass') } } }, 'Check')
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, tag, bar, h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Channels'), slider(h, 'fw-ch', 1, 8, 1, FW.ch, v => { FW.ch = v; draw() })), h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Samples per second'), slider(h, 'fw-sps', 125, 1000, 125, FW.sps, v => { FW.sps = v; draw() })))), h('div', { class: 'gk-lab', style: 'margin-top:8px' }, h('div', { class: 'gk-tag hot' }, 'Packet counters received by the laptop'), h('pre', { class: 'gk-ed-out' }, SEQ.join(', ')), h('div', { class: 'gk-row' }, inp, chk), msg), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Why does every packet carry an increasing counter number?', correct: 0, options: [{ text: 'So the laptop can detect dropped or reordered packets', why: 'Yes. A gap in the counter shows data went missing.' }, { text: 'To make packets heavier', why: 'It is only a byte or two.' }, { text: 'To encrypt the data', why: 'A counter is not encryption.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Think about what a missing number tells you.') })
+      draw(); ctx.result('idle', '4 channels at 250 SPS', 'Slide the channels and samples per second.')
+    }
+  })
+
+  /* 36. TESTING AND VALIDATION */
+  M.push({
+    id: 'testing', title: 'Prove your build tells the truth', goal: 'A validation checklist: noise floor, known sine, calibration, alpha test and a reference.', teaches: 'Noise floor, known test signal, gain calibration, alpha eyes-closed test, comparing with a reference, lab notebook',
+    job: 'Order up: you built a board. Before trusting it with a brain, run the fact-checking checklist from easy to convincing. One test will catch a hidden gain error.',
+    intro: `Okay so how do you know your homemade amplifier is telling the truth and not just making stuff up? Run the checks from easiest to most convincing: short the inputs and measure the noise floor, feed it a known sine wave through a divider, then the human tests: blinks, jaw clenches, and the alpha eyes-closed test. Press the tests in order.`,
+    concepts: ['testing-validation', 'noise-snr', 'alpha-rhythm'],
+    steps: [
+      { id: 'noise', text: 'Run the noise floor test (inputs shorted)', how: 'Press "Noise floor". Under about 2 µV rms is good.' },
+      { id: 'sine', text: 'Run the known-sine test and spot the hidden gain error', how: 'Press "Known sine". It should read 100 µV.' },
+      { id: 'calib', text: 'Apply the calibration, then repeat the sine test', how: 'Press "Apply calibration", then run the sine test again.' },
+      { id: 'alpha', text: 'Run the alpha eyes-closed test and compare with a reference device', how: 'Press "Alpha test", then "Compare with a reference".' },
+      { id: 'quiz', text: 'Answer the question', how: 'Why a known signal first?' },
+    ],
+    tea: [
+      { title: 'Noise floor first', text: `Short the inputs together (or to the reference) and record. Whatever you see is the noise of your own board, with no brain involved. Under about 1 to 2 µV rms is a decent number; ours read 1.4. If it is 20 µV, no amount of clever software will rescue a 10 µV signal.` },
+      { title: 'A known signal catches lies', text: `A signal generator through a 1000:1 divider gives a precise 100 µV test sine. Our board read only 80 µV, a 20 percent gain error hidden in the front end (a slightly wrong resistor). Without a known input you would have trusted every number forever. The fix is a calibration factor of 1.25 applied in software or a corrected resistor, and then the test passed.` },
+      { title: 'Then the human tests', text: `Blinks should show a big smooth bump at the forehead, a jaw clench noisy bursts, and closing your eyes should lift alpha at O1 and O2 to two or three times the baseline, the Berger effect from earlier. If the alpha test passes, that is proof of life: the whole chain, electrodes to host, works.` },
+      { title: 'The convincing finale', text: `The strongest test is comparing your board against a reference device (a commercial EEG, even a trusted OpenBCI) recording the same thing at the same time. A correlation near 1 means your numbers agree. And always keep a lab notebook: settings, dates, photos, results. You will thank yourself in a week. Remember: this is a learning project, not a medical device.` },
+    ],
+    learned: ['Measure the noise floor with shorted inputs first.', 'A known test signal reveals hidden gain errors, then you calibrate.', 'The alpha test and a reference device are the convincing checks.'],
+    hints: ['Noise floor with inputs shorted.', 'Expect 100 µV from the known sine.', 'Alpha should be 2 to 3 times higher with eyes closed.'],
+    build(ctx) {
+      const { h } = ctx; const S = { calib: false, sineBad: false, afterCal: false }
+      const out = h('pre', { class: 'gk-ed-out', 'data-testid': 'ts-out' })
+      const log = t => { out.textContent += t + '\n' }
+      const btn = (id, label, fn, cls) => h('button', { class: 'gk-btn ' + (cls || ''), 'data-testid': 'ts-' + id, onclick: fn }, label)
+      const noise = () => { log('NOISE FLOOR (inputs shorted): 1.4 µV rms. Good, under 2 µV.'); ctx.mark('noise') }
+      const sine = () => { const v = S.calib ? 100 : 80; log(`KNOWN SINE: expected 100 µV, board reads ${v} µV` + (S.calib ? '. Calibrated, matches.' : '. 20 percent low! A hidden gain error.')); if (!S.calib) { S.sineBad = true; ctx.mark('sine'); ctx.mistake('ts', 'The board reads 80 µV for a 100 µV input. That would have fooled you forever without a known signal.', 'sass') } else if (S.sineBad) ctx.mark('calib') }
+      const cal = () => { S.calib = true; log('CALIBRATION: multiplied all channels by 1.25 (80 x 1.25 = 100). Run the known sine again.') }
+      let alphaDone = false
+      const alpha = () => { log('ALPHA TEST: eyes open 0.8, eyes closed 2.6 (3.3x). Berger effect seen at O1 and O2.'); alphaDone = true }
+      const ref = () => { log('REFERENCE COMPARISON: correlation with the commercial device 0.97' + (S.calib ? '' : ', but your amplitude is 20% low, calibrate!')); if (alphaDone && S.calib) ctx.mark('alpha') }
+      const quizBox = h('div')
+      ctx.el.append(h('div', { class: 'gk-lab' }, h('div', { class: 'gk-row' }, btn('noise', 'Noise floor', noise), btn('sine', 'Known sine', sine), btn('cal', 'Apply calibration', cal, 'ghost')), h('div', { class: 'gk-row' }, btn('alpha', 'Alpha test', alpha, 'ghost'), btn('ref', 'Compare with a reference', ref, 'ghost')), out), quizBox)
+      ctx.quiz(quizBox, [{ q: 'Why test a new amplifier with a known test signal before using it on a person?', correct: 1, options: [{ text: 'It makes the board run faster', why: 'Testing does not change speed.' }, { text: 'Because you can compare what it reads with the true value and catch hidden errors such as wrong gain', why: 'Yes. With no known input you cannot tell a lie from the truth.' }, { text: 'Because people dislike testing', why: 'The point is safety and truth.' }] }],
+      { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'A known input has a known right answer.') })
+      ctx.result('idle', 'Checklist ready', 'Start with the noise floor.')
+    }
+  })
+
   return M
 })()

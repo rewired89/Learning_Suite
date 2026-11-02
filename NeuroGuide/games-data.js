@@ -39,6 +39,13 @@ const GAMES = [
       { id: 'adc', no: 27, title: 'Turn volts into numbers', goal: 'ADC bits, LSB and gain before conversion.', concepts: ['adc-resolution', 'noise-snr', 'sampling-nyquist'] },
       { id: 'noise', no: 28, title: 'How quiet is quiet enough?', goal: 'Thermal noise, bandwidth and SNR in dB.', concepts: ['noise-snr', 'electrodes-contact', 'voltage-divider'] },
       { id: 'safety', no: 29, title: 'Keep the head safe', goal: 'Current limiting, battery power and safety.', concepts: ['battery-safety', 'voltage-current-resistance', 'common-mode-drl'] },
+      { id: 'blueprint', no: 30, title: 'Draw the five blocks', goal: 'Electrodes, AFE, ADC, MCU and host.', concepts: ['bci-blueprint', 'choosing-chips', 'testing-validation'] },
+      { id: 'chips', no: 31, title: 'Pick the chips', goal: 'ADS1299, nRF52 and ESP32 for a wearable.', concepts: ['choosing-chips', 'bci-blueprint', 'power-design'] },
+      { id: 'placement', no: 32, title: 'Place electrodes for the experiment', goal: 'Sites for alpha, motor imagery and a headband limit.', concepts: ['electrode-placement-diy', 'ten-twenty-system', 'mu-beta-rhythm'] },
+      { id: 'power', no: 33, title: 'Power it quietly', goal: 'Battery hours, LDO versus switcher, decoupling.', concepts: ['power-design', 'battery-safety', 'noise-snr'] },
+      { id: 'layout', no: 34, title: 'Lay out the board', goal: 'Layout rules that keep hum out.', concepts: ['pcb-layout', 'common-mode-drl', 'power-design'] },
+      { id: 'firmware', no: 35, title: 'Move the numbers without losing any', goal: 'Data rate, radio limits and packet counters.', concepts: ['firmware-streaming', 'sampling-nyquist', 'adc-resolution'] },
+      { id: 'testing', no: 36, title: 'Prove your build tells the truth', goal: 'Noise floor, known sine, calibration and alpha test.', concepts: ['testing-validation', 'noise-snr', 'alpha-rhythm'] },
     ],
   },
 ]
