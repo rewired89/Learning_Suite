@@ -7,7 +7,8 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --linux AppImage --publish never"
+    "dist": "electron-builder --linux AppImage --publish never",
+    "dist:mac": "electron-builder --mac dmg --universal --publish never"
   },
   "devDependencies": {
     "electron": "33.2.1",
@@ -42,6 +43,15 @@
       "category": "Education",
       "artifactName": "LearnSuite.AppImage",
       "executableName": "learnsuite"
+    },
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.education",
+      "artifactName": "LearnSuite-mac.dmg",
+      "identity": null
+    },
+    "dmg": {
+      "title": "LearnSuite"
     }
   }
 }

@@ -52,3 +52,4 @@
 | `desktop-main.js`, `package.json`, `build-desktop.sh`, `.github/workflows/desktop.yml` | Electron desktop wrapper: window loads `index.html`, builder config packs the course folders and `games-shared` into a Linux `LearnSuite.AppImage`. |
 
 | `tools/build-readlists.js`, `tools/readlist-queries.json`, `<game>/readlist.js` | Builds the Read and watch list (cards with no playable lesson, read link plus YouTube search link) shown by `cfg.readMore` in `games-shared/kit.js`. |
+| `build-mac.sh`, `package.json` (`dist:mac`, `build.mac`), `.github/workflows/desktop.yml` (`mac` job) | macOS desktop app build: unsigned universal dmg `LearnSuite-mac.dmg`. |

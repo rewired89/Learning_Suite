@@ -1,4 +1,4 @@
-name: Build LearnSuite desktop app (Linux AppImage)
+name: Build LearnSuite desktop apps (Linux AppImage and macOS dmg)
 on:
   workflow_dispatch:
   push:
@@ -14,3 +14,15 @@ jobs:
       - run: npm run dist
       - uses: actions/upload-artifact@v4
         with: { name: LearnSuite-linux, path: dist/LearnSuite.AppImage }
+  mac:
+    runs-on: macos-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install
+      - run: npm run dist:mac
+      - uses: actions/upload-artifact@v4
+        with: { name: LearnSuite-mac, path: dist/LearnSuite-mac.dmg }
