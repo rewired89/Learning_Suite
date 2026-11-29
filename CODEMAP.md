@@ -55,3 +55,4 @@
 | `build-mac.sh`, `package.json` (`dist:mac`, `build.mac`), `.github/workflows/desktop.yml` (`mac` job) | macOS desktop app build: unsigned universal dmg `LearnSuite-mac.dmg`. |
 | `today.js` | Hub "Today" picker: greeting, subjects, mood path, one small start with a timer. Data in `SUBJECTS` and `MOODS` at the top. Loaded by `index.html`, included in the desktop build. |
 | `BuilderLab/` | Builder Lab program: `index.html`, `style.css`, `data-core.js` (phases, tags, graph, projects), `lessons-p1.js` (phase 1 weeks 1 and 2 lessons, `GEN` generators, `DIAG`), `app.js` (router, storage `builderlab_v1`, views, question engine). Hub card in `index.html`, subject in `today.js`, included in the desktop build via `package.json`. |
+| `tools/build-suite-index.js`, `BuilderLab/suite-index.js` | Generated index of all game lessons and concept cards, used by Builder Lab to link to existing content. Kit deep link `#m/<lessonId>` in `games-shared/kit.js`. |

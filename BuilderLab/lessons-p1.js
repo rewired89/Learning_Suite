@@ -20,6 +20,8 @@ const GEN = {
 
 const LESSONS = [
   { id: 'l1', week: 1, title: 'What is a system, and what is a model?', tags: ['systems', 'variables'], minutes: 90,
+    suite: [['escape-velocity', 'drive'], ['escape-velocity', 'fall'], ['bit-in-a-bug', 'feedback']],
+    cards: [['BioChemGuide', 'feedback-loops'], ['PhysicsGuide', 'motion-graphs']],
     objective: 'Name the state, inputs, rules and assumptions of a simple system, and say what a model leaves out.',
     overview: { cols: [['Real system (bathtub, bank, coffee)'], ['Pick the variables', 'Pick the rules'], ['MODEL'], ['Run it over time'], ['Predictions'], ['Compare with reality, then revise']] },
     arch: { root: 'A model', kids: [{ t: 'State: what is true right now', kids: [{ t: 'water level' }, { t: 'balance' }] }, { t: 'Inputs: what you can push', kids: [{ t: 'tap flow' }, { t: 'deposit' }] }, { t: 'Rules: how the state changes each step', kids: [{ t: 'new = old + in - out' }] }, { t: 'Assumptions: what you ignore', kids: [{ t: 'splashing, evaporation' }] }] },
@@ -54,6 +56,8 @@ const LESSONS = [
     own: 'In your own words: what is a system, what is a model, and why do assumptions matter? Use the bathtub or an example of your own.' },
 
   { id: 'l2', week: 1, title: 'Ratios, percentages and growth', tags: ['percent', 'ratio', 'growth'], minutes: 90,
+    suite: [['plot-twist', 'pizza'], ['plot-twist', 'growth']],
+    cards: [['MathGuide', 'fractions-percent'], ['MathGuide', 'ratios-variation'], ['MathGuide', 'exponent-rules'], ['MathGuide', 'growth-decay']],
     objective: 'Turn percentages into multipliers, scale ratios and compute growth over several steps.',
     overview: { cols: [['Ratio: a per b'], ['Percent: per 100'], ['Percent change: new vs old'], ['Growth multiplier (1 + r)'], ['Repeat it n times']] },
     arch: { root: 'Growth', kids: [{ t: 'Ratio', kids: [{ t: '2 : 1 recipe' }] }, { t: 'Percent', kids: [{ t: '30% = 0.30' }] }, { t: 'Multiplier', kids: [{ t: '+5% means x 1.05' }] }, { t: 'Compounding', kids: [{ t: 'start x (1 + r)^n' }] }] },
@@ -78,6 +82,8 @@ const LESSONS = [
     own: 'In your own words: why is growth by percent the same as multiplying, and why does it bend upward? Give a concrete example with numbers.' },
 
   { id: 'l3', week: 1, title: 'Variables, equations and rearranging', tags: ['algebra', 'variables'], minutes: 90,
+    suite: [['plot-twist', 'balance'], ['plot-twist', 'systems'], ['escape-velocity', 'push'], ['live-wire', 'ohm']],
+    cards: [['MathGuide', 'solving-equations']],
     objective: 'Solve equations by undoing operations in reverse order and rearrange formulas to isolate any variable.',
     overview: { cols: [['A formula (v = d / t)'], ['Choose what to find'], ['Undo operations in reverse'], ['Plug in numbers'], ['Sanity check']] },
     arch: { root: 'Equation', kids: [{ t: 'The balance rule', kids: [{ t: 'same move on both sides' }] }, { t: 'Undo order', kids: [{ t: 'undo + and - first' }, { t: 'then x and /' }] }, { t: 'Rearranging', kids: [{ t: 'd = v x t' }, { t: 'a = F / m' }] }] },
@@ -102,6 +108,8 @@ const LESSONS = [
     own: 'In your own words: explain how to solve 3x + 4 = 19 and why the order of steps matters. Then explain how rearranging d = v x t for t is the same idea.' },
 
   { id: 'l4', week: 2, title: 'Functions and graphs', tags: ['function', 'graph'], minutes: 90,
+    suite: [['plot-twist', 'line'], ['plot-twist', 'parab'], ['plot-twist', 'graphs']],
+    cards: [['MathGuide', 'what-is-function'], ['MathGuide', 'linear-functions'], ['MathGuide', 'parabolas']],
     objective: 'Read a function as input to output, build a table, graph it, and read slope and intercept.',
     overview: { cols: [['Input x'], ['Rule f'], ['Output f(x)'], ['Table of pairs'], ['Points on a graph']] },
     arch: { root: 'A function', kids: [{ t: 'Rule', kids: [{ t: 'f(x) = 2x + 1' }] }, { t: 'Slope a', kids: [{ t: 'rise over run' }] }, { t: 'Intercept b', kids: [{ t: 'value when x = 0' }] }, { t: 'Shapes', kids: [{ t: 'line' }, { t: 'curve (x squared)' }] }] },
@@ -126,6 +134,8 @@ const LESSONS = [
     own: 'In your own words: what is a function, and what do slope and intercept tell you about a line? Use a real-world example like a taxi fare or a bathtub.' },
 
   { id: 'l5', week: 2, title: 'Python: variables, expressions and functions', tags: ['python', 'variables'], minutes: 120,
+    suite: [['white-hat', 'py1'], ['white-hat', 'py3']],
+    cards: [['CyberGuide', 'python-for-security']],
     objective: 'Write Python with variables, expressions and functions, and predict what a program prints.',
     overview: { cols: [['Variables: names for values'], ['Expressions: math'], ['Functions: reusable recipes'], ['Python runs top to bottom'], ['Read the output']] },
     arch: { root: 'A Python program', kids: [{ t: 'Variables', kids: [{ t: 'x = 5' }] }, { t: 'Types', kids: [{ t: 'int, float, str, bool' }] }, { t: 'Expressions', kids: [{ t: 'x * 2 + 1' }] }, { t: 'Functions', kids: [{ t: 'def area(w, h): return w * h' }] }] },
@@ -160,6 +170,8 @@ const LESSONS = [
     own: 'In your own words: what is a variable, what is a function, and what is the difference between return and print? Include a small example of your own.' },
 
   { id: 'l6', week: 2, title: 'Python: loops are time', tags: ['loops', 'simulation', 'growth'], minutes: 120,
+    suite: [['white-hat', 'py2'], ['white-hat', 'py3'], ['plot-twist', 'growth']],
+    cards: [['MathGuide', 'growth-decay']],
     objective: 'Use a loop to step a system through time, record its history, and change its parameters.',
     overview: { cols: [['State at time 0'], ['Rule'], ['LOOP: apply the rule again and again'], ['Record every step'], ['Read the history']] },
     arch: { root: 'A simulation', kids: [{ t: 'Initial state', kids: [{ t: 'pop = 100' }] }, { t: 'Rule', kids: [{ t: 'pop = pop + rate x pop' }] }, { t: 'Loop', kids: [{ t: 'for year in range(n)' }] }, { t: 'Record', kids: [{ t: 'history list' }] }] },

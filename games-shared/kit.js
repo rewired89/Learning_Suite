@@ -497,7 +497,11 @@ const GameKit = (() => {
       root.style.visibility = 'hidden'; document.body.append(el); (cfg.art === 'neuron' ? neuronArt : cfg.art === 'orbit' ? orbitArt : cfg.art === 'math' ? mathArt : cfg.art === 'rain' ? rainArt : cfg.art === 'candles' ? candleArt : helix)(cv); window.addEventListener('keydown', key)
       const first = () => { music(true, 0); window.removeEventListener('pointerdown', first) }; window.addEventListener('pointerdown', first)
     }
-    renderTop(); go({ name: 'home' }); if (cfg.titleScreen !== false) titleScreen()
+    renderTop(); go({ name: 'home' })
+    /* Deep link from other pages (Builder Lab): game index.html#m/<missionId> opens that lesson directly, even if it is still locked. */
+    const dl = (location.hash.match(/^#m\/([\w-]+)/) || [])[1], dm = dl && missions.find(x => x.id === dl)
+    if (dm) { go({ name: 'mission', id: dm.id, stage: 'do' }); const di = missions.indexOf(dm); if (!unlocked(di)) toast(`Opened out of order. Normally Mission ${di} comes first.`) }
+    else if (cfg.titleScreen !== false) titleScreen()
     return { go }
   }
   return { start, h, ns, quiz, sfx }
