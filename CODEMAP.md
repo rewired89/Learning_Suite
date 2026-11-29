@@ -53,3 +53,4 @@
 
 | `tools/build-readlists.js`, `tools/readlist-queries.json`, `<game>/readlist.js` | Builds the Read and watch list (cards with no playable lesson, read link plus YouTube search link) shown by `cfg.readMore` in `games-shared/kit.js`. |
 | `build-mac.sh`, `package.json` (`dist:mac`, `build.mac`), `.github/workflows/desktop.yml` (`mac` job) | macOS desktop app build: unsigned universal dmg `LearnSuite-mac.dmg`. |
+| `today.js` | Hub "Today" picker: greeting, subjects, mood path, one small start with a timer. Data in `SUBJECTS` and `MOODS` at the top. Loaded by `index.html`, included in the desktop build. |

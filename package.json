@@ -24,6 +24,7 @@
       "desktop-main.js",
       "index.html",
       "counts.js",
+      "today.js",
       "package.json",
       "BioChemGuide/**",
       "NeuroGuide/**",
