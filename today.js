@@ -3,6 +3,7 @@
 (function () {
   const NAME = 'Rewired'
   const SUBJECTS = {
+    builder: { icon: '🧭', name: 'Builder Lab (the main program)', color: '#5eead4', game: 'BuilderLab/index.html', course: 'BuilderLab/index.html#/roadmap', start: 'Open Builder Lab and continue your current lesson. Just the first three sections (objective, picture, architecture) count as a start.', links: ['math', 'python', 'physics', 'neuro'], why: { happy: 'Good energy for the main program.', focused: 'This is the deep-work subject.', study: 'Your main program, do a full lesson.', nervous: 'Redo a quiz here, familiar ground first.' } },
     math: { icon: '➗', name: 'Math', color: '#ff6b3d', game: 'MathGuide/games/plot-twist/index.html', course: 'MathGuide/index.html', start: 'Play one Plot Twist lesson. Short, with a clear right answer.', links: ['physics', 'trade', 'bio'], why: { sad: 'Clear right answers give you a quick win.', tired: 'Small lessons you can do half asleep.', anxious: 'Everything has one correct answer, so nothing is vague.', nervous: 'Easy confidence builder.', happy: 'Good energy goes well with numbers.' } },
     physics: { icon: '⚛️', name: 'Physics', color: '#22d3ee', game: 'PhysicsGuide/games/escape-velocity/index.html', course: 'PhysicsGuide/index.html', start: 'Play one Escape Velocity lesson. You drag sliders and watch things move.', links: ['math', 'neuro', 'circuit'], why: { sad: 'Playing with sliders needs no energy.', tired: 'Mostly playing, hardly any reading.', happy: 'Fun to explore when you feel good.' } },
     bio: { icon: '🧬', name: 'Biology and Chemistry', color: '#39ff6a', game: 'BioChemGuide/games/bit-in-a-bug/index.html', course: 'BioChemGuide/index.html', start: 'Play one Bit in a Bug mission. A lab rat guides you.', links: ['neuro', 'math'], why: { happy: 'Great for curious, open energy.', focused: 'Good for a longer, deep session.' } },
@@ -13,15 +14,15 @@
     linux: { icon: '🐧', name: 'Linux and the terminal', color: '#a3e635', game: 'CyberGuide/games/white-hat/index.html', course: 'CyberGuide/index.html', start: 'Open White Hat, level 1 (The terminal), and run a few commands.', links: ['cyber', 'python'], why: { focused: 'Practice that sticks if you type the commands.', study: 'Foundation for everything in security.' } },
     trade: { icon: '📈', name: 'Trading (paper money)', color: '#ffc233', game: 'TradeGuide/games/paper-trader/index.html', course: 'TradeGuide/index.html', start: 'Play one Paper Trader lesson. Pretend money only, not financial advice.', links: ['math', 'cyber'], why: {} }
   }
-  const TOP = ['math', 'physics', 'bio', 'neuro', 'circuit', 'cyber', 'python', 'linux', 'trade']
+  const TOP = ['builder', 'math', 'physics', 'bio', 'neuro', 'circuit', 'cyber', 'python', 'linux', 'trade']
   const MOODS = {
     sad: { icon: '🌧️', label: 'Sad', line: 'Okay so no hero mode today. Pick something where you win fast. Ten minutes counts, I promise.', mins: 10, picks: ['math', 'physics', 'neuro'] },
     tired: { icon: '😴', label: 'Tired', line: 'Low battery day. Play, do not read. Ten minutes, then you are allowed to stop.', mins: 10, picks: ['physics', 'circuit', 'math'] },
     anxious: { icon: '😰', label: 'Anxious', line: 'Pick something concrete with clear answers. Hands busy, mind calmer.', mins: 10, picks: ['math', 'circuit', 'python'] },
     nervous: { icon: '😬', label: 'Nervous', line: 'Confidence first. Redo something you already finished, then try one new thing.', mins: 15, picks: ['review', 'python', 'math'] },
-    happy: { icon: '😄', label: 'Happy', line: 'Good energy, spend it on something curious.', mins: 20, picks: ['math', 'physics', 'bio', 'neuro'] },
-    focused: { icon: '🎯', label: 'Focused', line: 'Deep work mode. Pick one thing and stay with it.', mins: 25, picks: ['cyber', 'bio', 'python', 'linux'] },
-    study: { icon: '📚', label: 'Study mode', line: 'Full session. One subject, a few lessons, then the quiz at the end.', mins: 45, picks: ['cyber', 'python', 'linux', 'bio', 'circuit'] },
+    happy: { icon: '😄', label: 'Happy', line: 'Good energy, spend it on something curious.', mins: 20, picks: ['builder', 'math', 'physics', 'bio', 'neuro'] },
+    focused: { icon: '🎯', label: 'Focused', line: 'Deep work mode. Pick one thing and stay with it.', mins: 25, picks: ['builder', 'cyber', 'bio', 'python', 'linux'] },
+    study: { icon: '📚', label: 'Study mode', line: 'Full session. One subject, a few lessons, then the quiz at the end.', mins: 45, picks: ['builder', 'cyber', 'python', 'linux', 'bio', 'circuit'] },
     overwhelmed: { icon: '🌀', label: 'Overwhelmed', line: 'Everything looks like too much. So we shrink it: ONE lesson, ten minutes, no decisions.', mins: 10, picks: ['next'] }
   }
   const KEY = 'learnsuite_today'
