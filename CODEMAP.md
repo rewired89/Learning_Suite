@@ -57,3 +57,4 @@
 | `BuilderLab/` | Builder Lab program: `index.html`, `style.css`, `data-core.js` (phases, tags, graph, projects), `lessons-p1.js` (phase 1 weeks 1 and 2 lessons, `GEN` generators, `DIAG`), `app.js` (router, storage `builderlab_v1`, views, question engine). Hub card in `index.html`, subject in `today.js`, included in the desktop build via `package.json`. |
 | `tools/build-suite-index.js`, `BuilderLab/suite-index.js` | Generated index of all game lessons and concept cards, used by Builder Lab to link to existing content. Kit deep link `#m/<lessonId>` in `games-shared/kit.js`. |
 | `BuilderLab` coverage map | `COVERAGE` in `data-core.js` and the `#/coverage` view in `app.js`: reuse, built or gap per topic. Lessons l1 to l9 in `lessons-p1.js`, project `p1milestone` in `PROJECTS`. |
+| `CLAUDE.md` top section `SESSION HANDOFF` | Where things stand, git rules, working notes and the LAST TASK for a new session. Update it at the end of every session. |

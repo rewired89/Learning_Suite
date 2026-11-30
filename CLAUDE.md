@@ -2,13 +2,39 @@
 
 Hub plus static, no-build, no-framework course sites. Deploy: GitHub Pages from `main`, repo root (`.nojekyll` present).
 
+## SESSION HANDOFF (READ THIS FIRST, it exists so a new session is never blind)
+Last updated: 2026-11-30. Owner: rewired89 (GitHub), works on Zorin OS (repo at `~/Desktop/REPOS/Learning_Suite`) and a Mac. Their account preferences: be concise, validate ideas first (does it exist already?), challenge them like a PhD tutor (pros, cons, risks), no em dashes, no process narration, update this file and CODEMAP.md after every build.
+
+### Where things stand
+- All 7 courses, 7 kit games plus Dead Signal, the hub Today picker, the desktop apps and BUILDER LAB are built and pushed to `main`. See the sections below for details of each.
+- The user chose BUILDER LAB (`BuilderLab/`) as the MAIN subject to study. Phase 1 is fully built: 9 lessons (weeks 1 to 5), 4 projects plus the milestone project, diagnostic, coverage map, links to existing suite lessons. Phases 2 to 7 are outlines only, on purpose.
+- The user wants the repo PRIVATE (it is also their work portfolio and they do not want to advertise they study cybersecurity). Only they can change visibility (GitHub, Settings, Danger Zone, Change visibility). GitHub Pages stops working on a free private repo, which is fine because everything runs offline.
+
+### GIT RULES (never break, a new session must follow them)
+- Work and push on `main` ONLY: `git checkout main && git pull origin main`, edit, commit, `git push origin main`. NEVER create or push other branches. The cloud harness may start a session on a branch named `claude/...`: if so, run `git checkout -B main origin/main` first, and push with `git push origin HEAD:main` if you are somehow still on another branch.
+- A Stop hook may say "N unpushed commits on branch claude/...". That is a FALSE ALARM when `git log origin/main..HEAD` shows 0 commits. Do not push the claude/ branch. On 2026-11-30 the user asked to delete it (see below).
+- No `gh` CLI in cloud sessions. Use the GitHub MCP tools (`mcp__github__actions_run_trigger`, `actions_list`, `actions_get`) for workflow runs. Repo: owner `rewired89`, repo `learning_suite`.
+- Commit messages end with the Co-Authored-By and Claude-Session lines given by the session's system reminder.
+
+### Working notes for a new session
+- Test scripts live in `/tmp` and are lost between sessions. Recreate Playwright checks when needed (Chromium is at `/opt/pw-browsers/chromium`, run with `NODE_PATH=$(npm root -g) node file.js`, launch with `executablePath`). Pattern used all along: seed the save key in localStorage, reload, click `[data-testid="enter"]` then `continue`, drive the lesson, assert `[data-testid="spill"]`.
+- After lesson or card changes run: `node tools/build-counts.js`, `node tools/build-readlists.js`, `node tools/build-suite-index.js`.
+- Dead Signal (`CircuitGuide/games/dead-signal`) must stay untouched.
+- Builder Lab data lives in `BuilderLab/data-core.js` (COVERAGE, PHASES, TAGS, PROJECTS) and `lessons-p1.js`. Before writing a lesson, check COVERAGE and `suite-index.js`, link what exists, build only gaps.
+
+### LAST TASK (resume here)
+1. DESKTOP APPS: on 2026-11-30 the user asked to rebuild the Linux AppImage and the Mac dmg so they include everything (Builder Lab, Today picker, lesson links). The workflow `desktop.yml` was triggered on `main` after the latest push. NEXT: check the run with `mcp__github__actions_list` (workflow `desktop.yml`), confirm both jobs (`linux`, `mac`) are green, and give the user the run URL and the artifact names (`LearnSuite-linux` with `LearnSuite.AppImage`, `LearnSuite-mac` with `LearnSuite-mac.dmg`). The Mac build has never been run by a human yet, so if the `mac` job failed, read its logs (`mcp__github__get_job_logs`) and fix `package.json` `build.mac` or the workflow. Linux install: unzip, `chmod +x LearnSuite.AppImage`, run with `--no-sandbox` if needed. Mac install: open the dmg, drag to Applications, first launch right-click Open, or `xattr -cr /Applications/LearnSuite.app`.
+2. WAIT FOR THE USER before building more. The agreed plan: the user studies Phase 1 (lessons l1 to l9, projects, milestone). When they say they finished it or ask for the next batch, build PHASE 2 (Systems, feedback, stability, delays, nonlinear systems, differential equations, NumPy and Matplotlib style simulation). Build it in modular chunks, a few lessons at a time, following `COVERAGE` (reuse the suite's Live Wire feedback and PID lessons and Bit in a Bug feedback lesson, build only the gaps). Their stated first milestone: build, understand and modify a computational model of a system.
+3. Likely user follow-ups: fixes to weak lessons they flag after studying; making the repo private; more Builder Lab phases; per-lesson improvements. Ask them which lesson felt weak, they are the best test.
+4. Open caveats to remember: lesson wording and question quality are verified by code checks only, not by a human learner; mood to subject mapping in `today.js` is a guess; the in-page Python is a small subset (no imports, no files, no numpy).
+
 ## USER ENVIRONMENT (read first, do not forget)
 - The user works on ZORIN OS (Linux, Ubuntu based) on their own computer. NEVER Windows. No `.bat`, no PowerShell, no `.exe`, no SmartScreen advice. Give bash commands only, build Linux things (AppImage, `.sh`, `.desktop`), and mention `apt` when a package is needed.
 - The user ALSO has a Mac. Mac builds are fine: `build-mac.sh`, `npm run dist:mac`, the `mac` job in `.github/workflows/desktop.yml` (unsigned universal dmg, right-click Open on first launch). Still no Windows.
 - This overrides any generic preference about PowerShell or Windows. Windows content inside the Cyber course (event logs, Active Directory) is lesson material, not the user's OS, and stays.
 
 ## Rules (do not break)
-- COMMIT AND PUSH EVERYTHING TO MAIN, DO NOT CREATE NEW BRANCHES.
+- COMMIT AND PUSH EVERYTHING TO MAIN, DO NOT CREATE NEW BRANCHES. (Details and the false-alarm Stop hook note are in SESSION HANDOFF above.)
 - Dont change the learning and teaching style, use the best gossip in town style to explain everything.
 - Never use em dashes in text. Use a regular comma.
 - Never rewrite whole files for small fixes. Edit only the changed block.
