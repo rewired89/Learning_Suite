@@ -330,7 +330,7 @@ const GameKit = (() => {
         return h('div', { class: 'gk-card', style: 'margin-top:16px', 'data-testid': 'readmore' }, h('h3', { style: 'margin:0 0 6px' }, '📖 Read and watch'),
           h('p', { style: 'color:var(--text-muted);margin:0 0 10px' }, `These ${cfg.readMore.length} topics have no playable lesson yet. Read the card in the course, then watch a video if you want it explained another way. The video buttons open a YouTube search, so they never go out of date.`),
           ...cfg.readMore.map(it => { const sec = it.section !== lastSec ? (lastSec = it.section, h('div', { class: 'gk-tag', style: 'margin:10px 0 4px' }, it.section)) : null
-            return h('div', {}, sec, h('div', { class: 'gk-row', style: 'align-items:center;gap:8px' }, h('span', { style: 'flex:1;min-width:200px' }, it.title), h('a', { class: 'gk-chip', href: cfg.concepts + '#c/' + it.id, 'data-testid': 'rm-read-' + it.id }, 'Read the card'), h('a', { class: 'gk-chip', href: it.yt, target: '_blank', rel: 'noopener', 'data-testid': 'rm-yt-' + it.id }, '▶ YouTube'))) })) })() : null
+            return h('div', {}, sec, h('div', { class: 'gk-row', style: 'align-items:center;gap:8px' }, h('span', { style: 'flex:1;min-width:200px' }, it.title), h('a', { class: 'gk-chip', href: cfg.concepts + '#c/' + it.id, 'data-testid': 'rm-read-' + it.id }, 'Read the card'), h('a', { class: 'gk-chip', href: it.yt, target: '_blank', rel: 'noopener', 'data-testid': 'rm-yt-' + it.id }, '▶ YouTube (needs internet)'))) })) })() : null
       main.append(hero, list, rm)
     }
 
