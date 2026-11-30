@@ -46,7 +46,11 @@
         "deb"
       ],
       "category": "Education",
-      "executableName": "learnsuite"
+      "executableName": "learnsuite",
+      "executableArgs": [
+        "--no-sandbox",
+        "--disable-gpu"
+      ]
     },
     "mac": {
       "target": "dmg",
