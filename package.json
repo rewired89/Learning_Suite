@@ -67,6 +67,7 @@
     "deb": {
       "artifactName": "LearnSuite.deb",
       "packageCategory": "education"
-    }
+    },
+    "afterPack": "build/afterPack.js"
   }
 }

@@ -5,6 +5,8 @@ const path = require('path')
 app.disableHardwareAcceleration()
 app.commandLine.appendSwitch('no-sandbox')
 app.commandLine.appendSwitch('disable-gpu')
+app.commandLine.appendSwitch('disable-gpu-sandbox')
+app.commandLine.appendSwitch('in-process-gpu')
 function createWindow() {
   const win = new BrowserWindow({ width: 1400, height: 900, minWidth: 900, minHeight: 600, backgroundColor: '#060a12', show: false, title: 'LearnSuite', autoHideMenuBar: true, webPreferences: { contextIsolation: true } })
   Menu.setApplicationMenu(null)
