@@ -161,7 +161,7 @@ const PHYS_MISSIONS = (() => {
           }
         }, 30)
       } }, 'Fire!')
-      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag, lab), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Angle'), slider(h, 'angle', 10, 85, 5, ang, v => { ang = v; upd() })), h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Speed'), slider(h, 'speed', 10, 40, 5, spd, v => { spd = v; upd() })), fire)))
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag, lab), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Angle'), slider(h, 'angle', 10, 85, 1, ang, v => { ang = v; upd() })), h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Speed'), slider(h, 'speed', 10, 40, 1, spd, v => { spd = v; upd() })), fire)))
       upd(); ctx.result('idle', 'Cannon ready', 'Set an angle and a speed, then fire.')
     }
   })
