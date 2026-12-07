@@ -208,7 +208,7 @@ const PHYS_MISSIONS = (() => {
       } }, 'Push!')
       const fbtn = h('button', { class: 'gk-btn ghost', 'data-testid': 'rough', onclick: () => { rough = !rough; fbtn.textContent = rough ? 'Rough floor: on' : 'Rough floor: off'; upd() } }, 'Rough floor: off')
       const quizBox = h('div')
-      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, res), h('div', { class: 'gk-row' }, lab), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:170px' }, h('div', { class: 'gk-tag' }, 'Force (N)'), slider(h, 'force', 10, 60, 10, F0, v => { F0 = v; upd() })), h('div', { style: 'flex:1;min-width:170px' }, h('div', { class: 'gk-tag' }, 'Mass (kg)'), slider(h, 'mass', 1, 6, 1, m, v => { m = v; upd() }))), h('div', { class: 'gk-row' }, push, fbtn)), quizBox)
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, res), h('div', { class: 'gk-row' }, lab), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:170px' }, h('div', { class: 'gk-tag' }, 'Force (N)'), slider(h, 'force', 10, 60, 1, F0, v => { F0 = v; upd() })), h('div', { style: 'flex:1;min-width:170px' }, h('div', { class: 'gk-tag' }, 'Mass (kg)'), slider(h, 'mass', 1, 6, 1, m, v => { m = v; upd() }))), h('div', { class: 'gk-row' }, push, fbtn)), quizBox)
       ctx.quiz(quizBox, [{ q: 'You push twice as hard on a block that weighs twice as much. What happens to the acceleration?', correct: 1, options: [
         { text: 'It doubles', why: 'Doubling the force doubles it, but doubling the mass also halves it. They cancel.' },
         { text: 'It stays the same', why: 'Yes. Twice the force over twice the mass is the same ratio, so the same acceleration.' },
@@ -252,7 +252,7 @@ const PHYS_MISSIONS = (() => {
         ctx.result('success', 'Push off!', mB === mA ? 'Equal masses, equal speeds, opposite directions.' : mB > mA ? 'The lighter skater A flies away faster. Same push, less mass to move.' : 'Now B is the light one, so B zooms.')
         if (mB === 60) ctx.mark('equal'); if (mB >= 100) ctx.mark('heavy')
       } }, 'Push off!')
-      ctx.el.append(h('div', { class: 'gk-lab' }, svg, res, h('div', { class: 'gk-row' }, lab), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Skater B mass (kg)'), slider(h, 'massb', 20, 120, 20, 60, v => { mB = v; draw(215, 245) })), go)))
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, res, h('div', { class: 'gk-row' }, lab), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Skater B mass (kg)'), slider(h, 'massb', 20, 120, 1, 60, v => { mB = v; draw(215, 245) })), go)))
       const quizBox = h('div'); ctx.el.append(quizBox)
       ctx.quiz(quizBox, [{ q: 'You push a wall. Does the wall push you?', correct: 0, options: [
         { text: 'Yes, equally hard, in the opposite direction', why: 'Yes. Third law. You feel the wall push your hand back.' },
@@ -366,7 +366,7 @@ const PHYS_MISSIONS = (() => {
       const rel = h('button', { class: 'gk-btn', 'data-testid': 'release', onclick: () => { PD.th = ang * Math.PI / 180; PD.w = 0; PD.maxKE = 0; steps = 0; hist = []; running = true; ctx.result('idle', 'Released', PD.fr ? 'Friction is on: watch the heat bar.' : 'Watch potential and kinetic trade places.') } }, 'Release')
       const fr = h('button', { class: 'gk-btn ghost', 'data-testid': 'friction', onclick: () => { PD.fr = !PD.fr; fr.textContent = PD.fr ? 'Friction: on' : 'Friction: off' } }, 'Friction: off')
       const quizBox = h('div')
-      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Release angle'), slider(h, 'swingang', 10, 80, 10, ang, v => { ang = v })), rel, fr)), quizBox)
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Release angle'), slider(h, 'swingang', 10, 80, 1, ang, v => { ang = v })), rel, fr)), quizBox)
       ctx.quiz(quizBox, [{ q: 'The swing stopped because of friction. Where did its energy go?', correct: 1, options: [
         { text: 'It was destroyed', why: 'Energy is never destroyed. It only changes form.' },
         { text: 'It turned into heat', why: 'Yes. The atoms in the pivot and the air jiggle a bit more, which is heat.' }] }],
@@ -466,7 +466,7 @@ const PHYS_MISSIONS = (() => {
       }
       const two = h('button', { class: 'gk-btn ghost', 'data-testid': 'addwave', onclick: () => { W.two = !W.two; two.textContent = W.two ? 'Remove the second wave' : 'Add a second wave'; draw() } }, 'Add a second wave')
       const quizBox = h('div')
-      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:170px' }, h('div', { class: 'gk-tag' }, 'Frequency (Hz)'), slider(h, 'freqs', 1, 10, 1, W.f, v => { W.f = v; draw() })), h('div', { style: 'flex:1;min-width:170px' }, h('div', { class: 'gk-tag' }, 'Amplitude'), slider(h, 'amps', .2, 1, .1, W.a, v => { W.a = v; draw() })), h('div', { style: 'flex:1;min-width:170px' }, h('div', { class: 'gk-tag' }, 'Offset of 2nd wave (deg)'), slider(h, 'phase', 0, 180, 30, W.ph, v => { W.ph = v; draw() }))), h('div', { class: 'gk-row' }, two)), quizBox)
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:170px' }, h('div', { class: 'gk-tag' }, 'Frequency (Hz)'), slider(h, 'freqs', 1, 10, 1, W.f, v => { W.f = v; draw() })), h('div', { style: 'flex:1;min-width:170px' }, h('div', { class: 'gk-tag' }, 'Amplitude'), slider(h, 'amps', .2, 1, .1, W.a, v => { W.a = v; draw() })), h('div', { style: 'flex:1;min-width:170px' }, h('div', { class: 'gk-tag' }, 'Offset of 2nd wave (deg)'), slider(h, 'phase', 0, 180, 1, W.ph, v => { W.ph = v; draw() }))), h('div', { class: 'gk-row' }, two)), quizBox)
       ctx.quiz(quizBox, [{ q: 'A note goes from 200 Hz to 400 Hz. What changed?', correct: 1, options: [
         { text: 'It got louder', why: 'Loudness is amplitude. Frequency is the pitch.' },
         { text: 'The pitch went up', why: 'Yes. 400 Hz means twice as many wiggles per second, a higher note (exactly one octave up).' }] }],

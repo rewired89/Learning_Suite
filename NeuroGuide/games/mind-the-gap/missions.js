@@ -215,7 +215,7 @@ const NEURO_MISSIONS = (() => {
       const svg = ns('svg', { viewBox: '0 0 460 200', class: 'gk-svg' }), line = ns('polyline', { fill: 'none', stroke: CYAN, 'stroke-width': 2.5 })
       const Y = v => 180 - (v + 90) / 140 * 170
       svg.append(ns('line', { x1: 0, x2: 460, y1: Y(-55), y2: Y(-55), stroke: ROSE, 'stroke-dasharray': '5 4' }), txt(ns, 6, Y(-55) - 4, 'threshold (-55 mV)', { fill: ROSE }), ns('line', { x1: 0, x2: 460, y1: Y(-70), y2: Y(-70), stroke: DIM }), txt(ns, 6, Y(-70) + 14, 'rest (-70 mV)'), line)
-      const tag = h('span', { class: 'gk-tag hot', 'data-testid': 'vm' }), slider = h('input', { type: 'range', min: 5, max: 30, step: 5, value: 5, class: 'gk-range', 'data-testid': 'strength' }), sv = h('span', { class: 'gk-tag' }, 'Zap strength: 5 mV')
+      const tag = h('span', { class: 'gk-tag hot', 'data-testid': 'vm' }), slider = h('input', { type: 'range', min: 5, max: 30, step: 1, value: 5, class: 'gk-range', 'data-testid': 'strength' }), sv = h('span', { class: 'gk-tag' }, 'Zap strength: 5 mV')
       slider.addEventListener('input', () => { sv.textContent = `Zap strength: ${slider.value} mV` })
       const tick = () => {
         if (!ctx.el.isConnected) { clearInterval(iv); return }
@@ -844,7 +844,7 @@ const NEURO_MISSIONS = (() => {
         if (ok && SM.f >= 30 && SM.fs >= 100) ctx.mark('good'); if (!ok && apparent < SM.f - 1) { SM.alias = true; ctx.mark('alias') } if (SM.alias && ok && SM.fs >= 2 * SM.f + 1) ctx.mark('fix'); ctx.refresh()
       }
       const quizBox = h('div')
-      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Signal frequency (Hz)'), slider(h, 'sm-f', 1, 120, 1, SM.f, v => { SM.f = v; draw() })), h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Sampling rate (Hz)'), slider(h, 'sm-fs', 20, 300, 10, SM.fs, v => { SM.fs = v; draw() })))), quizBox)
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Signal frequency (Hz)'), slider(h, 'sm-f', 1, 120, 1, SM.f, v => { SM.f = v; draw() })), h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Sampling rate (Hz)'), slider(h, 'sm-fs', 20, 300, 1, SM.fs, v => { SM.fs = v; draw() })))), quizBox)
       ctx.quiz(quizBox, [{ q: 'You want to record EEG up to 40 Hz. What is the bare minimum sampling rate?', correct: 1, options: [{ text: '40 Hz', why: 'That is only one sample per wiggle at 40 Hz, and it aliases.' }, { text: 'More than 80 Hz (and in practice 250 Hz for margin)', why: 'Yes. You need more than twice the highest frequency, plus a safety margin.' }, { text: '20 Hz', why: 'That would alias a lot of real EEG.' }] }],
       { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'The rule says more than TWICE the top frequency.') })
       draw(); ctx.result('idle', '10 Hz sampled at 100 Hz', 'Slide the wave above the Nyquist limit.')
@@ -890,10 +890,10 @@ const NEURO_MISSIONS = (() => {
         if (FO.a[0] > 0 && FO.a[1] === 0 && FO.a[2] === 0 && !twin) ctx.mark('one'); if (FO.a[0] > 0 && FO.a[1] > 0 && FO.a[2] > 0) ctx.mark('three')
         if (twin && FO.a[0] > 0 && FO.a[3] > 0 && FO.T >= 2 && mid < .75 * Math.min(peak(10), peak(11))) ctx.mark('twin'); ctx.refresh()
       }
-      const sl3 = (k, lab) => h('div', { style: 'flex:1;min-width:130px' }, h('div', { class: 'gk-tag' }, lab), slider(h, 'fo-a' + k, 0, 2, .5, 0, v => { FO.a[k] = v; draw() }))
+      const sl3 = (k, lab) => h('div', { style: 'flex:1;min-width:130px' }, h('div', { class: 'gk-tag' }, lab), slider(h, 'fo-a' + k, 0, 2, .1, 0, v => { FO.a[k] = v; draw() }))
       const tw = h('button', { class: 'gk-btn ghost', 'data-testid': 'fo-twin', onclick: () => { twin = !twin; if (twin && !FO.a[3]) { FO.a[3] = 1; } tw.textContent = twin ? 'Remove the twin' : 'Add a twin at 11 Hz'; draw() } }, 'Add a twin at 11 Hz')
       const quizBox = h('div')
-      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, sl3(0, 'Alpha 10 Hz'), sl3(1, 'Beta 20 Hz'), sl3(2, 'Hum 50 Hz')), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Record length (seconds)'), slider(h, 'fo-T', .5, 4, .5, FO.T, v => { FO.T = v; draw() })), tw)), quizBox)
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, sl3(0, 'Alpha 10 Hz'), sl3(1, 'Beta 20 Hz'), sl3(2, 'Hum 50 Hz')), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:200px' }, h('div', { class: 'gk-tag' }, 'Record length (seconds)'), slider(h, 'fo-T', .5, 4, .1, FO.T, v => { FO.T = v; draw() })), tw)), quizBox)
       ctx.quiz(quizBox, [{ q: 'What do you gain by recording for longer before taking the FFT?', correct: 0, options: [{ text: 'Finer frequency detail, so close frequencies like 10 and 11 Hz separate', why: 'Yes. Resolution is 1 divided by the record length, at the price of slower updates.' }, { text: 'A louder signal', why: 'Longer recordings do not make the brain louder.' }, { text: 'A higher sampling rate', why: 'The sampling rate is set by the hardware, not the record length.' }] }],
       { onSolved: () => ctx.mark('quiz'), onWrong: () => ctx.mistake('quiz', 'Think about 10 Hz versus 11 Hz with a short and a long recording.') })
       draw(); ctx.result('idle', 'Nothing mixed in yet', 'Raise the alpha slider.')

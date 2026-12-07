@@ -200,7 +200,7 @@ const MATH_MISSIONS = (() => {
         else ctx.result('idle', `Slope ${m}, intercept ${b}`, m > 0 ? 'The line climbs to the right.' : m < 0 ? 'The line falls to the right.' : 'A flat line.')
       }
       const quizBox = h('div')
-      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Slope m'), slider(h, 'slope', -3, 3, .5, m, v => { m = v; draw(); check() })), h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Intercept b'), slider(h, 'icpt', -3, 5, 1, b, v => { b = v; draw(); check() })))), quizBox)
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Slope m'), slider(h, 'slope', -3, 3, .1, m, v => { m = v; draw(); check() })), h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'Intercept b'), slider(h, 'icpt', -3, 5, 1, b, v => { b = v; draw(); check() })))), quizBox)
       ctx.quiz(quizBox, [{ q: 'In y = 2x + 3, what does the 3 tell you?', correct: 0, options: [
         { text: 'The line crosses the y axis at 3', why: 'Yes. When x is 0, y = 3. That is the intercept.' },
         { text: 'The line goes up 3 for each step across', why: 'That would be the slope. Here the slope is the 2.' }] }],
@@ -249,7 +249,7 @@ const MATH_MISSIONS = (() => {
         ctx.refresh()
       }
       const quizBox = h('div')
-      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'a (direction and width)'), slider(h, 'qa', -2, 2, .5, a, v => { a = v; draw() })), h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'c (height)'), slider(h, 'qc', -4, 9, 1, c, v => { c = v; draw() })))), quizBox)
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'a (direction and width)'), slider(h, 'qa', -2, 2, .1, a, v => { a = v; draw() })), h('div', { style: 'flex:1;min-width:180px' }, h('div', { class: 'gk-tag' }, 'c (height)'), slider(h, 'qc', -4, 9, 1, c, v => { c = v; draw() })))), quizBox)
       ctx.quiz(quizBox, [{ q: 'A ball follows y = -x² + 4 (height in meters). At what positive x does it hit the ground (y = 0)?', correct: 1, options: [
         { text: 'x = 4', why: 'That is the starting height. At x = 4 the height would be -12, deep underground.' },
         { text: 'x = 2', why: 'Yes. 0 = -x² + 4 means x² = 4, so x = 2.' },
@@ -466,7 +466,7 @@ const MATH_MISSIONS = (() => {
         if (ang === 90) ctx.mark('a90'); if (ang === 180) ctx.mark('a180'); if (ang === 270) ctx.mark('a270'); if (ang === 30) ctx.mark('a30'); ctx.refresh()
       }
       const quizBox = h('div')
-      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1' }, h('div', { class: 'gk-tag' }, 'Angle (degrees)'), slider(h, 'angle', 0, 360, 15, ang, v => { ang = v; draw() })))), quizBox)
+      ctx.el.append(h('div', { class: 'gk-lab' }, svg, h('div', { class: 'gk-row' }, tag), h('div', { class: 'gk-row' }, h('div', { style: 'flex:1' }, h('div', { class: 'gk-tag' }, 'Angle (degrees)'), slider(h, 'angle', 0, 360, 1, ang, v => { ang = v; draw() })))), quizBox)
       ctx.quiz(quizBox, [{ q: 'What is the sine of 90 degrees?', correct: 2, options: [
         { text: '0', why: 'Zero is the height at 0 and 180 degrees. At 90 you are at the very top.' },
         { text: '90', why: 'Sine never goes above 1 on the unit circle. The 90 is the angle, not the height.' },
