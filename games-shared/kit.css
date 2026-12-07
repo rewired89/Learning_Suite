@@ -240,3 +240,5 @@ body.gk-indigo{--acc-rgb:109,141,255;--acc2-rgb:255,180,84;--accent-hi:#9db4ff;-
 body.gk-indigo .gk-btn,body.gk-indigo .gk-toast{color:#0a0a1a}
 body.gk-indigo .gk-btn.ghost{color:var(--text)}
 body.gk-indigo .gk-sigil i:nth-child(2),body.gk-indigo .gk-sigil i:nth-child(3){border-color:var(--accent2)}
+
+.gk-remember{margin:10px 0;padding:10px 14px;border:1px dashed var(--accent);border-radius:11px;background:rgba(255,255,255,.03)}.gk-remember ul{margin:6px 0 6px 18px;padding:0;line-height:1.55}.gk-remember .sub{margin:0;font-size:13px;color:var(--text-muted)}

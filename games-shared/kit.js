@@ -219,7 +219,7 @@ const GameKit = (() => {
         const ok = oi === q.correct
         box.className = 'gk-q ' + (ok ? 'ok' : 'bad')
         btns.forEach((b, j) => { b.className = j === oi ? (ok ? 'right' : 'wrong') : ''; b.disabled = ok })
-        why.textContent = (ok ? '✅ ' : '❌ ') + o.why
+        why.textContent = (ok ? '✅ ' : '❌ ') + o.why + (ok ? '' : '  📌 Remember that: ' + questions[qi].options[questions[qi].correct].text + '. ' + questions[qi].options[questions[qi].correct].why)
         if (!ok) opt.onWrong && opt.onWrong(q.q)
         check()
       } }, o.text))
@@ -296,11 +296,13 @@ const GameKit = (() => {
         document.body.append(s); setTimeout(() => s.remove(), 1700)
       }
     }
+    const rememberBox = m => ((hintUsed[m.id] || 0) > 0 || (mistakeLog[m.id] || []).length) ? h('div', { class: 'gk-remember', 'data-testid': 'remember' }, h('b', {}, '📌 Remember that...'), h('ul', {}, m.learned.map(x => h('li', {}, x))), h('p', { class: 'sub' }, 'You used a hint or made a mistake here, so lock these in. Try this mission again later without hints.')) : null
     const renderComplete = (m, idx) => {
       const n = S.stars[m.id] || 1, nx = missions[idx + 1]
       return h('div', { class: 'gk-complete', 'data-testid': 'mission-complete' },
         h('div', { class: 'head' }, h('strong', {}, `Mission ${m.no} complete`), Stars(n)),
         h('p', { class: 'sub' }, n === 3 ? 'Perfect run: no hints, and you broke things on purpose to learn from them.' : 'Stars: 1 for finishing, 1 for no hints or tea peeks, 1 for making at least two different mistakes on purpose.'),
+        rememberBox(m),
         h('b', {}, 'You can now:'), h('ul', {}, m.learned.map(x => h('li', {}, x))),
         m.concepts && cfg.concepts ? h('div', { class: 'gk-chips' }, m.concepts.map(id => h('a', { href: cfg.concepts + '#c/' + id }, 'Read more: ' + id.replace(/-/g, ' ')))) : null,
         CK && lessonQs(m.id).length ? h('p', {}, h('button', { class: 'gk-btn', 'data-testid': 'lesson-quiz', onclick: () => go({ name: 'quiz', id: m.id }) }, S.quizzes[m.id] ? `Retake the 3-question quiz (best ${S.quizzes[m.id].best}/3)` : 'Take the 3-question quiz →')) : null,
@@ -387,7 +389,7 @@ const GameKit = (() => {
       function drawDone(fresh) {
         if (!S.lessonsDone.includes(m.id)) { doneEl.replaceChildren(); return }
         const nx = missions[idx + 1]
-        doneEl.replaceChildren(h('div', { class: 'gk-done' }, h('div', {}, h('strong', {}, fresh ? '🎉 You did it!' : '✓ Already done.'), h('p', {}, fresh ? 'Now the juicy part: ' + NAR + ' explains why all of that worked.' : 'Want the tea again, or move on?')),
+        doneEl.replaceChildren(h('div', { class: 'gk-done' }, h('div', {}, h('strong', {}, fresh ? '🎉 You did it!' : '✓ Already done.'), h('p', {}, fresh ? 'Now the juicy part: ' + NAR + ' explains why all of that worked.' : 'Want the tea again, or move on?'), fresh ? rememberBox(m) : null),
           h('button', { class: 'gk-btn', 'data-testid': 'spill', onclick: () => go({ name: 'mission', id: m.id, stage: 'tea' }) }, 'Spill the tea →'),
           CK && lessonQs(m.id).length ? h('button', { class: 'gk-btn ghost', 'data-testid': 'quiz-now', onclick: () => go({ name: 'quiz', id: m.id }) }, '3-question quiz') : null,
           h('button', { class: 'gk-link', onclick: () => nx ? go({ name: 'mission', id: nx.id, stage: 'do' }) : go({ name: 'home' }) }, nx ? 'Skip to the next mission' : 'Back to the missions')))
@@ -432,7 +434,7 @@ const GameKit = (() => {
         onDone(right, qs.length, pass); sfx(pass ? 'win' : 'lose'); if (pass) burst(16)
         const nm = nextMission()
         box.replaceChildren(h('div', { class: 'gk-card gk-hero', 'data-testid': 'qz-score' }, h('h2', {}, pass ? `Passed: ${right} / ${qs.length}` : `Not yet: ${right} / ${qs.length}`), h('p', {}, pass ? 'Nice. That knowledge is sticking.' : `You need ${passPct}% to pass. Read the tea again and retry, the questions change every time.`),
-          wrong.length ? h('div', {}, h('b', {}, 'Review these:'), ...wrong.map(q => h('div', { class: 'gk-q bad', style: 'margin-top:8px' }, h('p', {}, q.q), h('p', { class: 'why' }, 'Answer: ' + (q.t ? q.ex : q.o[q.a]) + '. ' + q.w), h('span', { class: 'gk-chip' }, 'Lesson: ' + ((missions.find(x => x.id === q.mid) || {}).title || '')))), h('p', { class: 'gk-ed-msg' }, 'Weak spots: ' + [...new Set(wrong.map(q => (missions.find(x => x.id === q.mid) || {}).title))].join(', '))) : null,
+          wrong.length ? h('div', {}, h('b', {}, 'Review these:'), ...wrong.map(q => h('div', { class: 'gk-q bad', style: 'margin-top:8px' }, h('p', {}, q.q), h('p', { class: 'why' }, '📌 Remember that: ' + (q.t ? q.ex : q.o[q.a]) + '. ' + q.w), h('span', { class: 'gk-chip' }, 'Lesson: ' + ((missions.find(x => x.id === q.mid) || {}).title || '')))), h('p', { class: 'gk-ed-msg' }, 'Weak spots: ' + [...new Set(wrong.map(q => (missions.find(x => x.id === q.mid) || {}).title))].join(', '))) : null,
           h('p', {}, h('button', { class: 'gk-btn', 'data-testid': 'qz-again', onclick: again }, 'Try again with new questions'), nm ? h('button', { class: 'gk-btn ghost', 'data-testid': 'qz-next-mission', onclick: () => go({ name: 'mission', id: nm.id, stage: 'do' }) }, `Next: Mission ${nm.no} →`) : null, h('button', { class: 'gk-link', 'data-testid': 'qz-board', onclick: () => go({ name: 'home' }) }, 'Back to the board'))))
         renderTop()
       }
@@ -444,15 +446,15 @@ const GameKit = (() => {
         let body
         if (q.t === 'cmd') {
           const inp = h('input', { class: 'gk-cmd-in', 'data-testid': 'qz-cmd', autocomplete: 'off', spellcheck: 'false', placeholder: 'type the command' })
-          const chk = () => { if (answered) return; const v = inp.value.trim().replace(/\s+/g, ' '), ok = q.ok.some(r => new RegExp(r, q.ci ? 'i' : '').test(v)); inp.disabled = true; settle(ok, ok ? q.w : `You typed: ${v || '(nothing)'}. A correct answer: ${q.ex}. ${q.w}`) }
+          const chk = () => { if (answered) return; const v = inp.value.trim().replace(/\s+/g, ' '), ok = q.ok.some(r => new RegExp(r, q.ci ? 'i' : '').test(v)); inp.disabled = true; settle(ok, ok ? q.w : `You typed: ${v || '(nothing)'}. 📌 Remember that: ${q.ex}. ${q.w}`) }
           inp.addEventListener('keydown', e => { if (e.key === 'Enter') chk() })
           body = h('div', {}, h('div', { class: 'gk-cmd' }, h('span', {}, '$'), inp), h('button', { class: 'gk-btn', 'data-testid': 'qz-check', onclick: chk }, 'Check'))
         } else if (q.t === 'py') {
           const ta = h('textarea', { class: 'gk-ed-code', 'data-testid': 'qz-py', rows: 3, spellcheck: 'false', placeholder: 'write Python here' })
-          const chk = () => { if (answered) return; const r = MiniPy.run(ta.value), out = (r.out || '').trim(), ok = !r.err && out === q.out.trim(); ta.disabled = true; settle(ok, ok ? q.w : (r.err ? MiniPy.fmtErr(r.err) : `Your output was: ${out || '(nothing)'}`) + `. A correct answer: ${q.ex}. ${q.w}`) }
+          const chk = () => { if (answered) return; const r = MiniPy.run(ta.value), out = (r.out || '').trim(), ok = !r.err && out === q.out.trim(); ta.disabled = true; settle(ok, ok ? q.w : (r.err ? MiniPy.fmtErr(r.err) : `Your output was: ${out || '(nothing)'}`) + `. 📌 Remember that: ${q.ex}. ${q.w}`) }
           body = h('div', {}, ta, h('button', { class: 'gk-btn', 'data-testid': 'qz-check', onclick: chk }, 'Run and check'))
         } else {
-          const order = shuffle(q.o.map((_, k) => k)), btns = order.map((k, pos) => h('button', { 'data-testid': 'qz-opt-' + pos, onclick: () => { if (answered) return; const ok = k === q.a; btns.forEach((b, j) => { b.disabled = true; if (order[j] === q.a) b.className = 'right'; else if (j === pos) b.className = 'wrong' }); settle(ok, q.w) } }, q.o[k]))
+          const order = shuffle(q.o.map((_, k) => k)), btns = order.map((k, pos) => h('button', { 'data-testid': 'qz-opt-' + pos, onclick: () => { if (answered) return; const ok = k === q.a; btns.forEach((b, j) => { b.disabled = true; if (order[j] === q.a) b.className = 'right'; else if (j === pos) b.className = 'wrong' }); settle(ok, ok ? q.w : '📌 Remember that: ' + q.o[q.a] + '. ' + q.w) } }, q.o[k]))
           body = h('div', { class: 'gk-opts' }, btns)
         }
         box.replaceChildren(h('div', { class: 'gk-qz-bar' }, h('b', {}, title), h('span', { class: 'gk-chip' }, `Question ${i + 1} / ${qs.length}`), h('i', {}, h('u', { style: `width:${i / qs.length * 100}%` }))),
