@@ -231,9 +231,9 @@ const GameKit = (() => {
 
   function start(cfg) {
     const root = cfg.root; root.classList.add('gk-app'); startBackdrop(cfg.theme)
-    let S = { lessonsDone: [], stars: {}, blunders: 0, seenChapters: [], quizzes: {}, exams: {} }
+    let S = { lessonsDone: [], stars: {}, blunders: 0, seenChapters: [], quizzes: {}, exams: {}, vault: [] }
     try { const x = JSON.parse(localStorage.getItem(cfg.saveKey) || 'null'); if (x && x.lessonsDone) { S = { ...S, ...x }; if (!x.seenChapters) S.seenChapters = [...new Set(cfg.missions.filter(m => x.lessonsDone.includes(m.id)).map(m => m.chapter))] } } catch (e) { /* fresh */ }
-    S.quizzes = S.quizzes || {}; S.exams = S.exams || {}
+    S.quizzes = S.quizzes || {}; S.exams = S.exams || {}; S.vault = S.vault || []
     const save = () => { try { localStorage.setItem(cfg.saveKey, JSON.stringify(S)) } catch (e) { /* ignore */ } }
     const mistakeLog = {}, hintUsed = {}
     let current = null, view = { name: 'home' }
@@ -333,7 +333,7 @@ const GameKit = (() => {
           h('p', { style: 'color:var(--text-muted);margin:0 0 10px' }, `These ${cfg.readMore.length} topics have no playable lesson yet. Read the card in the course, then watch a video if you want it explained another way. The video buttons open a YouTube search, so they never go out of date.`),
           ...cfg.readMore.map(it => { const sec = it.section !== lastSec ? (lastSec = it.section, h('div', { class: 'gk-tag', style: 'margin:10px 0 4px' }, it.section)) : null
             return h('div', {}, sec, h('div', { class: 'gk-row', style: 'align-items:center;gap:8px' }, h('span', { style: 'flex:1;min-width:200px' }, it.title), h('a', { class: 'gk-chip', href: cfg.concepts + '#c/' + it.id, 'data-testid': 'rm-read-' + it.id }, 'Read the card'), h('a', { class: 'gk-chip', href: it.yt, target: '_blank', rel: 'noopener', 'data-testid': 'rm-yt-' + it.id }, '▶ YouTube (needs internet)'))) })) })() : null
-      main.append(hero, list, rm)
+      main.append(hero, list, rm, vaultCard())
     }
 
     function mission(id, stage) {
@@ -343,13 +343,40 @@ const GameKit = (() => {
       stage === 'tea' ? teaStage(m, idx) : doStage(m, idx, prog)
     }
 
+
+    /* Science Gossip Professor format (opt-in per mission): gossip story, picture, think-first question, tagged tea cards, curiosity vault */
+    const KIND = { mechanism: 'THE MECHANISM', science: 'THE SCIENCE', connections: 'THE CONNECTIONS', mysteries: 'THE UNSOLVED MYSTERIES', vault: 'THE CURIOSITY VAULT', turn: 'YOUR TURN' }
+    const paras = t => String(t || '').split('\n\n').map(x => h('p', {}, x))
+    const thinkBits = (answer, label = 'Lock in my guess and reveal') => {
+      const out = h('div'), ta = h('textarea', { class: 'gk-guess', rows: 2, placeholder: 'Type your guess first. Nobody grades this, it just makes the answer stick.', 'data-testid': 'guess' })
+      const btn = h('button', { class: 'gk-btn ghost', 'data-testid': 'reveal', onclick: () => { btn.remove(); ta.readOnly = true; out.replaceChildren(h('div', { class: 'gk-reveal' }, h('b', {}, 'Here is the reasoning'), ...paras(answer))) } }, label)
+      return h('div', { class: 'gk-think' }, ta, btn, out)
+    }
+    const vaultBits = (m, k) => {
+      const have = () => S.vault.some(v => v.id === m.id + ':' + k.title)
+      const box = h('div', { class: 'gk-vaultcard' }), draw = () => box.replaceChildren(h('p', {}, h('b', {}, 'Research question: '), k.q || ''),
+        h('button', { class: 'gk-btn ghost', 'data-testid': 'vault-save', disabled: have(), onclick: () => { S.vault.push({ id: m.id + ':' + k.title, title: k.title, text: k.text, q: k.q, from: m.title }); save(); toast('Saved to your Curiosity Vault'); draw() } }, have() ? 'In your vault' : 'Save to my Curiosity Vault'))
+      draw(); return box
+    }
+    const storyCard = m => {
+      if (!m.gossip && !m.picture && !m.think) return null
+      const body = h('div', {}, m.gossip ? h('div', { class: 'gk-gossip-in' }, h('div', { class: 'no' }, 'THE GOSSIP'), ...paras(m.gossip)) : null,
+        m.picture ? h('div', { class: 'gk-gossip-in' }, h('div', { class: 'no' }, 'THE BIG PICTURE'), h('pre', { class: 'gk-pic' }, m.picture)) : null,
+        m.think ? h('div', { class: 'gk-gossip-in' }, h('div', { class: 'no' }, 'THINK FIRST, THEN PLAY'), h('p', {}, m.think.q), thinkBits(m.think.a)) : null)
+      const tog = h('button', { class: 'gk-link', 'data-testid': 'story-toggle', onclick: () => { body.hidden = !body.hidden; tog.textContent = body.hidden ? 'THE GOSSIP and the big picture (tap to open)' : 'THE GOSSIP and the big picture (tap to fold)' } }, 'THE GOSSIP and the big picture (tap to fold)')
+      return h('div', { class: 'gk-gossip', 'data-testid': 'story' }, tog, body)
+    }
+    const vaultCard = () => S.vault.length ? h('div', { class: 'gk-card', style: 'margin-top:16px', 'data-testid': 'vault' }, h('h3', { style: 'margin:0 0 6px' }, '🗝️ Your Curiosity Vault'),
+      h('p', { style: 'color:var(--text-muted);margin:0 0 10px' }, 'Ideas worth exploring later. An interesting idea is allowed to just be an interesting idea. Pick one only after you finish what you are studying.'),
+      ...S.vault.map(v => h('details', {}, h('summary', {}, v.title + ' (from ' + v.from + ')'), h('p', {}, v.text), h('p', {}, h('b', {}, 'Research question: '), v.q || ''), h('button', { class: 'gk-link', onclick: () => { S.vault = S.vault.filter(x => x.id !== v.id); save(); go({ name: 'home' }) } }, 'Remove from vault')))) : null
+
     function teaStage(m, idx) {
       let c = 0
       const box = h('div'), cards = m.tea || m.cards
       const draw = () => {
         const k = cards[c], last = c === cards.length - 1
         box.replaceChildren(
-          h('div', { class: 'gk-tea' }, h('div', { class: 'no' }, `SPILLING THE TEA ${c + 1} / ${cards.length}`), h('h3', {}, k.title), h('p', {}, k.text)),
+          h('div', { class: 'gk-tea' + (k.kind ? ' k-' + k.kind : '') }, h('div', { class: 'no' }, `${KIND[k.kind] || 'SPILLING THE TEA'} ${c + 1} / ${cards.length}`, k.tag ? h('span', { class: 'gk-ctag t-' + k.tag.split(' ')[0] }, k.tag) : null), h('h3', {}, k.title), ...paras(k.text), k.kind === 'vault' ? vaultBits(m, k) : null, k.kind === 'turn' ? thinkBits(k.a) : null),
           h('div', { class: 'gk-nav' }, h('div', { class: 'gk-dots' }, cards.map((_, i) => h('i', { class: i === c ? 'on' : i < c ? 'seen' : '' }))),
             c > 0 ? h('button', { class: 'gk-btn ghost', onclick: () => { c--; draw() } }, 'Back') : null,
             !last ? h('button', { class: 'gk-btn', 'data-testid': 'card-next', onclick: () => { c++; sfx('ui'); draw() } }, 'Next →') : null,
@@ -406,7 +433,7 @@ const GameKit = (() => {
           lvl ? h('span', {}, m.hints[lvl - 1]) : null, h('span', { class: 'gk-sp' }), h('button', { class: 'gk-link', onclick: () => { hintUsed[m.id] = Math.max(1, lvl); drawHints(); openTea(m) } }, '👀 Peek at the tea'))
       }
       drawSteps(); drawDone(false); drawHints()
-      main.append(doneEl, signalEl, h('div', { class: 'gk-grid' }, h('div', {}, activity, resultEl), h('div', { class: 'gk-side' }, stepsEl)), hintEl)
+      main.append(doneEl, storyCard(m), signalEl, h('div', { class: 'gk-grid' }, h('div', {}, activity, resultEl), h('div', { class: 'gk-side' }, stepsEl)), hintEl)
       ctx.say(m.intro, 'help')
       m.build(ctx)
     }

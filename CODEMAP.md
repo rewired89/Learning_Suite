@@ -59,3 +59,4 @@
 | `BuilderLab` coverage map | `COVERAGE` in `data-core.js` and the `#/coverage` view in `app.js`: reuse, built or gap per topic. Lessons l1 to l9 in `lessons-p1.js`, project `p1milestone` in `PROJECTS`. |
 | `CLAUDE.md` top section `SESSION HANDOFF` | Where things stand, git rules, working notes and the LAST TASK for a new session. Update it at the end of every session. |
 | `.github/workflows/desktop.yml` jobs | `linux` (AppImage + deb), `mac` (dmg), `release` (publishes the three files to release `app-latest`). |
+| `CyberGuide/games/white-hat/gossip.js` | `CYBER_GOSSIP`: Science Gossip Professor layer (gossip, picture, think, tagged tea cards, curiosity vault, your turn) for shell, logs, perms, bash, py1, py2, py3. Merged over the missions in `index.html`. Kit support: `storyCard`, `thinkBits`, `vaultBits`, `vaultCard` in `games-shared/kit.js`, styles `.gk-gossip`, `.gk-ctag` in `kit.css`, save field `vault`. |

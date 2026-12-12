@@ -20,12 +20,7 @@ const CYBER_MISSIONS = (() => {
       { id: 'hidden', text: 'Go back (cd ..) and show hidden files: ls -a', how: 'Type  cd ..  to step back out, then  ls -a  (-a means "all").' },
       { id: 'secret', text: 'Read the hidden file: cat .secret_tip', how: 'Type  cat .secret_tip  (the dot is part of the name).' },
     ],
-    tea: [
-      { title: 'The terminal is just a conversation', text: 'You type a command, the computer runs it and prints the answer. The thing taking your commands is called the shell. Why do hackers love it? It is fast, it can be automated with scripts, and servers in the real world often have no mouse at all.' },
-      { title: 'Where am I and what is here', text: 'pwd tells you your location (a path like /home/rookie). ls lists what is in the folder. cd walks into a folder, and cd .. walks back out. cat prints a file. Those five commands are 80 percent of daily terminal life.' },
-      { title: 'Hidden files', text: 'A file whose name starts with a dot is hidden from a normal ls. You found .secret_tip with ls -a. Configuration files, saved passwords and history live in hidden files, which is exactly why attackers look there first, and why defenders must protect them.' },
-      { title: 'Why this matters later', text: 'Every later mission is built on these commands: reading logs, running scans, checking what is on a server. You are now officially terminal literate.' },
-    ],
+    tea: [], /* filled by gossip.js */
     learned: ['pwd, ls, cd and cat are the core commands.', 'cd .. goes up one folder.', 'ls -a reveals hidden files that start with a dot.'],
     hints: ['Type commands in the black box and press Enter.', 'Type help to see every command.', 'Hidden files need ls -a in the right folder.'],
     build(ctx) {
@@ -55,12 +50,7 @@ const CYBER_MISSIONS = (() => {
       { id: 'count', text: 'Count them: grep -c FAILED auth.log', how: 'Type  grep -c FAILED auth.log  or  grep FAILED auth.log | wc -l . The | sends one command output into the next.' },
       { id: 'quiz', text: 'Answer: who is attacking?', how: 'Look at which IP address shows up again and again.' },
     ],
-    tea: [
-      { title: 'Logs are the black box recorder', text: 'Every login attempt, every error, every file access can be written to a log. The auth log you read lists the time, the service (sshd is the remote login service), whether it worked and which user and IP address tried. After an incident, logs are how you reconstruct what happened.' },
-      { title: 'grep is a metal detector', text: 'grep FAILED auth.log printed only the lines with FAILED. The -c flag counted them instead of showing them. The pipe | feeds the output of one command into another, so  grep FAILED auth.log | wc -l  means "filter the failures, then count the lines". Tiny commands chained together are the Unix superpower.' },
-      { title: 'Spotting a brute force', text: 'Look at the IP 203.0.113.9: lots of FAILED attempts in under 4 minutes, trying root and admin, the usual lazy guesses. That pattern is a brute-force attack: guessing passwords really fast. A normal user mistypes once and then succeeds, like alice did.' },
-      { title: 'What defenders do about it', text: 'Block the IP, lock accounts after a few failures, require multi-factor authentication, and never allow direct root login. Next time, you will write a Python script that does this detection for you. (Those IPs are from a range reserved for documentation, nobody real owns them.)' },
-    ],
+    tea: [], /* filled by gossip.js */
     learned: ['Logs record what happened on a system.', 'grep filters lines, wc -l counts them, and | chains commands.', 'Many failed logins from one IP in a short time looks like brute force.'],
     hints: ['cd logs first.', 'grep FAILED auth.log shows only failures.', 'The attacker tries again and again from the same address.'],
     build(ctx) {
@@ -95,12 +85,7 @@ const CYBER_MISSIONS = (() => {
     intro: 'Python is a programming language: you write instructions, the computer follows them. A program is just a list of instructions. Press Run (or Ctrl+Enter) and the output appears below.',
     concepts: ['command-line-essentials', 'os-basics', 'labs-learning-path'],
     steps: [{ id: 't1', text: 'Task 1: print the exact text Hello, hacker!', how: 'Type print("Hello, hacker!") with that exact text inside the quotes.' }, { id: 't2', text: 'Task 2: a variable and an f-string', how: 'Put text in name, then print(f"Hi, {name}!").' }, { id: 't3', text: 'Task 3: do math in code', how: 'Multiply 60 * 60 * 24 and print the result.' }],
-    tea: [
-      { title: 'print shows things', text: 'print("Hello, hacker!") tells Python to show some text on the screen. Text in quotes is called a string. Quotes can be single or double, but they must match and close. The parentheses hold what you are printing.' },
-      { title: 'Variables are labeled boxes', text: 'name = "Ada" puts the text Ada into a box labeled name. Later you can use the box by its label. An f-string, written like f"Hi, {name}!", pastes the contents of a variable into the middle of some text. The f in front is not optional, it is what makes the curly braces work.' },
-      { title: 'Python is a calculator', text: '60 * 60 * 24 is the seconds in a day: 86,400. Python uses + - * / for math, ** for power (2 ** 10 is 1024), // for whole-number division and % for the remainder. Remember order of operations from the math game, Python follows it too.' },
-      { title: 'Why hackers use Python', text: 'It is quick to write, and there is a library for almost everything: scanning, parsing logs, talking to websites, handling encryption. Most security tools you will ever meet are written in Python, and the rest of this game uses it.' },
-    ],
+    tea: [], /* filled by gossip.js */
     learned: ['print() shows text, and text lives in quotes.', 'A variable is a label for a value, and f-strings insert it into text.', 'Python does math with + - * / and ** for powers.'],
     hints: ['print("Hello, hacker!")', 'name = "Ada" then print(f"Hi, {name}!")', 'print(60 * 60 * 24)'],
     tasks: [
@@ -116,12 +101,7 @@ const CYBER_MISSIONS = (() => {
     intro: 'A loop repeats instructions, and an if statement chooses between paths. Both rely on indentation: lines inside a loop or if must be pushed in by 4 spaces. Python uses spaces as punctuation.',
     concepts: ['passwords-mfa', 'command-line-essentials', 'security-controls'],
     steps: [{ id: 't1', text: 'Task 1: count 1 to 5 with a for loop', how: 'for i in range(1, 6): then print(i) indented.' }, { id: 't2', text: 'Task 2: label each password weak or ok', how: 'Use len(pw) < 8 inside a loop with if/else.' }, { id: 't3', text: 'Task 3: a while countdown', how: 'Start n = 3, loop while n > 0, and lower n each time.' }],
-    tea: [
-      { title: 'for loops walk through things', text: 'for i in range(1, 6): means "run the indented lines for i = 1, then 2, up to 5". range(1, 6) stops BEFORE 6, which trips everybody up once. A for loop can also walk through a list, taking each item in turn.' },
-      { title: 'if decides', text: 'if len(pw) < 8: runs the next lines only when that is True, and else: runs when it is not. len() counts characters. The comparison symbols are ==, !=, <, >, <= and >=. A single = stores a value, a double == asks "are they equal?".' },
-      { title: 'while repeats until', text: 'A while loop keeps going as long as its condition stays True. You must change something inside the loop (like n = n - 1) or it never stops, which is called an infinite loop. This lab will stop it for you after a while.' },
-      { title: 'Security link', text: 'Checking length is the simplest password rule. Real security scripts loop over thousands of accounts, logs or files and apply rules like this to each. Short passwords are weak because there are fewer possible combinations to guess.' },
-    ],
+    tea: [], /* filled by gossip.js */
     learned: ['for loops repeat over a range or a list.', 'if/else chooses a path, and = is not the same as ==.', 'while loops repeat until their condition is False, so change something inside them.'],
     hints: ['range(1, 6) gives 1 to 5.', 'if len(pw) < 8: print(pw + ": weak")', 'n = n - 1 inside the loop.'],
     tasks: [
@@ -137,12 +117,7 @@ const CYBER_MISSIONS = (() => {
     intro: 'A function is a named recipe you can reuse. A list is an ordered collection, and a dictionary (dict) is a lookup table of key and value pairs. Together they cover most beginner scripts.',
     concepts: ['tcp-udp-ports', 'network-services', 'labs-learning-path'],
     steps: [{ id: 't1', text: 'Task 1: write a function', how: 'def shout(word): return word.upper() + "!"' }, { id: 't2', text: 'Task 2: filter a list', how: 'Loop over ports and print only those below 1024.' }, { id: 't3', text: 'Task 3: loop over a dict', how: 'for port, name in services.items(): print the f-string.' }],
-    tea: [
-      { title: 'Functions are recipes', text: 'def shout(word): defines a recipe called shout that takes an input (the parameter word) and gives back a result with return. Calling shout("hello") runs the recipe. Functions stop you from copying the same code ten times, and they let you test one piece at a time.' },
-      { title: 'Lists hold many things', text: 'ports = [22, 80, 443] is a list. Positions start at 0, so ports[0] is 22 and ports[-1] is the last one. You can loop over a list, add to it with .append(), and ask for its length with len(). Ports below 1024 are called well-known ports, reserved for standard services.' },
-      { title: 'Dicts are lookup tables', text: 'services = {22: "ssh", 80: "http"} maps a key to a value. services[22] gives "ssh". .items() lets you loop over both at once. Port numbers are like apartment numbers on a server: 22 is the remote login door, 80 is the web door, 443 is the secure web door.' },
-      { title: 'Why this matters', text: 'A port scanner is basically: for port in ports: try to connect and record what answers. A log analyzer is: for line in lines: count things in a dict. You will build the second one in a couple of missions.' },
-    ],
+    tea: [], /* filled by gossip.js */
     learned: ['def creates a function and return hands back a result.', 'Lists are ordered and start at position 0.', 'Dicts map keys to values, and .items() loops over both.'],
     hints: ['Indent the function body by 4 spaces.', 'if port < 1024: print(port)', 'print(f"{port} is {name}")'],
     tasks: [
@@ -348,12 +323,7 @@ const CYBER_MISSIONS = (() => {
       { id: 'exec', text: 'Make deploy.sh runnable by the owner', how: 'Type  chmod +x deploy.sh  or  chmod 750 deploy.sh . Then check with ls -l.' },
       { id: 'quiz', text: 'Answer: what does 750 mean?', how: 'Think r=4, w=2, x=1 and add them up for each crowd.' },
     ],
-    tea: [
-      { title: 'Reading the string', text: '-rw-r--r-- is: a file (-), then owner rw-, group r--, others r--. Three crowds, three letters each. A dash means that right is missing. A leading d means directory. Once you read these fluently, every Linux machine becomes an open book.' },
-      { title: 'Numbers are just addition', text: 'r is 4, w is 2, x is 1. So rw- is 4 + 2 = 6, r-x is 4 + 1 = 5, rwx is 7, and --- is 0. That is why chmod 600 means owner read and write, nobody else anything. And 750 is rwx for the owner, r-x for the group and nothing for others.' },
-      { title: 'Why secrets.txt was dangerous', text: 'It was readable and writable by everyone. Any user, or any program running as any user, could steal the content or change it. Private keys, password files and config with credentials should be 600 or stricter. SSH even refuses to use a private key that is too open.' },
-      { title: 'Least privilege in miniature', text: 'Give each file the minimum rights it needs: read-only for things people must read, execute only on programs, nothing for strangers. Misconfigured permissions are one of the most common ways a small foothold turns into root. You will hunt them in the privilege escalation card.' },
-    ],
+    tea: [], /* filled by gossip.js */
     learned: ['A permission string has three crowds: owner, group, others.', 'r=4, w=2, x=1, so 750 means rwx for owner, r-x for group, nothing for others.', 'Secrets should be 600 or stricter.'],
     hints: ['Use cd lab first.', 'chmod 600 secrets.txt', 'chmod +x deploy.sh'],
     build(ctx) {
@@ -1238,12 +1208,7 @@ const CYBER_MISSIONS = (() => {
     intro: `Okay so you can type one command at a time. A script is just those commands saved in a file so the computer runs them for you, a hundred times, without getting bored. This editor runs a small, safe Bash. Write the script, press Run, and your output must match the task.`,
     concepts: ['bash-powershell-automation', 'command-line-essentials', 'labs-learning-path'],
     steps: [{ id: 't1', text: 'Task 1: a variable and echo', how: 'target=10.0.0.5  then  echo "Scanning $target"' }, { id: 't2', text: 'Task 2: a for loop over three hosts', how: 'for h in 10.0.0.5 10.0.0.6 10.0.0.7 then do, echo, done.' }, { id: 't3', text: 'Task 3: read hosts.txt and skip the out-of-scope one', how: 'for h in $(cat hosts.txt), then if [ "$h" = "10.0.0.99" ] ... fi' }],
-    tea: [
-      { title: 'A script is a saved conversation', text: `Everything you typed in the terminal before can go in a file, one command per line. Run the file and the computer does all of it. That is automation, and it is the difference between checking one server by hand and checking five hundred before lunch.` },
-      { title: 'Variables, loops and if', text: `target=10.0.0.5 stores a value (no spaces around the equals sign, Bash is picky). $target pastes it back. for h in a b c; do ... done repeats the block once per item. if [ "$h" = "x" ]; then ... else ... fi makes a decision. The square brackets are really a command, so keep the spaces inside them.` },
-      { title: 'Scope lives in your script too', text: `Task 3 is the whole ethics lesson in six lines. The host list had 10.0.0.99 in it, which is OUT of scope. A script that blindly loops over a list happily attacks whatever you feed it. Good testers build the guardrail into the script: skip anything not on the approved list.` },
-      { title: 'What is next', text: `Real Bash has pipes, functions and tools like grep and awk, and PowerShell is the Windows cousin. You will chain these with Python later. For now you can read a script and know exactly what loop and decision it makes.` },
-    ],
+    tea: [], /* filled by gossip.js */
     learned: ['A script is saved commands, so the computer repeats the work.', 'Variables, for loops and if cover most small scripts.', 'Build scope checks into your automation.'],
     hints: ['No spaces around = in a variable.', 'A for loop ends with done, an if ends with fi.', 'Use $(cat hosts.txt) to loop over file lines.'],
     build(ctx) {

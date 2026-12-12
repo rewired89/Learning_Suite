@@ -242,3 +242,17 @@ body.gk-indigo .gk-btn.ghost{color:var(--text)}
 body.gk-indigo .gk-sigil i:nth-child(2),body.gk-indigo .gk-sigil i:nth-child(3){border-color:var(--accent2)}
 
 .gk-remember{margin:10px 0;padding:10px 14px;border:1px dashed var(--accent);border-radius:11px;background:rgba(255,255,255,.03)}.gk-remember ul{margin:6px 0 6px 18px;padding:0;line-height:1.55}.gk-remember .sub{margin:0;font-size:13px;color:var(--text-muted)}
+
+/* Science Gossip Professor format */
+.gk-gossip{border:1px solid var(--border);border-left:5px solid var(--accent3);border-radius:12px;background:var(--bg2);padding:6px 20px 14px;margin:0 0 14px}
+.gk-gossip>.gk-link{font:600 11px var(--mono);letter-spacing:.14em;color:var(--accent3);padding:10px 0;display:block;text-align:left}.gk-gossip [hidden]{display:none}
+.gk-gossip-in{margin:10px 0}.gk-gossip-in .no,.gk-tea .no{font:600 10px var(--mono);letter-spacing:1.2px;color:var(--accent3)}
+.gk-gossip-in p{margin:6px 0;font-size:16px;line-height:1.7}
+.gk-pic{margin:8px 0;padding:12px 14px;border-radius:8px;background:rgba(0,0,0,.35);color:var(--accent);font:13px/1.45 var(--mono);overflow-x:auto;white-space:pre}
+.gk-think{margin:10px 0}.gk-guess{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid var(--border);background:rgba(0,0,0,.3);color:inherit;font:15px/1.5 inherit;resize:vertical}
+.gk-think .gk-btn{margin-top:8px}.gk-reveal{margin-top:10px;padding:10px 14px;border-left:3px solid var(--accent);background:rgba(255,255,255,.04);border-radius:6px}
+.gk-reveal p{margin:6px 0}.gk-vaultcard{margin-top:10px}.gk-vaultcard p{margin:6px 0}
+.gk-ctag{display:inline-block;margin-left:10px;padding:1px 8px;border-radius:99px;border:1px solid var(--border);font:600 9px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.gk-ctag.t-established{color:#2ee6a6;border-color:#2ee6a6}.gk-ctag.t-plausible{color:#ffd166;border-color:#ffd166}.gk-ctag.t-speculative{color:#ff9f43;border-color:#ff9f43}.gk-ctag.t-metaphor{color:#a0a8ff;border-color:#a0a8ff}
+.gk-tea.k-vault{border-left-color:#ffd166}.gk-tea.k-mysteries{border-left-color:#ff9f43}.gk-tea.k-turn{border-left-color:#2ee6a6}
+.gk-tea p+p{margin-top:12px}
